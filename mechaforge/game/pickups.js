@@ -53,13 +53,19 @@ export class Pickups {
     const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 2;
     this.gems.push({ x, z, y: 0.6, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 4, value, t: Math.random() * 6, pull: false });
   }
-  drop(kind, x, z) { this.items.push({ kind, x, z, y: 1.5, vy: 5, t: 0 }); }
+  drop(kind, x, z) {
+    // 바닥이 어질러지지 않게: 수리 키트는 셋, 자석은 하나까지. 더 나올 차례면 있던 것의 남은 시간만 다시 채운다
+    const lim = { kit: 3, magnet: 1 }[kind], same = lim ? this.items.filter((q) => q.kind === kind) : [];
+    if (lim && same.length >= lim) { same.sort((a, b) => b.t - a.t)[0].t = 1; return; }
+    this.items.push({ kind, x, z, y: 1.5, vy: 5, t: 0 });
+  }
 
   // ---- 노획 부품: 적에게서 뜯겨 나온 실제 부품이 바닥에 떨어진다 ----
   //  kind: 'weapon' | 'module', id: 무기/모듈 id
   salvage(kind, id, x, z, src = null, big = false) {
     const g = this.game;
-    if (this.parts.length >= 6) return false;
+    // 바닥에는 셋까지, 같은 부품은 하나만 (못 떨어뜨리면 정예는 정비 포인트를 준다)
+    if (this.parts.length >= 3 || this.parts.some((q) => q.kind === kind && q.id === id)) return false;
     // 이미 최대 레벨이거나 자리가 없는 부품은 떨어뜨리지 않는다 (줍자마자 분해 → 경험치로 기체만 계속 커지던 문제)
     if (!g.salvageChoice(kind, id, this.parts.filter((q) => q.kind === kind && q.id === id).length)) return false;
     const node = g.scene.add(partPreview(kind, id, g.player.loadout.paint));
