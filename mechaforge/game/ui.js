@@ -14,6 +14,7 @@ import { SETS, setProgress, setOf } from './sets.js';
 import { applySkin } from './skin.js';
 import { applyStatMods } from './runhooks.js';
 import { cardImage } from './upgrades.js';
+import { chipify, weaponChips, SHORT, EVO_SHORT } from './chips.js';
 import { BESTIARY, HINTS } from './bestiary.js';
 import { FINAL_BOSSES } from './enemies.js';
 import { ARCHETYPES, ARCH_IDS, archUnlocked, archStatMods } from './archetypes.js';
@@ -53,6 +54,8 @@ function start() {
   let bannerT = 0, toastT = 0, frameN = 0, cutT = 0, cutBusy = 0, lowOn = false;
   const introQ = []; let introOn = false;
   const icon = (name, u = 2) => (name ? `<img class="px-img" alt="" src="${pixURL(name, u)}">` : '');
+  // [아이콘 + 짧은 값] 줄 (chips.js)
+  const chipRow = (chips, u = 2) => (chips?.length ? `<span class="chips">${chips.map(([ic, v, cls]) => `<span class="ch2 ${cls || ''}">${icon(ic, u)}${v}</span>`).join('')}</span>` : '');
   // 적 모습 썸네일: 게임 속 모델을 그대로 그린다
   const enemyThumb = (type) => {
     const M = game?.enemies.meshes[type];
@@ -178,15 +181,14 @@ function start() {
         // 무기 카드는 그 무기의 대표 색 (게임 속 탄 색과 같다)
         const wc = (c.kind === 'weapon' || c.kind === 'evolve') && WEAPONS[c.id]?.color;
         if (wc) b.style.setProperty('--cc', `rgb(${wc.map((v) => Math.round(v * 255)).join(',')})`);
-        // 이름 → 종류/자리 → 하는 일 → 레벨 (Lv 2 → 3 + 칸)
-        const max = c.kind === 'weapon' ? MAX_LEVEL : c.kind === 'module' ? MODULES[c.id]?.max : c.kind === 'stat' ? STAT_UPS[c.id]?.max : 0;
+        // 그림 → 이름 → 효과(아이콘 + 값) → 레벨 칸. 글은 새 부품일 때만 한 줄
+        const max = c.kind === 'weapon' ? MAX_LEVEL : c.kind === 'module' ? MODULES[c.id]?.max : c.kind === 'stat' ? STAT_UPS[c.id]?.max : 0, from = c.from || 0;
         const badge = c.isEvo ? '<span class="badge evo">EVOLVE</span>' : c.isNew ? '<span class="badge">NEW</span>' : max && c.level >= max ? '<span class="badge max">MAX</span>' : '';
-        const pipsHtml = max ? `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < c.level - 1 ? 'on' : k === c.level - 1 ? 'up' : ''}"></i>`).join('')}</span>` : '';
-        const lvRow = c.isEvo ? '<div class="lvrow"><em>최대 레벨 → 진화</em></div>'
-          : max ? `<div class="lvrow">${c.isNew || c.level === 1 ? '<em>Lv 1</em>' :`Lv ${c.level - 1} → <em>${c.level}</em>`}${pipsHtml}</div>` : '';
-        b.setAttribute('aria-label', `${i + 1}번: ${c.name}. ${c.desc}`);
-        b.innerHTML = `<div class="art"><img class="px-img" alt="" src="${c.img}">${coarse ? '' : `<kbd class="ckey">${i + 1}</kbd>`}<span class="tag">${c.tag}</span>${badge}</div>`
-          + `<div class="cbody"><b class="cname">${c.name}</b><span class="kind">${c.kind === 'weapon' ? `무기, ${c.where}` : c.where}</span><p>${c.desc}</p>${lvRow}${setLine(c)}</div>`;
+        const pipsHtml = max ? `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < from ? 'on' : k < c.level ? 'up' : ''}"></i>`).join('')}</span>` : '';
+        const man = c.kind === 'weapon' && c.slot?.startsWith('arm') && WEAPONS[c.id].prefer === 'arm';
+        b.setAttribute('aria-label', `${i + 1}번: ${c.name}. ${c.desc}`); b.title = c.desc;
+        b.innerHTML = `<div class="art"><img class="px-img" alt="" src="${c.img}">${coarse ? '' : `<kbd class="ckey">${i + 1}</kbd>`}${c.kind === 'weapon' ? `<span class="tag ico" title="${man ? '직접 조작' : '자동 사격'}">${man ? icon('i_mouseL', 2) : 'AUTO'}</span>` : ''}${badge}</div>`
+          + `<div class="cbody"><b class="cname">${c.name}</b>${c.line ? `<span class="line">${c.line}</span>` : ''}${chipRow(c.chips, 3)}<div class="lvrow">${pipsHtml}${setLine(c)}</div></div>`;
         b.addEventListener('click', () => game.pick(i));
         box.appendChild(b);
       });
@@ -202,10 +204,11 @@ function start() {
       if (!v) $('view').focus();
       if (v) renderSets($('pausesets'));
       if (v) {
-        const R = game.rooms, cur = Math.floor(Math.max(0, R.depth) / 3);
-        const route = R.zones.map((z, i) => (i <= cur ? ZONES[z]?.name : '?')).join(' ▸ ');
-        const A = ARCHETYPES[game.arch];
-        $('pausebuild').textContent = `${A ? `${A.name} 계열 (${A.rule})\n` : ''}경로: ${route} ▸ ${FINAL_BOSSES[R.bossKind]?.short || '타이탄'}\n정비 포인트 ${game.chips || 0}\n장착: ${game.weapons.list.map((w) => w.evo ? weaponName(w) : `${weaponName(w)} Lv${w.level}`).join(', ')}`;
+        // 지금 기체: 무기와 부품을 그림 + 레벨 칸으로, 경로는 구역 이름만
+        const R = game.rooms, cur = Math.floor(Math.max(0, R.depth) / 3), A = ARCHETYPES[game.arch], mods = game.player.loadout.modules || {};
+        const cell = (kind, id, lv, max, name, evo) => `<span class="pcell" title="${name}"><img class="px-img" alt="${name}" src="${cardImage(game, { kind, id })}">${evo ? icon('i_star', 2) : `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</span>`}</span>`;
+        $('pausebuild').innerHTML = `<span class="proute">${A ? `<b>${A.name}</b>` : ''}${R.zones.map((z, i) => `<em class="${i === cur ? 'now' : i < cur ? 'done' : ''}">${i <= cur ? ZONES[z]?.name : '?'}</em>`).join('▸')}▸<em class="boss">${FINAL_BOSSES[R.bossKind]?.short || '타이탄'}</em><span class="ch2">${icon('i_gear', 2)}${game.chips || 0}</span></span>`
+          + `<span class="pcells">${game.weapons.list.map((w) => cell(w.evo ? 'evolve' : 'weapon', w.id, w.level, MAX_LEVEL, weaponName(w), w.evo)).join('')}${Object.entries(mods).filter(([, v]) => v).map(([id, v]) => cell('module', id, v, MODULES[id].max, MODULES[id].name)).join('')}</span>`;
       }
     },
     result(s) {
@@ -329,31 +332,33 @@ function start() {
     const s = setOf(c.kind === 'module' ? 'module' : c.kind === 'weapon' || c.kind === 'evolve' ? 'weapon' : '', c.id);
     if (!s) return '';
     const prog = setProgress(game.player.loadout, game.weapons.list)[s];
-    return `<span class="setline">세트 ${SETS[s].name} ${prog.filter(Boolean).length}/3</span>`;
+    return `<span class="setline" title="세트 ${SETS[s].name}">${icon('i_star', 2)}${prog.map((v) => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span>`;
   }
+  // 세트: 부품 그림 3개. 가진 것은 밝게, 없는 것은 어둡게
   function renderSets(box) {
-    const prog = setProgress(game.player.loadout, game.weapons.list), on = game.player.loadout.sets || [];
-    const nameOf = ([k, id]) => (k === 'weapon' ? WEAPONS[id].name : MODULES[id].name);
+    const g = game, prog = setProgress(g.player.loadout, g.weapons.list), on = g.player.loadout.sets || [];
     box.className = 'sets';
-    box.innerHTML = Object.entries(SETS).map(([k, S]) => `<div class="set${on.includes(k) ? ' on' : ''}"><b>${S.name}${on.includes(k) ? ' (각성)' : ''}</b>${S.parts.map((p, i) => `<i class="${prog[k][i] ? 'got' : ''}">${nameOf(p)}</i>`).join('')}</div>`).join('');
+    box.innerHTML = Object.entries(SETS).map(([k, S]) => `<div class="set${on.includes(k) ? ' on' : ''}" title="${S.desc}"><b>${on.includes(k) ? icon('i_star', 2) : ''}${S.name}</b><span class="sp">${S.parts.map(([kind, id], i) => `<img class="px-img${prog[k][i] ? ' got' : ''}" alt="${(kind === 'weapon' ? WEAPONS : MODULES)[id].name}" title="${(kind === 'weapon' ? WEAPONS : MODULES)[id].name}" src="${cardImage(g, { kind, id })}">`).join('')}</span></div>`).join('');
   }
   // ---- 정비 기지 화면 ----
   function renderStation() {
     const g = game;
-    $('stchips').textContent = `정비 포인트 ${g.chips || 0}`;
+    $('stchips').innerHTML = `${icon('i_gear', 2)}${g.chips || 0}`; $('stchips').title = '정비 포인트';
     const box = $('stparts'); box.innerHTML = '';
     const paint = g.player.loadout.paint;
     for (const q of g.stationParts()) {
       const row = document.createElement('div'); row.className = 'strow';
       const img = g.thumbs.get(`st-${q.kind}-${q.id}-${paint}`, () => partPreview(q.kind, q.id, paint), { size: 44, dots: 22 });
-      const s = setOf(q.kind, q.id);
-      row.innerHTML = `<img class="px-img" alt="" src="${img}"><div><b>${q.name}</b><small>${q.kind === 'weapon' ? '무기' : '몸통 부품'} Lv ${q.evo ? '진화' : `${q.level}/${q.max}`}${s ? ` <em>세트 ${SETS[s].name}</em>` : ''}${q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve ? ` (진화하려면 ${MODULES[q.need].name} 필요)` : ''}</small></div><div class="acts"></div>`;
+      // 이름 + 레벨 칸, 다음 단계 효과. 버튼은 아이콘 + 값
+      const next = q.evo ? null : q.canEvolve ? weaponChips(q.id, q.level, 'evo', 3) : q.level < q.max ? (q.kind === 'weapon' ? weaponChips(q.id, q.level, q.level + 1) : MODULES[q.id].fx(1, q.level + 1)) : null;
+      const want = q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve;
+      row.innerHTML = `<img class="px-img" alt="" src="${img}"><div><b>${q.name}${q.evo ? icon('i_star', 2) : `<span class="lvpips">${Array.from({ length: q.max }, (_, k) => `<i class="${k < q.level ? 'on' : k === q.level ? 'up' : ''}"></i>`).join('')}</span>`}</b>${want ? `<span class="chips"><span class="ch2">${icon('i_star', 2)}진화 =</span><img class="px-img mini" alt="" src="${cardImage(g, { kind: 'module', id: q.need })}"><span class="ch2">${MODULES[q.need].name}</span></span>` : chipRow(next)}</div><div class="acts"></div>`;
       const acts = row.querySelector('.acts');
-      const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); acts.appendChild(b); };
-      if (q.canEvolve) btn('진화 (2P)', 'evo', () => { if (g.stationAct('evo', q.kind, q.id)) ui.cutin('EVOLUTION', q.name, img, 'evo'); renderStation(); });
-      else if (!q.evo && q.level < q.max) btn('강화 (1P)', '', () => { g.stationAct('up', q.kind, q.id); renderStation(); });
-      btn(`분해 (+${q.level + (q.evo ? 2 : 0)}P)`, 'scrap', () => {
-        if (confirmScrap !== q.kind + q.id) { confirmScrap = q.kind + q.id; ui.toast('한 번 더 누르면 분해해요'); return; }
+      const btn = (label, ic, val, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `${label}<span class="ch2">${icon('i_gear', 2)}${val}</span>`; b.addEventListener('click', fn); acts.appendChild(b); };
+      if (q.canEvolve) btn('진화', 'i_star', -2, 'evo', () => { if (g.stationAct('evo', q.kind, q.id)) ui.cutin('EVOLUTION', q.name, img, 'evo'); renderStation(); });
+      else if (!q.evo && q.level < q.max) btn('강화', 'i_ok', -1, '', () => { g.stationAct('up', q.kind, q.id); renderStation(); });
+      btn(confirmScrap === q.kind + q.id ? '확인' : '분해', 'i_break', `+${q.level + (q.evo ? 2 : 0)}`, 'scrap', () => {
+        if (confirmScrap !== q.kind + q.id) { confirmScrap = q.kind + q.id; renderStation(); return; }
         confirmScrap = null; g.stationAct('scrap', q.kind, q.id); renderStation();
       });
       box.appendChild(row);
@@ -443,8 +448,11 @@ function start() {
         el = document.createElement('div');
         el.className = 'door pix dark' + (d.reward === 'boss' ? ' boss' : '');
         const O = OPS[d.op];
-        const ZN = d.zone && ZONES[d.zone], FN = d.zone && FACTIONS[d.zone];
-        el.innerHTML = `<img class="px-img" alt="" src="${pixURL(rw.icon, 3)}"><b>${d.reward === 'boss' ? FINAL_BOSSES[R.bossKind]?.short || rw.name : rw.name}</b><small>${rw.desc}</small>` + (O ? `<em class="opt" style="--c:${O.color}">${O.name}<span>${O.short}</span></em>` : '') + (ZN ? `<i class="zonetag"><u>경로</u><b>${ZN.name}</b><span>${FN ? FN.name : ''}${ZONE_GIMMICK[d.zone] ? `, ${ZONE_GIMMICK[d.zone].name}` : ''}</span></i>` : '');
+        const ZN = d.zone && ZONES[d.zone];
+        // 보상 그림 크게 + 작전 그림. 글은 이름만 (구역이 바뀌는 문은 구역 이름)
+        const nm = d.reward === 'boss' ? FINAL_BOSSES[R.bossKind]?.short || rw.name : rw.name;
+        el.title = `${nm}: ${rw.desc}`;
+        el.innerHTML = `<img class="px-img big" alt="" src="${pixURL(rw.icon, 4)}"><b>${nm}</b>${O ? `<em class="opt" style="--c:${O.color}">${icon(O.icon, 2)}${O.name}</em>` : ''}${ZN ? `<i class="zonetag">${ZN.name}</i>` : ''}`;
         $('doors').appendChild(el);
         doorEls.set(key, el);
       }
@@ -637,26 +645,27 @@ function start() {
     box.className = 'opts' + (T.four ? ' four' : '');
     box.innerHTML = '';
     const M = game.meta;
-    $('scrapline').textContent = `고철 ${M.scrap}`;
-    const desc = (title, text) => { $('tabdesc').firstChild.textContent = title; $('tabdesc').lastChild.textContent = text; };
-    if (tabLocked(T.key)) { desc(`${T.label}: 잠김`, `첫 출격을 마치면 열려요 (쓰러져도 괜찮아요). ${ADV_TABS[T.key]}.`); renderStats(null); return; }
-    const lockText = (kind, id) => { const a = achFor(kind, id); return a ? `잠김: 업적 '${a.name}' (${a.desc}) 보상.` : `잠김: 고철 ${M.price(kind, id)}으로 해금.`; };
+    $('scrapline').innerHTML = `${icon('i_gear', 2)}${M.scrap}`; $('scrapline').title = '고철';
+    // 설명 칸: 제목 + 아이콘 칩 (전체 글은 툴팁으로)
+    const desc = (title, text, chips = chipify(text)) => { $('tabdesc').firstChild.textContent = title; $('tabdesc').lastChild.innerHTML = chipRow(chips); $('tabdesc').title = text; };
+    if (tabLocked(T.key)) { desc(`${T.label}: 잠김`, `첫 출격 뒤에 열림`); renderStats(null); return; }
+    const lockText = (kind, id) => { const a = achFor(kind, id); return a ? [['lock', a.desc, 'bad']] : [['lock', `고철 ${M.price(kind, id)}`, 'bad']]; };
     const showDesc = (id) => {
-      if (T.research) { const lv = M.level(id), R = RESEARCH[id]; desc(R.name, `${R.desc}. ${lv >= R.max ? '완료' : `다음 단계 고철 ${researchCost(id, lv)}`}`); return; }
-      if (T.pilot) { const P = PILOTS[id]; desc(`${P.role} ${P.name}`, `${M.isUnlocked('pilot', id) ? '' : `${lockText('pilot', id)} `}장점: ${P.perk}${P.flaw ? `. 단점: ${P.flaw}` : ''}`); return; }
+      if (T.research) { const lv = M.level(id), R = RESEARCH[id]; desc(R.name, R.desc, [...chipify(R.desc), lv >= R.max ? ['i_ok', '완료'] : ['i_gear', `${researchCost(id, lv)}`]]); return; }
+      if (T.pilot) { const P = PILOTS[id]; const t = `${P.perk}${P.flaw ? `, ${P.flaw}` : ''}`; desc(`${P.role} ${P.name}`, t, [...(M.isUnlocked('pilot', id) ? [] : lockText('pilot', id)), ...(P.flaw ? chipify(t) : [['i_ok', '균형형']])]); return; }
       if (T.threat) {
         const best = M.bestThreat >= 0 ? `최고 격파 ${M.bestThreat}점` : '아직 격파 기록 없음';
-        if (!M.threatOpen) { desc('위협 등급', '타이탄을 한 번 격파하면 열려요. 적을 강하게 만들수록 고철 보상이 늘어나요.'); return; }
-        if (!id) { desc(`위협 ${M.threat}점`, `누를 때마다 단계가 올라가요. 1점마다 고철 +10% (지금 ×${threatScrapMul(M.threat).toFixed(1)}). ${best}`); return; }
+        if (!M.threatOpen) { desc('위협 등급', '타이탄을 한 번 격파하면 열려요. 적을 강하게 만들수록 고철 보상이 늘어나요.', [['lock', '타이탄 1회 격파', 'bad'], ['i_gear', '고철 증가']]); return; }
+        if (!id) { desc(`위협 ${M.threat}점`, `누를 때마다 단계가 올라가요. ${best}`, [['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`], ['trophy', best]]); return; }
         const H = THREATS[id], lv = M.threatRank(id);
-        desc(`위협 ${M.threat}점`, `${H.name} ${lv}/${H.max}: ${H.desc(Math.max(1, lv))} (단계마다 +${H.pts}점). 고철 ×${threatScrapMul(M.threat).toFixed(1)}. ${best}`);
+        desc(`${H.name} ${lv}/${H.max}`, best, [[H.icon, H.desc(Math.max(1, lv)), 'bad'], ['i_warn', `위협 +${H.pts}`], ['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`]]);
         return;
       }
-      desc(T.table[id].name, M.isUnlocked(T.key, id) ? descOf(T, id) : `${lockText(T.key, id)} ${descOf(T, id)}`);
+      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? [] : chipify(descOf(T, id)))]);
     };
     if (T.arch) {
       const cur = sel.arch || 'striker';
-      const showA = (id) => { const A = ARCHETYPES[id], lock = !archUnlocked(game, id); desc(`${A.name} 계열: ${A.rule}`, `${lock ? `잠김: ${A.unlock.text}. ` : ''}${A.ruleDesc}. 시작 장비: ${A.kitText}. 단점: ${A.flaw}`); };
+      const showA = (id) => { const A = ARCHETYPES[id], lock = !archUnlocked(game, id); desc(`${A.name} 계열: ${A.rule}`, `${A.ruleDesc}. 시작 장비: ${A.kitText}. 단점: ${A.flaw}`, [...(lock ? [['lock', A.unlock.text, 'bad']] : []), ...A.chips, ...chipify(A.flaw)]); };
       for (const id of T.ids) {
         const A = ARCHETYPES[id], locked = !archUnlocked(game, id);
         const el = opt(A.name, cur === id, () => {

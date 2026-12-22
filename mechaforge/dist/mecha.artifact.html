@@ -820,6 +820,36 @@
     .rslot .in { width: 40px !important; height: 44px !important; } .rslot img { width: 28px; height: 26px; } .rslot .lvp i { width: 4px; } .rslot .cd { width: 32px; } .rslot img.man { display: none; }
     #intro { bottom: calc(var(--sab) + 206px); }
   }
+
+  /* ===== 아이콘 칩 (v11): 효과는 [그림 + 값], 글은 최소로 ===== */
+  .chips { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .ch2 { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #fff; white-space: nowrap; }
+  .ch2.bad { color: #ff8f8f; } .ch2 img { display: block; }
+  .ch2.text { font-weight: 600; white-space: normal; color: #c9cddb; }
+  #tabdesc .chips { font-size: 12px; } #tabdesc { min-height: 56px; }
+  #scrapline, #stchips { display: inline-flex; align-items: center; gap: 6px; }
+  .card .art { height: 128px; } .card .art > img.px-img { max-height: 112px; }
+  .card .cbody { gap: 8px; padding: 2px 10px 8px; justify-items: start; }
+  .card .cname { font-size: 24px; } .card .line { font-size: 12px; font-weight: 700; color: var(--cc); }
+  .card .chips { font-size: 24px; gap: 6px 16px; } .card .chips .ch2 { color: #fff; text-shadow: 0 2px 0 #000; }
+  .card .lvrow { width: 100%; justify-content: space-between; min-height: 16px; }
+  .card .lvpips i { width: 20px; height: 8px; }
+  .setline { display: inline-flex; align-items: center; gap: 3px; } .setline i { width: 7px; height: 7px; background: #262833; box-shadow: 0 0 0 1px #000; } .setline i.on { background: var(--accent); }
+  .card .tag.ico { padding: 3px 5px; display: flex; align-items: center; }
+  .strow b { display: flex; align-items: center; gap: 10px; } .strow .chips { font-size: 12px; margin-top: 4px; } .strow .lvpips i { width: 12px; height: 7px; --cc: var(--weapon); }
+  .strow img.px-img { width: auto; height: auto; } .strow > img.px-img { width: 44px; height: 44px; } .strow img.mini { width: 28px; height: 28px; }
+  .strow .acts .btn { display: inline-flex; align-items: center; gap: 8px; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .set b { margin: 0; display: flex; align-items: center; gap: 4px; }
+  .set .sp { display: flex; gap: 2px; } .set .sp img { width: 34px; height: 34px; filter: grayscale(1) brightness(.45); } .set .sp img.got { filter: none; }
+  #pausebuild { display: grid; gap: 10px; } .proute { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); } .proute b { color: var(--accent); } .proute em { font-style: normal; } .proute em.now { color: #fff; font-weight: 800; } .proute em.done { color: var(--muted); } .proute em.boss { color: var(--pink); } .proute .ch2 { margin-left: auto; }
+  .pcells { display: flex; flex-wrap: wrap; gap: 6px; } .pcell { display: grid; justify-items: center; gap: 4px; padding: 4px; min-width: 60px; background: #0c0f17; border: 1px solid #2a3042; } .pcell > img:first-child { width: 48px; height: 48px; } .pcell .lvpips { gap: 2px; } .pcell .lvpips i { width: 7px; height: 5px; --cc: var(--accent); }
+  .ui-short .card .art { height: 96px; } .ui-short .card .art > img.px-img { max-height: 88px; } .ui-short .card .cbody { gap: 6px; padding: 0 8px 6px; }
+  .ui-short .set { flex-direction: column; align-items: flex-start; } .ui-short .set .sp img { width: 28px; height: 28px; }
+  .ui-vshort .card .art { height: 76px; } .ui-vshort .card .art > img.px-img { max-height: 72px; } .ui-vshort .card .chips { font-size: 12px; }
+  .ui-narrow:not(.ui-short) .card .art, .ui-tiny .card .art { height: auto; }
+  .door { padding: 4px 12px 4px 4px; gap: 2px 8px; } .door img.big { width: 44px; height: 44px; grid-row: 1 / 3; }
+  .door .opt { grid-column: 2; padding: 0; display: flex; align-items: center; gap: 5px; } .door .opt img { width: 20px; height: 20px; }
+  .door .zonetag { grid-column: 1 / 3; margin: 2px 0 0 4px; font-size: 12px; font-weight: 800; justify-content: center; }
 </style>
 
 <canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
@@ -905,11 +935,10 @@
 
 <section id="station" class="screen dim" hidden>
   <div class="modal pix">
-    <div class="sthead"><div><span class="tick">MAINTENANCE DRONE BAY</span><h2>정비 드론 기지</h2></div><div id="stchips" class="px">정비 포인트 0</div></div>
-    <p class="note">부품을 강화하거나, 안 쓰는 부품을 분해해서 포인트로 바꾸세요. 세트 부품 3개를 모으면 각성합니다.</p>
+    <div class="sthead"><div><span class="tick">MAINTENANCE DRONE BAY</span><h2>정비 드론 기지</h2></div><div id="stchips" class="px"></div></div>
     <div id="stparts"></div>
     <div id="stsets"></div>
-    <div class="btns"><button type="button" class="btn" id="strepair">수리 40% (1P)</button><button type="button" class="btn primary" id="stleave">출발</button></div>
+    <div class="btns"><button type="button" class="btn" id="strepair">수리 40% (−1)</button><button type="button" class="btn primary" id="stleave">출발</button></div>
   </div>
 </section>
 
@@ -917,7 +946,7 @@
   <div class="modal pix">
     <span class="tick">SYSTEM PAUSED</span>
     <h2>일시정지</h2>
-    <p class="note" id="pausebuild"></p>
+    <div id="pausebuild"></div>
     <div id="pausesets"></div>
     <div class="btns"><button type="button" class="btn primary" id="resume">계속하기</button><button type="button" class="btn sndbtn" id="sndpause">소리 켜짐</button><button type="button" class="btn sndbtn" id="shakepause">흔들림 약하게</button><button type="button" class="btn sndbtn" id="credpause">크레딧</button><button type="button" class="btn" id="quit">격납고로</button></div>
   </div>
@@ -4436,12 +4465,12 @@ const HEADS = {
 
 // ---- 몸통 모듈 (레벨업으로 장착) ----
 const MODULES = {
-  armor:   { name: '복합 장갑판', tag: 'ARMOR', max: 3, desc: () => '최대 체력 +25, 방어 +1' },
-  booster: { name: '백팩 부스터', tag: 'BOOST', max: 3, desc: () => '이동 속도 +10%, 대시 재충전 -15%' },
-  reactor: { name: '리액터 코어', tag: 'CORE', max: 3, desc: () => '모든 무기 발사 속도 +12%, 특수기 재충전 -12%' },
-  antenna: { name: '레이더 안테나', tag: 'RADAR', max: 3, desc: () => '회수 범위 +45%, 경험치 +10%' },
-  shield:  { name: '실드 발생기', tag: 'SHIELD', max: 3, desc: (l) => `피격 1회 무효 (재충전 ${[12, 9, 6][l - 1] ?? 6}초)` },
-  spike:   { name: '스파이크 견갑', tag: 'SPIKE', max: 3, salvage: true, desc: (l) => `중장 메카에서 뜯어낸 어깨 장갑. 방어 +${l}, 대시로 들이받으면 피해 ${l * 30}` },
+  armor:   { name: '복합 장갑판', tag: 'ARMOR', max: 3, fx: (n) => [['i_hp', `+${n * 25}`], ['i_shield', `+${n}`]], desc: () => '최대 체력 +25, 방어 +1' },
+  booster: { name: '백팩 부스터', tag: 'BOOST', max: 3, fx: (n) => [['i_speed', `+${n * 10}%`], ['i_dash', `-${n * 15}%`]], desc: () => '이동 속도 +10%, 대시 재충전 -15%' },
+  reactor: { name: '리액터 코어', tag: 'CORE', max: 3, fx: (n) => [['i_rate', `+${n * 12}%`], ['i_burst', `-${n * 12}%`]], desc: () => '모든 무기 발사 속도 +12%, 특수기 재충전 -12%' },
+  antenna: { name: '레이더 안테나', tag: 'RADAR', max: 3, fx: (n) => [['i_magnet', `+${n * 45}%`], ['xp', `+${n * 10}%`]], desc: () => '회수 범위 +45%, 경험치 +10%' },
+  shield:  { name: '실드 발생기', tag: 'SHIELD', max: 3, fx: (n, l) => [['i_shield', `${[12, 9, 6][l - 1]}초마다`]], desc: (l) => `피격 1회 무효 (재충전 ${[12, 9, 6][l - 1] ?? 6}초)` },
+  spike:   { name: '스파이크 견갑', tag: 'SPIKE', max: 3, fx: (n, l) => [['i_shield', `+${n}`], ['i_dash', `피해 ${l * 30}`]], salvage: true, desc: (l) => `중장 메카에서 뜯어낸 어깨 장갑. 방어 +${l}, 대시로 들이받으면 피해 ${l * 30}` },
 };
 
 const cache = new Map();
@@ -5535,7 +5564,7 @@ class WeaponSystem {
     const blade = st.sets?.has('blade');
     const radius = L.radius * st.areaMul * (fin ? 1.2 : 1) * (blade && w ? 1.3 : 1);
     const arc = Math.min(6.2, (w ? L.arc : FIST.arc) * (fin ? 1.35 : 1));
-    const D = L.dmg * st.dmgMul * (fin ? 1.8 : 1) * (w ? 1 : 1 + (g.level - 1) * 0.08);
+    const D = L.dmg * st.dmgMul * (fin ? 1.8 : 1) * (w ? 1 : 1 + (g.power - 1) * 0.08);
     const yaw = p.attackYaw(radius + 3);
     p.lookAt(yaw, 0.35);
     p.lunge(yaw, fin ? 9 : 5);
@@ -6700,7 +6729,7 @@ class Guardian {
   constructor(game, kind) {
     this.game = game; this.kind = kind; this.t = 0; this.state = 'intro'; this.st = 0; this.dead = false;
     const en = game.enemies, d = Math.max(1, game.rooms.depth);
-    const pw = (0.6 + game.level * 0.1) * Math.pow(en.k.pw, 0.55) * game.rooms.guardHp(); // 플레이어 성장(레벨 + 무기 전력)에 맞춰 체력 보정. 깊이별 배율 (rooms.js CURVE guard: 첫 수호자 ×0.6, 둘째 ×0.75)
+    const pw = (0.6 + game.power * 0.1) * Math.pow(en.k.pw, 0.55) * game.rooms.guardHp(); // 플레이어 성장(레벨 + 무기 전력)에 맞춰 체력 보정. 깊이별 배율 (rooms.js CURVE guard: 첫 수호자 ×0.6, 둘째 ×0.75)
     const mk = (type, hp, x, z) => { const e = en.spawn(type, x, z, { force: true }); e.ctrl = true; e.hp = e.maxHp = hp; e.guard = this; e.spawnT = 1; return e; };
     if (kind === 'worm') {
       this.name = '샌드웜';
@@ -8507,7 +8536,7 @@ class Enemies {
     const S = V.scale;
     mech.root.scale = [S, S, S];
     g.scene.add(mech.root);
-    const hp = 16000 * V.hp * (1 + g.level * 0.06) * Math.pow(this.k.pw, 0.6);
+    const hp = 16000 * V.hp * (1 + g.power * 0.06) * Math.pow(this.k.pw, 0.6);
     this.boss = { mech, V, legs: V.build.legs, x, z, y: 22, vy: 0, r: 2.0, hp, maxHp: hp, flash: 0, yaw: 0, aim: 0, state: 'drop', st: 0, pattern: 0, anim: { phase: 0 }, boss: true, mass: 40, kx: 0, kz: 0, T: { dmg: 22, xp: 0 } };
     this.warn.visible = true;
     this.warn.position = [x, 0.05, z];
@@ -8843,10 +8872,11 @@ class Enemies {
     else if (chain && Math.random() < chain) this.blast(e.x, e.z, 1.6 + (e.elite ? 1 : 0) + T.r, (8 + e.maxHp * 0.6) * g.player.stats.dmgMul, false, 0.07);
     // 부품 노획: 적의 부위가 뜯겨 나와 떨어진다
     // 노획: 그 적의 컨셉 무기를 뜯어낸다 (정예는 항상, 역할 있는 일반 적은 가끔)
-    const B = BESTIARY[e.type], sal = B?.drop && (e.elite || (!T.swarm && e.type !== 'drone' && Math.random() < 0.04)) ? B.drop : null;
+    const B = BESTIARY[e.type], sal = B?.drop && (e.elite || (!T.swarm && e.type !== 'drone' && Math.random() < 0.03)) ? B.drop : null;
     if (e.elite) g.addChips(1);
     const got = sal && g.pickups.salvage(sal[0], sal[1], e.x, e.z, B.name, e.elite);
-    if (!got && e.elite) g.pickups.drop('crate', e.x, e.z);
+    // 뜯을 게 없는 정예: 가끔만 부품 상자(카드), 보통은 정비 포인트 + 수리 키트 (전투가 자꾸 멈추지 않게)
+    if (!got && e.elite) { if (Math.random() < 0.25) g.pickups.drop('crate', e.x, e.z); else { g.addChips(1, '정예'); g.pickups.drop('kit', e.x, e.z); } }
     if (e.guard) e.guard.onKill(e);
     if (e.type === 'brute') { g.hitStop(0.05); }
     const xp = T.xp * (e.elite ? 5 : 1) * (this.k.xp || 1); // 초반 방은 경험치 보너스 (rooms CURVE)
@@ -9601,14 +9631,15 @@ const { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } = __m["gam
 const { WEAPONS, lvOf } = __m["game/weapons.js"];
 
 // 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
+// fx(n): n 단계가 한 번에 오를 때의 효과 [아이콘, 값]
 const STAT_UPS = {
-  power:   { name: '출력 증폭기', tag: 'POWER', max: 5, desc: '모든 무기 피해 +12%' },
-  cooling: { name: '냉각 장치', tag: 'COOL', max: 5, desc: '발사, 휘두르기 속도 +8%' },
-  servo:   { name: '고속 서보', tag: 'SERVO', max: 3, desc: '이동 속도 +7%' },
-  frame:   { name: '강화 프레임', tag: 'FRAME', max: 5, desc: '최대 체력 +20, 즉시 회복 20' },
-  focus:   { name: '조준 보정기', tag: 'CRIT', max: 3, desc: '치명타 확률 +6% (피해 2배)' },
-  field:   { name: '확산 필드', tag: 'AREA', max: 3, desc: '폭발, 빔, 베기 범위 +12%' },
-  chain:   { name: '연쇄 기폭 장치', tag: 'CHAIN', max: 4, desc: '처치한 적이 15% 확률로 폭발해 주변 적까지 날린다' },
+  power:   { name: '출력 증폭기', tag: 'POWER', max: 5, desc: '모든 무기 피해 +12%', fx: (n) => [['i_dmg', `+${n * 12}%`]] },
+  cooling: { name: '냉각 장치', tag: 'COOL', max: 5, desc: '발사, 휘두르기 속도 +8%', fx: (n) => [['i_rate', `+${n * 8}%`]] },
+  servo:   { name: '고속 서보', tag: 'SERVO', max: 3, desc: '이동 속도 +7%', fx: (n) => [['i_speed', `+${n * 7}%`]] },
+  frame:   { name: '강화 프레임', tag: 'FRAME', max: 5, desc: '최대 체력 +20, 즉시 회복 20', fx: (n) => [['i_hp', `+${n * 20}`]] },
+  focus:   { name: '조준 보정기', tag: 'CRIT', max: 3, desc: '치명타 확률 +6% (피해 2배)', fx: (n) => [['i_range', `치명 +${n * 6}%`]] },
+  field:   { name: '확산 필드', tag: 'AREA', max: 3, desc: '폭발, 빔, 베기 범위 +12%', fx: (n) => [['i_area', `+${n * 12}%`]] },
+  chain:   { name: '연쇄 기폭 장치', tag: 'CHAIN', max: 4, desc: '처치한 적이 15% 확률로 폭발해 주변 적까지 날린다', fx: (n) => [['i_bomb', `+${n * 15}%`]] },
 };
 
 // 변형 모드 (E / Tab 또는 모드 버튼으로 순환)
@@ -9723,7 +9754,7 @@ class Player {
   }
 
   // ---- 성장: 레벨이 오를수록 기체가 커진다 ----
-  get baseSize() { return 1 + Math.min(0.85, (this.game.level - 1) * 0.04) + (this.loadout?.transcend ? 0.3 : 0); }
+  get baseSize() { return 1 + Math.min(0.85, (this.game.power - 1) * 0.04) + (this.loadout?.transcend ? 0.3 : 0); }
   get sizeGoal() { return this.baseSize + (this.odT > 0 ? 0.55 : 0); }
 
   // ---- 변형 모드 ----
@@ -10066,6 +10097,65 @@ class Player {
 return { STAT_UPS, MODES, MODE_ORDER, angDiff, computeStats, Player };
 })();
 
+__m["game/chips.js"] = (() => {
+// 효과를 글 대신 [아이콘 + 짧은 값] 으로: 카드, 격납고, 정비 기지, 일시정지가 같이 쓴다
+//  chipify('체력 +40, 방어 +1, 속도 -10%')  → [['i_hp', '+40'], ['i_shield', '+1'], ['i_speed', '-10%', 'bad']]
+//  weaponChips('mg', 1, 3)                 → 단계 사이에 바뀐 수치만 골라 보여준다
+
+const { WEAPONS, EVOLUTIONS } = __m["game/weapons.js"];
+
+// 낱말 → 아이콘 (위에서부터 먼저 맞는 것). inv: 줄어드는 게 좋은 값
+const WORDS = [
+  [/대시 (재충전|충전 시간)|대시충전/, 'i_dash', true], [/특수기 재충전/, 'i_burst', true], [/경험치/, 'xp'], [/고철/, 'i_gear'], [/정비 포인트/, 'i_gear'], [/회수( 범위)?/, 'i_magnet'],
+  [/받는 피해/, 'i_shield', true], [/(최대 )?체력|즉시 회복|회복량|수리( 키트)?/, 'i_hp'], [/방어/, 'i_shield'], [/넉백/, 'i_shield'], [/대시/, 'i_dash'], [/(이동 )?속도|기동/, 'i_speed'],
+  [/치명타?( 확률)?/, 'i_range'], [/(모든 무기 )?(발사|휘두르기)[^+\-]*속도|연사|재장전|쿨/, 'i_rate'], [/사거리/, 'i_range'], [/관통/, 'i_pierce'], [/범위|굵기/, 'i_area'],
+  [/물량|비트/, 'i_count'], [/오버드라이브/, 'i_od'], [/피해|화력/, 'i_dmg'], [/시간/, 'i_clock'], [/중간 보스|타이탄|수호자/, 'i_skull'], [/폭발/, 'i_bomb'],
+];
+function chipify(text) {
+  const out = [];
+  for (const part of String(text).split(/[,.] ?(?=\D|$)/)) {
+    const s = part.trim(); if (!s) continue;
+    const num = s.match(/[+\-×]\s?\d+(\.\d+)?%?p?/), w = WORDS.find((q) => q[0].test(s));
+    if (num && w) out.push([w[1], num[0], (num[0][0] === '-') !== !!w[2] ? 'bad' : '']);
+    else out.push([w ? w[1] : '', s, w ? '' : 'text']);
+  }
+  return out;
+}
+
+// 무기: 레벨 표의 항목 → 아이콘. pct: 비율로, 아니면 개수로
+const KEYS = [
+  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
+  ['chains', 'i_pierce'], ['bounce', 'i_pierce'], ['pierce', 'i_pierce'], ['burn', 'i_bomb', 1], ['aoe', 'i_area', 1], ['radius', 'i_area', 1], ['width', 'i_area', 1], ['size', 'i_area', 1], ['cone', 'i_area', 1],
+  ['reach', 'i_range', 1], ['len', 'i_range', 1], ['arc', 'i_area', 1], ['dur', 'i_clock', 1], ['spin', 'i_rate', 1],
+];
+function weaponChips(id, from, to, max = 3) {
+  const W = WEAPONS[id], a = W.levels[from - 1], b = to === 'evo' ? EVOLUTIONS[id].stats : W.levels[to - 1], out = [], seen = new Set();
+  for (const [k, ic, mode] of KEYS) {
+    const x = a[k], y = b[k];
+    if (y === undefined || x === y || seen.has(ic)) continue;
+    let v;
+    if (mode === 2) v = Math.round((x / y - 1) * 100); else if (mode) v = Math.round((y / (x || 1) - 1) * 100); else v = y - (x || 0);
+    if (v <= 0 || (mode && v < 5)) continue;
+    seen.add(ic); out.push([ic, mode ? `+${v}%` : `+${v}`, '', v / (mode ? 100 : 2)]);
+  }
+  return out.sort((p, q) => (q[0] === 'i_count') - (p[0] === 'i_count') || q[3] - p[3]).slice(0, max);
+}
+
+// 처음 얻는 부품: 무엇을 하는지 아주 짧게 (열두 글자 안팎)
+const SHORT = {
+  mg: '빠른 연사', shotgun: '가까이서 산탄', missile: '유도 미사일', laser: '전부 꿰뚫는 빔', saber: '3단 베기', flamer: '불길, 화상', rod: '끌어당기는 채찍',
+  saw: '몸 주위를 도는 톱날', tesla: '번개가 옮겨 감', mine: '지뢰 뿌리기', disc: '돌아오는 원반', stomp: '땅을 찍어 날리기', gravity: '빨아들이는 우물', gauss: '제일 센 적 저격', turret: '빙빙 도는 레이저',
+  cluster: '흩어지는 포탄', ricochet: '튕기는 탄', cannon: '폭발하는 포탄', funnel: '알아서 쏘는 비트', harpoon: '작살로 꿰어 묶기', frost: '얼려서 부수기', drill: '파고드는 드릴',
+  shield: '한 대 막아 주기', spike: '들이받아 피해', chain: '처치하면 폭발',
+};
+const EVO_SHORT = {
+  mg: '총열 4개, 관통', shotgun: '산탄마다 폭발', missile: '10발 일제 사격', laser: '빔 3줄', saber: '참격파가 날아감', funnel: '비트 8기', flamer: '푸른 불길', rod: '감전 채찍', saw: '톱날 8개', tesla: '번개 두 줄기',
+  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 3개',
+};
+
+return { chipify, weaponChips, SHORT, EVO_SHORT };
+})();
+
 __m["game/upgrades.js"] = (() => {
 // 업그레이드 카드: 무기 / 몸통 모듈 / 시스템(스탯) 중에서 뽑기 + 적용
 //  kind 필터: 'part'(무기·모듈) / 'system'(스탯) / 'any'
@@ -10075,6 +10165,11 @@ const { WEAPONS, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } = __m["game/we
 const { MODULES, SLOT_IDS, partPreview } = __m["game/parts.js"];
 const { STAT_UPS } = __m["game/player.js"];
 const { pixURL } = __m["game/icons.js"];
+const { weaponChips, SHORT, EVO_SHORT } = __m["game/chips.js"];
+
+// 카드 한 장이 이미 가진 부품을 올리는 단계 수. 카드가 드물게 나오는 대신 한 장이 크게 느껴지게 (main.js 의 xpNeedFor 와 짝)
+const CARD_STEP = 2;
+const up = (lv, max) => Math.min(max, lv + CARD_STEP);
 
 // 시작 무기 1 + 런 무기 5 (판넬 비트 포함)
 const MAX_WEAPONS = 6;
@@ -10101,29 +10196,31 @@ function rollChoices(game, kind = 'any', n = 3) {
     const freshW = Math.min(3.2, 18 / (fresh.length || 1));
     for (const [id, W] of Object.entries(WEAPONS)) {
       const own = ws.find((w) => w.id === id);
-      if (own) { if (own.level < MAX_LEVEL) pool.push({ kind: 'weapon', id, level: own.level + 1, w: 5, name: W.name, tag: W.tag, desc: W.levels[own.level].up, slot: own.slot }); }
+      if (own) { if (own.level < MAX_LEVEL) { const to = up(own.level, MAX_LEVEL); pool.push({ kind: 'weapon', id, level: to, from: own.level, w: 5, name: W.name, tag: W.tag, desc: W.levels.slice(own.level, to).map((q) => q.up).join(', '), chips: weaponChips(id, own.level, to), slot: own.slot }); }; }
       else if (fresh.includes(id)) {
         const slot = freeSlot(ws, W.prefer);
-        if (slot) pool.push({ kind: 'weapon', id, level: 1, w: freshW, name: W.name, tag: W.tag, desc: W.desc, isNew: true, slot });
+        if (slot) pool.push({ kind: 'weapon', id, level: 1, w: freshW, name: W.name, tag: W.tag, desc: W.desc, line: SHORT[id], isNew: true, slot });
       }
     }
     for (const [id, M] of Object.entries(MODULES)) {
       const lv = mods[id] || 0;
       if (M.salvage && !lv) continue;
-      if (lv < M.max) pool.push({ kind: 'module', id, level: lv + 1, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(lv + 1), isNew: !lv });
+      const to = lv ? up(lv, M.max) : 1;
+      if (lv < M.max) pool.push({ kind: 'module', id, level: to, from: lv, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(to), chips: M.fx(to - lv, to), line: lv ? '' : SHORT[id], isNew: !lv });
     }
   }
   if (kind !== 'part') {
     for (const [id, U] of Object.entries(STAT_UPS)) {
       const lv = ups[id] || 0;
-      if (lv < U.max) pool.push({ kind: 'stat', id, level: lv + 1, w: kind === 'system' ? 3 : 1.6, name: U.name, tag: U.tag, desc: U.desc });
+      const to = up(lv, U.max);
+      if (lv < U.max) pool.push({ kind: 'stat', id, level: to, from: lv, w: kind === 'system' ? 3 : 1.6, name: U.name, tag: U.tag, desc: U.desc, chips: U.fx(to - lv), line: SHORT[id] });
     }
   }
   // 진화: 최대 레벨 + 필요한 몸통 부품 → 거의 확정으로 등장
   const evo = [];
   if (kind !== 'system') for (const w of ws) {
     const E = EVOLUTIONS[w.id];
-    if (E && !w.evo && w.level >= MAX_LEVEL && mods[E.need]) evo.push({ kind: 'evolve', id: w.id, level: 0, name: E.name, tag: E.tag, desc: `${WEAPONS[w.id].name} 진화. ${E.desc}`, slot: w.slot, isEvo: true });
+    if (E && !w.evo && w.level >= MAX_LEVEL && mods[E.need]) evo.push({ kind: 'evolve', id: w.id, level: 0, name: E.name, tag: E.tag, desc: `${WEAPONS[w.id].name} 진화. ${E.desc}`, line: EVO_SHORT[w.id], chips: weaponChips(w.id, w.level, 'evo', 2), slot: w.slot, isEvo: true });
   }
   const out = evo.slice(0, 1);
   while (out.length < n && pool.length) {
@@ -10132,7 +10229,7 @@ function rollChoices(game, kind = 'any', n = 3) {
     while ((r -= pool[i].w) > 0) i++;
     out.push(pool.splice(i, 1)[0]);
   }
-  while (out.length < n) out.push({ kind: 'heal', id: 'repair', level: 0, name: '긴급 수리', tag: 'REPAIR', desc: '체력 50% 회복' });
+  while (out.length < n) out.push({ kind: 'heal', id: 'repair', level: 0, name: '긴급 수리', tag: 'REPAIR', desc: '체력 50% 회복', chips: [['i_hp', '+50%']] });
   for (const c of out) {
     if (c.kind === 'evolve') { c.where = '무기 진화'; continue; }
     const arc = ARC_FREE.has(c.id) ? 'any' : slotArc(c.slot || '');
@@ -10183,14 +10280,14 @@ function applyChoice(game, c) {
   if (c.kind === 'stat') {
     p.ups[c.id] = c.level;
     p.refreshStats();
-    if (c.id === 'frame') p.heal(20);
+    if (c.id === 'frame') p.heal(20 * (c.level - (c.from || 0)));
     return { mode: 'tune' };
   }
   p.heal(p.stats.maxHp * 0.5);
   return { mode: 'weld', key: null };
 }
 
-return { MAX_WEAPONS, freeSlot, rollChoices, cardImage, applyChoice };
+return { CARD_STEP, MAX_WEAPONS, freeSlot, rollChoices, cardImage, applyChoice };
 })();
 
 __m["game/world.js"] = (() => {
@@ -11370,7 +11467,7 @@ class Rooms {
   power() {
     const g = this.game, ws = g.weapons?.list || [];
     const wp = ws.reduce((s, w) => s + (w.level || 1) + (w.evo ? 4 : 0), 0);
-    return Math.max(1, (1 + ((g.level || 1) - 1) * 0.05 + Math.max(0, wp - 1) * 0.08) * (g.player?.stats?.dmgMul || 1));
+    return Math.max(1, (1 + ((g.power || 1) - 1) * 0.05 + Math.max(0, wp - 1) * 0.08) * (g.player?.stats?.dmgMul || 1));
   }
   // 깊이 × 전력 → 적 체력/피해/물량 배율 (위 CURVE 표). 전력 보정은 초반엔 거의 없고 깊을수록 세진다
   //  (떼거리는 덜 단단해지고 더 많아진다). xp: 적 경험치 배율 (초반 빠른 성장)
@@ -12480,7 +12577,7 @@ class Meta {
   // ---- 런 종료: 고철 계산 + 기록 + 업적. r = main.js runSummary ----
   finishRun(r) {
     const d = this.data, L = d.life;
-    const base = r.kills * 0.12 + r.depth * 14 + (r.win ? 150 : 0) + r.level * 2;
+    const base = r.kills * 0.12 + r.depth * 14 + (r.win ? 150 : 0) + r.level * 4;
     const gain = Math.round(base * r.scrapMul);
     // 위협 신기록 보너스: 이전 최고보다 1점 높을 때마다 40
     const newBest = r.win && r.threat > d.bestThreat;
@@ -13043,25 +13140,25 @@ const { PIX } = __m["game/icons.js"];
 const ARCHETYPES = {
   striker: {
     name: '강습', tag: 'STRIKER', icon: 'a_striker', color: [0.45, 0.85, 1],
-    rule: '돌파 대시', ruleDesc: '대시로 적을 꿰뚫고 베어 낸다. 대시 중에 처치하면 대시가 바로 다시 찬다',
+    rule: '돌파 대시', chips: [['i_dash', '베고 지나감'], ['i_skull', '처치하면 재충전'], ['i_dash', '+1']], ruleDesc: '대시로 적을 꿰뚫고 베어 낸다. 대시 중에 처치하면 대시가 바로 다시 찬다',
     kitText: '대시 +1회', kit: [], stats: { mul: { dashCd: 0.85, maxHp: 0.9 }, add: { dashCharges: 1 } },
     flaw: '최대 체력 -10%',
   },
   siege: {
     name: '포격', tag: 'SIEGE', icon: 'a_siege', color: [1, 0.62, 0.25],
-    rule: '거치 포격', ruleDesc: '멈춰 서면 다리를 박고 거치 모드: 자동 무기 연사 +50%, 사거리 +20%, 방어 +2. 움직이면 풀린다',
+    rule: '거치 포격', chips: [['i_first', '멈추면 포격 자세'], ['i_rate', '+50%'], ['i_bomb', '전차 포신']], ruleDesc: '멈춰 서면 다리를 박고 거치 모드: 자동 무기 연사 +50%, 사거리 +20%, 방어 +2. 움직이면 풀린다',
     kitText: '전차 포신 장착', kit: [['weapon', 'cannon']], stats: { mul: { speed: 0.92 }, add: {} },
     flaw: '기동 -8%',
   },
   carrier: {
     name: '모함', tag: 'CARRIER', icon: 'a_carrier', color: [0.45, 1, 0.8],
-    rule: '호위 편대', ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
+    rule: '호위 편대', chips: [['i_skull', '18기마다 드론'], ['i_shield', '대신 맞아 줌'], ['i_count', '비트']], ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
     kitText: '판넬 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
     flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2회', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
   },
   bulwark: {
     name: '중장', tag: 'BULWARK', icon: 'a_bulwark', color: [1, 0.4, 0.35],
-    rule: '반격 장갑', ruleDesc: '맞을 때마다 주변으로 반격 충격파. 체력이 낮을수록 화력이 오른다 (최대 +50%)',
+    rule: '반격 장갑', chips: [['i_burst', '맞으면 충격파'], ['i_dmg', '위기에 +50%'], ['i_shield', '장갑판']], ruleDesc: '맞을 때마다 주변으로 반격 충격파. 체력이 낮을수록 화력이 오른다 (최대 +50%)',
     kitText: '복합 장갑판 Lv1', kit: [['module', 'armor']], stats: { mul: { speed: 0.9, dmgTaken: 0.88 }, add: {} },
     flaw: '기동 -10%', unlock: { text: '방 6개 돌파', chip: '깊이 6', test: (g) => (g.best?.depth || 0) >= 6 },
   },
@@ -13145,7 +13242,7 @@ function installArchetypes(game) {
     if (hit && a === 'bulwark' && game.state === 'play') {
       const r = 3.8 * p.stats.areaMul;
       const prev = game.dmgSrc; game.dmgSrc = 'counter';
-      en.blast(p.x, p.z, r, (30 + game.level * 4) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), false, 0.08);
+      en.blast(p.x, p.z, r, (30 + game.power * 4) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), false, 0.08);
       game.dmgSrc = prev;
       fx.after(0.08, () => { fx.ring(p.x, 0.12, p.z, r, [1, 0.4, 0.35], 0.22); fx.impact([p.x, 1.2, p.z], [1, 0.45, 0.35], 1.2); });
     }
@@ -13165,7 +13262,7 @@ function installArchetypes(game) {
         if (e._dashCut === p.dashId || e.dead || e.spawnT < 0.2) return;
         e._dashCut = p.dashId;
         const prev = game.dmgSrc; game.dmgSrc = 'dash';
-        en.hit(e, (16 + game.level * 2.5) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), p.dashDir[0], p.dashDir[1], 8, { stun: 0.35 });
+        en.hit(e, (16 + game.power * 2.5) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), p.dashDir[0], p.dashDir[1], 8, { stun: 0.35 });
         game.dmgSrc = prev;
         fx.slashArc(e.x, 1, e.z, 0.7, Math.atan2(p.dashDir[0], p.dashDir[1]) - 2.4, 1.6, [0.45, 0.85, 1], 0.12, 1, 1);
         game.sfx.play('hit', { pitch: 1.3, vol: 0.5 });
@@ -13196,7 +13293,7 @@ function installArchetypes(game) {
           if (t) {
             d.cd = 0.55;
             const yaw = Math.atan2(t.x - d.x, t.z - d.z);
-            game.shots.add({ x: d.x, y: d.y - 0.3, z: d.z, vx: Math.sin(yaw) * 26, vz: Math.cos(yaw) * 26, dmg: (6 + game.level * 0.8) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.15), life: 0.45, pierce: 0, color: [0.45, 1, 0.8], scale: [0.1, 0.1, 0.5], knock: 1.5, quiet: true, src: 'escort' });
+            game.shots.add({ x: d.x, y: d.y - 0.3, z: d.z, vx: Math.sin(yaw) * 26, vz: Math.cos(yaw) * 26, dmg: (6 + game.power * 0.8) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.15), life: 0.45, pierce: 0, color: [0.45, 1, 0.8], scale: [0.1, 0.1, 0.5], knock: 1.5, quiet: true, src: 'escort' });
             fx.muzzle([d.x, d.y - 0.3, d.z], [Math.sin(yaw), 0, Math.cos(yaw)], [0.45, 1, 0.8], 0);
             d.yaw = yaw;
           } else d.cd = 0.2;
@@ -13748,7 +13845,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('mechaforge.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('mechaforge.' + k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } },
 };
-const xpNeedFor = (L) => Math.floor(10 + (L - 1) * 9 + Math.pow(L - 1, 1.95));
+// 카드는 방마다 한 번쯤: 레벨 하나의 값이 예전의 두 배인 대신 경험치도 그만큼 든다 (upgrades.js CARD_STEP, 레벨 능력치 _lv)
+const xpNeedFor = (L) => Math.floor(52 + (L - 1) * 74 + Math.pow(L - 1, 2) * 4);
 
 class Game {
   constructor(canvas, overlay, ui) {
@@ -13859,7 +13957,7 @@ class Game {
     this.stats = { kills: 0, dealt: 0, taken: 0, bestCombo: 0, mids: 0, byWeapon: {} };
     this.seen = new Set(['mite', 'drone']); // 이번 런에 만난 적 (처음 만나면 소개 카드)
     this.combo = 0; this.comboT = 0;
-    this.level = 1; this.xp = 0; this.xpNeed = xpNeedFor(1); this.pendingLevels = 0; this.pendingCrates = 0; this.chips = 1 + this.mods.chips;
+    this.level = 1; this.xp = 0; this.xpNeed = xpNeedFor(1); this.pendingLevels = 0; this.pendingCrates = 0; this.cardT = -99; this.chips = 1 + this.mods.chips;
     this.enemies.clear(); this.shots.clear(); this.pickups.clear();
     this.hangar.visible = this.hangarGlow.visible = false;
     this.player.mech.root.visible = true;
@@ -13910,6 +14008,8 @@ class Game {
   zoneMusic() { const R = this.rooms; if (R.reward === 'boss') this.sfx.music('level2', 1.08); else this.sfx.music(...(ZONES[R.zone]?.music || ['level1'])); }
 
   // ---- 진행 ----
+  // 능력치와 적 체력 계산에 쓰는 레벨 (레벨 하나 = 두 단계)
+  get power() { return 1 + (this.level - 1) * 2; }
   addXp(v) {
     this.xp += v * this.player.stats.xpMul;
     while (this.xp >= this.xpNeed) {
@@ -13917,13 +14017,13 @@ class Game {
       this.level++;
       this.pendingLevels++;
       this.xpNeed = xpNeedFor(this.level);
-      this.player.ups._lv = this.level - 1; this.player.refreshStats();
+      this.player.ups._lv = this.power - 1; this.player.refreshStats();
     }
   }
   // 카드 3장 제시 (레벨업 / 부품 캐시 / 시스템 튜닝 / 작업장)
   offerCards(kind = 'any', title = null) {
     this.state = 'levelup';
-    this.cardKind = kind;
+    this.cardKind = kind; this.cardT = this.time;
     this.choices = rollChoices(this, kind);
     for (const c of this.choices) c.img = cardImage(this, c);
     this.fx.light([this.player.x, 2, this.player.z], [0.6, 0.9, 1], 5, 0.8, 0.5);
@@ -14049,6 +14149,12 @@ class Game {
     const c = this.salvageChoice(kind, id);
     if (!c) { this.addXp(this.xpNeed * 0.35); p.heal(p.stats.maxHp * 0.15); this.ui.toast('자리 없음, 분해해서 경험치로', 'xp'); this.sfx.play('crate'); return; }
     const r = applyChoice(this, c);
+    // 이미 가진 부품은 게임을 멈추지 않고 바로 용접한다 (장착 연출은 새 부품만)
+    if (!c.isNew) {
+      this.refreshSets(); this.sfx.play('tune');
+      this.fx.ring(p.x, 0.15, p.z, 2.2, [1, 0.85, 0.35], 0.3); this.fx.starPx([p.x, 1.6, p.z], 5, [1, 0.85, 0.35], 0.9, 0.2, 0);
+      this.ui.toast(`${c.name} +1`, 'i_pick'); return;
+    }
     this.state = 'install';
     this.installer.start(r.mode, r.key, `${c.name}${c.isNew ? '' : ` Lv${c.level}`}`, { from });
     this.ui.toast(`노획: ${c.name}`, 'i_pick');
@@ -14185,8 +14291,10 @@ class Game {
     }
     if (this.state === 'install') { this.installer.update(dt); p.animate(dt, 0); this.weapons.updateBits(dt); this.weapons.updateOrbitals(dt, false); }
     if (this.state === 'dying') { this.dyingT += dt; if (this.dyingT > 1.8) { this.state = 'over'; this.ui.bossBar(0); this.ui.result(this.resultData(false)); } }
-    if (this.state === 'play' && this.pendingCrates > 0 && this.hitStopT <= 0) { this.pendingCrates--; this.offerCards('part', '정예 부품 노획'); this.cardKind = 'crate'; }
-    if (this.state === 'play' && this.pendingLevels > 0 && this.hitStopT <= 0) { this.cardKind = 'level'; this.offerCards('any'); this.cardKind = 'level'; }
+    // 전투 중에는 카드가 연달아 뜨지 않게 간격을 둔다 (방을 정리하면 밀린 카드를 바로 받는다)
+    const calm = this.rooms.phase !== 'fight' || this.tutorial?.active || this.time - (this.cardT ?? -99) > 18;
+    if (this.state === 'play' && calm && this.pendingCrates > 0 && this.hitStopT <= 0) { this.pendingCrates--; this.offerCards('part', '정예 부품 노획'); this.cardKind = 'crate'; }
+    if (this.state === 'play' && calm && this.pendingLevels > 0 && this.hitStopT <= 0) { this.cardKind = 'level'; this.offerCards('any'); this.cardKind = 'level'; }
 
     if (this.state === 'hangar') {
       // 직접 돌려 보기: 드래그(ui) 또는 ←/→, A/D. 손을 떼면 관성으로 조금 돌다 멈춘다
@@ -14502,6 +14610,7 @@ const { SETS, setProgress, setOf } = __m["game/sets.js"];
 const { applySkin } = __m["game/skin.js"];
 const { applyStatMods } = __m["game/runhooks.js"];
 const { cardImage } = __m["game/upgrades.js"];
+const { chipify, weaponChips, SHORT, EVO_SHORT } = __m["game/chips.js"];
 const { BESTIARY, HINTS } = __m["game/bestiary.js"];
 const { FINAL_BOSSES } = __m["game/enemies.js"];
 const { ARCHETYPES, ARCH_IDS, archUnlocked, archStatMods } = __m["game/archetypes.js"];
@@ -14541,6 +14650,8 @@ function start() {
   let bannerT = 0, toastT = 0, frameN = 0, cutT = 0, cutBusy = 0, lowOn = false;
   const introQ = []; let introOn = false;
   const icon = (name, u = 2) => (name ? `<img class="px-img" alt="" src="${pixURL(name, u)}">` : '');
+  // [아이콘 + 짧은 값] 줄 (chips.js)
+  const chipRow = (chips, u = 2) => (chips?.length ? `<span class="chips">${chips.map(([ic, v, cls]) => `<span class="ch2 ${cls || ''}">${icon(ic, u)}${v}</span>`).join('')}</span>` : '');
   // 적 모습 썸네일: 게임 속 모델을 그대로 그린다
   const enemyThumb = (type) => {
     const M = game?.enemies.meshes[type];
@@ -14666,15 +14777,14 @@ function start() {
         // 무기 카드는 그 무기의 대표 색 (게임 속 탄 색과 같다)
         const wc = (c.kind === 'weapon' || c.kind === 'evolve') && WEAPONS[c.id]?.color;
         if (wc) b.style.setProperty('--cc', `rgb(${wc.map((v) => Math.round(v * 255)).join(',')})`);
-        // 이름 → 종류/자리 → 하는 일 → 레벨 (Lv 2 → 3 + 칸)
-        const max = c.kind === 'weapon' ? MAX_LEVEL : c.kind === 'module' ? MODULES[c.id]?.max : c.kind === 'stat' ? STAT_UPS[c.id]?.max : 0;
+        // 그림 → 이름 → 효과(아이콘 + 값) → 레벨 칸. 글은 새 부품일 때만 한 줄
+        const max = c.kind === 'weapon' ? MAX_LEVEL : c.kind === 'module' ? MODULES[c.id]?.max : c.kind === 'stat' ? STAT_UPS[c.id]?.max : 0, from = c.from || 0;
         const badge = c.isEvo ? '<span class="badge evo">EVOLVE</span>' : c.isNew ? '<span class="badge">NEW</span>' : max && c.level >= max ? '<span class="badge max">MAX</span>' : '';
-        const pipsHtml = max ? `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < c.level - 1 ? 'on' : k === c.level - 1 ? 'up' : ''}"></i>`).join('')}</span>` : '';
-        const lvRow = c.isEvo ? '<div class="lvrow"><em>최대 레벨 → 진화</em></div>'
-          : max ? `<div class="lvrow">${c.isNew || c.level === 1 ? '<em>Lv 1</em>' :`Lv ${c.level - 1} → <em>${c.level}</em>`}${pipsHtml}</div>` : '';
-        b.setAttribute('aria-label', `${i + 1}번: ${c.name}. ${c.desc}`);
-        b.innerHTML = `<div class="art"><img class="px-img" alt="" src="${c.img}">${coarse ? '' : `<kbd class="ckey">${i + 1}</kbd>`}<span class="tag">${c.tag}</span>${badge}</div>`
-          + `<div class="cbody"><b class="cname">${c.name}</b><span class="kind">${c.kind === 'weapon' ? `무기, ${c.where}` : c.where}</span><p>${c.desc}</p>${lvRow}${setLine(c)}</div>`;
+        const pipsHtml = max ? `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < from ? 'on' : k < c.level ? 'up' : ''}"></i>`).join('')}</span>` : '';
+        const man = c.kind === 'weapon' && c.slot?.startsWith('arm') && WEAPONS[c.id].prefer === 'arm';
+        b.setAttribute('aria-label', `${i + 1}번: ${c.name}. ${c.desc}`); b.title = c.desc;
+        b.innerHTML = `<div class="art"><img class="px-img" alt="" src="${c.img}">${coarse ? '' : `<kbd class="ckey">${i + 1}</kbd>`}${c.kind === 'weapon' ? `<span class="tag ico" title="${man ? '직접 조작' : '자동 사격'}">${man ? icon('i_mouseL', 2) : 'AUTO'}</span>` : ''}${badge}</div>`
+          + `<div class="cbody"><b class="cname">${c.name}</b>${c.line ? `<span class="line">${c.line}</span>` : ''}${chipRow(c.chips, 3)}<div class="lvrow">${pipsHtml}${setLine(c)}</div></div>`;
         b.addEventListener('click', () => game.pick(i));
         box.appendChild(b);
       });
@@ -14690,10 +14800,11 @@ function start() {
       if (!v) $('view').focus();
       if (v) renderSets($('pausesets'));
       if (v) {
-        const R = game.rooms, cur = Math.floor(Math.max(0, R.depth) / 3);
-        const route = R.zones.map((z, i) => (i <= cur ? ZONES[z]?.name : '?')).join(' ▸ ');
-        const A = ARCHETYPES[game.arch];
-        $('pausebuild').textContent = `${A ? `${A.name} 계열 (${A.rule})\n` : ''}경로: ${route} ▸ ${FINAL_BOSSES[R.bossKind]?.short || '타이탄'}\n정비 포인트 ${game.chips || 0}\n장착: ${game.weapons.list.map((w) => w.evo ? weaponName(w) : `${weaponName(w)} Lv${w.level}`).join(', ')}`;
+        // 지금 기체: 무기와 부품을 그림 + 레벨 칸으로, 경로는 구역 이름만
+        const R = game.rooms, cur = Math.floor(Math.max(0, R.depth) / 3), A = ARCHETYPES[game.arch], mods = game.player.loadout.modules || {};
+        const cell = (kind, id, lv, max, name, evo) => `<span class="pcell" title="${name}"><img class="px-img" alt="${name}" src="${cardImage(game, { kind, id })}">${evo ? icon('i_star', 2) : `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</span>`}</span>`;
+        $('pausebuild').innerHTML = `<span class="proute">${A ? `<b>${A.name}</b>` : ''}${R.zones.map((z, i) => `<em class="${i === cur ? 'now' : i < cur ? 'done' : ''}">${i <= cur ? ZONES[z]?.name : '?'}</em>`).join('▸')}▸<em class="boss">${FINAL_BOSSES[R.bossKind]?.short || '타이탄'}</em><span class="ch2">${icon('i_gear', 2)}${game.chips || 0}</span></span>`
+          + `<span class="pcells">${game.weapons.list.map((w) => cell(w.evo ? 'evolve' : 'weapon', w.id, w.level, MAX_LEVEL, weaponName(w), w.evo)).join('')}${Object.entries(mods).filter(([, v]) => v).map(([id, v]) => cell('module', id, v, MODULES[id].max, MODULES[id].name)).join('')}</span>`;
       }
     },
     result(s) {
@@ -14817,31 +14928,33 @@ function start() {
     const s = setOf(c.kind === 'module' ? 'module' : c.kind === 'weapon' || c.kind === 'evolve' ? 'weapon' : '', c.id);
     if (!s) return '';
     const prog = setProgress(game.player.loadout, game.weapons.list)[s];
-    return `<span class="setline">세트 ${SETS[s].name} ${prog.filter(Boolean).length}/3</span>`;
+    return `<span class="setline" title="세트 ${SETS[s].name}">${icon('i_star', 2)}${prog.map((v) => `<i class="${v ? 'on' : ''}"></i>`).join('')}</span>`;
   }
+  // 세트: 부품 그림 3개. 가진 것은 밝게, 없는 것은 어둡게
   function renderSets(box) {
-    const prog = setProgress(game.player.loadout, game.weapons.list), on = game.player.loadout.sets || [];
-    const nameOf = ([k, id]) => (k === 'weapon' ? WEAPONS[id].name : MODULES[id].name);
+    const g = game, prog = setProgress(g.player.loadout, g.weapons.list), on = g.player.loadout.sets || [];
     box.className = 'sets';
-    box.innerHTML = Object.entries(SETS).map(([k, S]) => `<div class="set${on.includes(k) ? ' on' : ''}"><b>${S.name}${on.includes(k) ? ' (각성)' : ''}</b>${S.parts.map((p, i) => `<i class="${prog[k][i] ? 'got' : ''}">${nameOf(p)}</i>`).join('')}</div>`).join('');
+    box.innerHTML = Object.entries(SETS).map(([k, S]) => `<div class="set${on.includes(k) ? ' on' : ''}" title="${S.desc}"><b>${on.includes(k) ? icon('i_star', 2) : ''}${S.name}</b><span class="sp">${S.parts.map(([kind, id], i) => `<img class="px-img${prog[k][i] ? ' got' : ''}" alt="${(kind === 'weapon' ? WEAPONS : MODULES)[id].name}" title="${(kind === 'weapon' ? WEAPONS : MODULES)[id].name}" src="${cardImage(g, { kind, id })}">`).join('')}</span></div>`).join('');
   }
   // ---- 정비 기지 화면 ----
   function renderStation() {
     const g = game;
-    $('stchips').textContent = `정비 포인트 ${g.chips || 0}`;
+    $('stchips').innerHTML = `${icon('i_gear', 2)}${g.chips || 0}`; $('stchips').title = '정비 포인트';
     const box = $('stparts'); box.innerHTML = '';
     const paint = g.player.loadout.paint;
     for (const q of g.stationParts()) {
       const row = document.createElement('div'); row.className = 'strow';
       const img = g.thumbs.get(`st-${q.kind}-${q.id}-${paint}`, () => partPreview(q.kind, q.id, paint), { size: 44, dots: 22 });
-      const s = setOf(q.kind, q.id);
-      row.innerHTML = `<img class="px-img" alt="" src="${img}"><div><b>${q.name}</b><small>${q.kind === 'weapon' ? '무기' : '몸통 부품'} Lv ${q.evo ? '진화' : `${q.level}/${q.max}`}${s ? ` <em>세트 ${SETS[s].name}</em>` : ''}${q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve ? ` (진화하려면 ${MODULES[q.need].name} 필요)` : ''}</small></div><div class="acts"></div>`;
+      // 이름 + 레벨 칸, 다음 단계 효과. 버튼은 아이콘 + 값
+      const next = q.evo ? null : q.canEvolve ? weaponChips(q.id, q.level, 'evo', 3) : q.level < q.max ? (q.kind === 'weapon' ? weaponChips(q.id, q.level, q.level + 1) : MODULES[q.id].fx(1, q.level + 1)) : null;
+      const want = q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve;
+      row.innerHTML = `<img class="px-img" alt="" src="${img}"><div><b>${q.name}${q.evo ? icon('i_star', 2) : `<span class="lvpips">${Array.from({ length: q.max }, (_, k) => `<i class="${k < q.level ? 'on' : k === q.level ? 'up' : ''}"></i>`).join('')}</span>`}</b>${want ? `<span class="chips"><span class="ch2">${icon('i_star', 2)}진화 =</span><img class="px-img mini" alt="" src="${cardImage(g, { kind: 'module', id: q.need })}"><span class="ch2">${MODULES[q.need].name}</span></span>` : chipRow(next)}</div><div class="acts"></div>`;
       const acts = row.querySelector('.acts');
-      const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); acts.appendChild(b); };
-      if (q.canEvolve) btn('진화 (2P)', 'evo', () => { if (g.stationAct('evo', q.kind, q.id)) ui.cutin('EVOLUTION', q.name, img, 'evo'); renderStation(); });
-      else if (!q.evo && q.level < q.max) btn('강화 (1P)', '', () => { g.stationAct('up', q.kind, q.id); renderStation(); });
-      btn(`분해 (+${q.level + (q.evo ? 2 : 0)}P)`, 'scrap', () => {
-        if (confirmScrap !== q.kind + q.id) { confirmScrap = q.kind + q.id; ui.toast('한 번 더 누르면 분해해요'); return; }
+      const btn = (label, ic, val, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `${label}<span class="ch2">${icon('i_gear', 2)}${val}</span>`; b.addEventListener('click', fn); acts.appendChild(b); };
+      if (q.canEvolve) btn('진화', 'i_star', -2, 'evo', () => { if (g.stationAct('evo', q.kind, q.id)) ui.cutin('EVOLUTION', q.name, img, 'evo'); renderStation(); });
+      else if (!q.evo && q.level < q.max) btn('강화', 'i_ok', -1, '', () => { g.stationAct('up', q.kind, q.id); renderStation(); });
+      btn(confirmScrap === q.kind + q.id ? '확인' : '분해', 'i_break', `+${q.level + (q.evo ? 2 : 0)}`, 'scrap', () => {
+        if (confirmScrap !== q.kind + q.id) { confirmScrap = q.kind + q.id; renderStation(); return; }
         confirmScrap = null; g.stationAct('scrap', q.kind, q.id); renderStation();
       });
       box.appendChild(row);
@@ -14931,8 +15044,11 @@ function start() {
         el = document.createElement('div');
         el.className = 'door pix dark' + (d.reward === 'boss' ? ' boss' : '');
         const O = OPS[d.op];
-        const ZN = d.zone && ZONES[d.zone], FN = d.zone && FACTIONS[d.zone];
-        el.innerHTML = `<img class="px-img" alt="" src="${pixURL(rw.icon, 3)}"><b>${d.reward === 'boss' ? FINAL_BOSSES[R.bossKind]?.short || rw.name : rw.name}</b><small>${rw.desc}</small>` + (O ? `<em class="opt" style="--c:${O.color}">${O.name}<span>${O.short}</span></em>` : '') + (ZN ? `<i class="zonetag"><u>경로</u><b>${ZN.name}</b><span>${FN ? FN.name : ''}${ZONE_GIMMICK[d.zone] ? `, ${ZONE_GIMMICK[d.zone].name}` : ''}</span></i>` : '');
+        const ZN = d.zone && ZONES[d.zone];
+        // 보상 그림 크게 + 작전 그림. 글은 이름만 (구역이 바뀌는 문은 구역 이름)
+        const nm = d.reward === 'boss' ? FINAL_BOSSES[R.bossKind]?.short || rw.name : rw.name;
+        el.title = `${nm}: ${rw.desc}`;
+        el.innerHTML = `<img class="px-img big" alt="" src="${pixURL(rw.icon, 4)}"><b>${nm}</b>${O ? `<em class="opt" style="--c:${O.color}">${icon(O.icon, 2)}${O.name}</em>` : ''}${ZN ? `<i class="zonetag">${ZN.name}</i>` : ''}`;
         $('doors').appendChild(el);
         doorEls.set(key, el);
       }
@@ -15125,26 +15241,27 @@ function start() {
     box.className = 'opts' + (T.four ? ' four' : '');
     box.innerHTML = '';
     const M = game.meta;
-    $('scrapline').textContent = `고철 ${M.scrap}`;
-    const desc = (title, text) => { $('tabdesc').firstChild.textContent = title; $('tabdesc').lastChild.textContent = text; };
-    if (tabLocked(T.key)) { desc(`${T.label}: 잠김`, `첫 출격을 마치면 열려요 (쓰러져도 괜찮아요). ${ADV_TABS[T.key]}.`); renderStats(null); return; }
-    const lockText = (kind, id) => { const a = achFor(kind, id); return a ? `잠김: 업적 '${a.name}' (${a.desc}) 보상.` : `잠김: 고철 ${M.price(kind, id)}으로 해금.`; };
+    $('scrapline').innerHTML = `${icon('i_gear', 2)}${M.scrap}`; $('scrapline').title = '고철';
+    // 설명 칸: 제목 + 아이콘 칩 (전체 글은 툴팁으로)
+    const desc = (title, text, chips = chipify(text)) => { $('tabdesc').firstChild.textContent = title; $('tabdesc').lastChild.innerHTML = chipRow(chips); $('tabdesc').title = text; };
+    if (tabLocked(T.key)) { desc(`${T.label}: 잠김`, `첫 출격 뒤에 열림`); renderStats(null); return; }
+    const lockText = (kind, id) => { const a = achFor(kind, id); return a ? [['lock', a.desc, 'bad']] : [['lock', `고철 ${M.price(kind, id)}`, 'bad']]; };
     const showDesc = (id) => {
-      if (T.research) { const lv = M.level(id), R = RESEARCH[id]; desc(R.name, `${R.desc}. ${lv >= R.max ? '완료' : `다음 단계 고철 ${researchCost(id, lv)}`}`); return; }
-      if (T.pilot) { const P = PILOTS[id]; desc(`${P.role} ${P.name}`, `${M.isUnlocked('pilot', id) ? '' : `${lockText('pilot', id)} `}장점: ${P.perk}${P.flaw ? `. 단점: ${P.flaw}` : ''}`); return; }
+      if (T.research) { const lv = M.level(id), R = RESEARCH[id]; desc(R.name, R.desc, [...chipify(R.desc), lv >= R.max ? ['i_ok', '완료'] : ['i_gear', `${researchCost(id, lv)}`]]); return; }
+      if (T.pilot) { const P = PILOTS[id]; const t = `${P.perk}${P.flaw ? `, ${P.flaw}` : ''}`; desc(`${P.role} ${P.name}`, t, [...(M.isUnlocked('pilot', id) ? [] : lockText('pilot', id)), ...(P.flaw ? chipify(t) : [['i_ok', '균형형']])]); return; }
       if (T.threat) {
         const best = M.bestThreat >= 0 ? `최고 격파 ${M.bestThreat}점` : '아직 격파 기록 없음';
-        if (!M.threatOpen) { desc('위협 등급', '타이탄을 한 번 격파하면 열려요. 적을 강하게 만들수록 고철 보상이 늘어나요.'); return; }
-        if (!id) { desc(`위협 ${M.threat}점`, `누를 때마다 단계가 올라가요. 1점마다 고철 +10% (지금 ×${threatScrapMul(M.threat).toFixed(1)}). ${best}`); return; }
+        if (!M.threatOpen) { desc('위협 등급', '타이탄을 한 번 격파하면 열려요. 적을 강하게 만들수록 고철 보상이 늘어나요.', [['lock', '타이탄 1회 격파', 'bad'], ['i_gear', '고철 증가']]); return; }
+        if (!id) { desc(`위협 ${M.threat}점`, `누를 때마다 단계가 올라가요. ${best}`, [['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`], ['trophy', best]]); return; }
         const H = THREATS[id], lv = M.threatRank(id);
-        desc(`위협 ${M.threat}점`, `${H.name} ${lv}/${H.max}: ${H.desc(Math.max(1, lv))} (단계마다 +${H.pts}점). 고철 ×${threatScrapMul(M.threat).toFixed(1)}. ${best}`);
+        desc(`${H.name} ${lv}/${H.max}`, best, [[H.icon, H.desc(Math.max(1, lv)), 'bad'], ['i_warn', `위협 +${H.pts}`], ['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`]]);
         return;
       }
-      desc(T.table[id].name, M.isUnlocked(T.key, id) ? descOf(T, id) : `${lockText(T.key, id)} ${descOf(T, id)}`);
+      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? [] : chipify(descOf(T, id)))]);
     };
     if (T.arch) {
       const cur = sel.arch || 'striker';
-      const showA = (id) => { const A = ARCHETYPES[id], lock = !archUnlocked(game, id); desc(`${A.name} 계열: ${A.rule}`, `${lock ? `잠김: ${A.unlock.text}. ` : ''}${A.ruleDesc}. 시작 장비: ${A.kitText}. 단점: ${A.flaw}`); };
+      const showA = (id) => { const A = ARCHETYPES[id], lock = !archUnlocked(game, id); desc(`${A.name} 계열: ${A.rule}`, `${A.ruleDesc}. 시작 장비: ${A.kitText}. 단점: ${A.flaw}`, [...(lock ? [['lock', A.unlock.text, 'bad']] : []), ...A.chips, ...chipify(A.flaw)]); };
       for (const id of T.ids) {
         const A = ARCHETYPES[id], locked = !archUnlocked(game, id);
         const el = opt(A.name, cur === id, () => {

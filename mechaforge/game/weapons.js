@@ -749,7 +749,7 @@ export class WeaponSystem {
     const blade = st.sets?.has('blade');
     const radius = L.radius * st.areaMul * (fin ? 1.2 : 1) * (blade && w ? 1.3 : 1);
     const arc = Math.min(6.2, (w ? L.arc : FIST.arc) * (fin ? 1.35 : 1));
-    const D = L.dmg * st.dmgMul * (fin ? 1.8 : 1) * (w ? 1 : 1 + (g.level - 1) * 0.08);
+    const D = L.dmg * st.dmgMul * (fin ? 1.8 : 1) * (w ? 1 : 1 + (g.power - 1) * 0.08);
     const yaw = p.attackYaw(radius + 3);
     p.lookAt(yaw, 0.35);
     p.lunge(yaw, fin ? 9 : 5);

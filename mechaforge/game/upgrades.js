@@ -6,6 +6,11 @@ import { WEAPONS, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } from './weapo
 import { MODULES, SLOT_IDS, partPreview } from './parts.js';
 import { STAT_UPS } from './player.js';
 import { pixURL } from './icons.js';
+import { weaponChips, SHORT, EVO_SHORT } from './chips.js';
+
+// 카드 한 장이 이미 가진 부품을 올리는 단계 수. 카드가 드물게 나오는 대신 한 장이 크게 느껴지게 (main.js 의 xpNeedFor 와 짝)
+export const CARD_STEP = 2;
+const up = (lv, max) => Math.min(max, lv + CARD_STEP);
 
 // 시작 무기 1 + 런 무기 5 (판넬 비트 포함)
 export const MAX_WEAPONS = 6;
@@ -32,29 +37,31 @@ export function rollChoices(game, kind = 'any', n = 3) {
     const freshW = Math.min(3.2, 18 / (fresh.length || 1));
     for (const [id, W] of Object.entries(WEAPONS)) {
       const own = ws.find((w) => w.id === id);
-      if (own) { if (own.level < MAX_LEVEL) pool.push({ kind: 'weapon', id, level: own.level + 1, w: 5, name: W.name, tag: W.tag, desc: W.levels[own.level].up, slot: own.slot }); }
+      if (own) { if (own.level < MAX_LEVEL) { const to = up(own.level, MAX_LEVEL); pool.push({ kind: 'weapon', id, level: to, from: own.level, w: 5, name: W.name, tag: W.tag, desc: W.levels.slice(own.level, to).map((q) => q.up).join(', '), chips: weaponChips(id, own.level, to), slot: own.slot }); }; }
       else if (fresh.includes(id)) {
         const slot = freeSlot(ws, W.prefer);
-        if (slot) pool.push({ kind: 'weapon', id, level: 1, w: freshW, name: W.name, tag: W.tag, desc: W.desc, isNew: true, slot });
+        if (slot) pool.push({ kind: 'weapon', id, level: 1, w: freshW, name: W.name, tag: W.tag, desc: W.desc, line: SHORT[id], isNew: true, slot });
       }
     }
     for (const [id, M] of Object.entries(MODULES)) {
       const lv = mods[id] || 0;
       if (M.salvage && !lv) continue;
-      if (lv < M.max) pool.push({ kind: 'module', id, level: lv + 1, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(lv + 1), isNew: !lv });
+      const to = lv ? up(lv, M.max) : 1;
+      if (lv < M.max) pool.push({ kind: 'module', id, level: to, from: lv, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(to), chips: M.fx(to - lv, to), line: lv ? '' : SHORT[id], isNew: !lv });
     }
   }
   if (kind !== 'part') {
     for (const [id, U] of Object.entries(STAT_UPS)) {
       const lv = ups[id] || 0;
-      if (lv < U.max) pool.push({ kind: 'stat', id, level: lv + 1, w: kind === 'system' ? 3 : 1.6, name: U.name, tag: U.tag, desc: U.desc });
+      const to = up(lv, U.max);
+      if (lv < U.max) pool.push({ kind: 'stat', id, level: to, from: lv, w: kind === 'system' ? 3 : 1.6, name: U.name, tag: U.tag, desc: U.desc, chips: U.fx(to - lv), line: SHORT[id] });
     }
   }
   // 진화: 최대 레벨 + 필요한 몸통 부품 → 거의 확정으로 등장
   const evo = [];
   if (kind !== 'system') for (const w of ws) {
     const E = EVOLUTIONS[w.id];
-    if (E && !w.evo && w.level >= MAX_LEVEL && mods[E.need]) evo.push({ kind: 'evolve', id: w.id, level: 0, name: E.name, tag: E.tag, desc: `${WEAPONS[w.id].name} 진화. ${E.desc}`, slot: w.slot, isEvo: true });
+    if (E && !w.evo && w.level >= MAX_LEVEL && mods[E.need]) evo.push({ kind: 'evolve', id: w.id, level: 0, name: E.name, tag: E.tag, desc: `${WEAPONS[w.id].name} 진화. ${E.desc}`, line: EVO_SHORT[w.id], chips: weaponChips(w.id, w.level, 'evo', 2), slot: w.slot, isEvo: true });
   }
   const out = evo.slice(0, 1);
   while (out.length < n && pool.length) {
@@ -63,7 +70,7 @@ export function rollChoices(game, kind = 'any', n = 3) {
     while ((r -= pool[i].w) > 0) i++;
     out.push(pool.splice(i, 1)[0]);
   }
-  while (out.length < n) out.push({ kind: 'heal', id: 'repair', level: 0, name: '긴급 수리', tag: 'REPAIR', desc: '체력 50% 회복' });
+  while (out.length < n) out.push({ kind: 'heal', id: 'repair', level: 0, name: '긴급 수리', tag: 'REPAIR', desc: '체력 50% 회복', chips: [['i_hp', '+50%']] });
   for (const c of out) {
     if (c.kind === 'evolve') { c.where = '무기 진화'; continue; }
     const arc = ARC_FREE.has(c.id) ? 'any' : slotArc(c.slot || '');
@@ -114,7 +121,7 @@ export function applyChoice(game, c) {
   if (c.kind === 'stat') {
     p.ups[c.id] = c.level;
     p.refreshStats();
-    if (c.id === 'frame') p.heal(20);
+    if (c.id === 'frame') p.heal(20 * (c.level - (c.from || 0)));
     return { mode: 'tune' };
   }
   p.heal(p.stats.maxHp * 0.5);

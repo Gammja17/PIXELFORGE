@@ -5,14 +5,15 @@ import { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } from './p
 import { WEAPONS, lvOf } from './weapons.js';
 
 // 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
+// fx(n): n 단계가 한 번에 오를 때의 효과 [아이콘, 값]
 export const STAT_UPS = {
-  power:   { name: '출력 증폭기', tag: 'POWER', max: 5, desc: '모든 무기 피해 +12%' },
-  cooling: { name: '냉각 장치', tag: 'COOL', max: 5, desc: '발사, 휘두르기 속도 +8%' },
-  servo:   { name: '고속 서보', tag: 'SERVO', max: 3, desc: '이동 속도 +7%' },
-  frame:   { name: '강화 프레임', tag: 'FRAME', max: 5, desc: '최대 체력 +20, 즉시 회복 20' },
-  focus:   { name: '조준 보정기', tag: 'CRIT', max: 3, desc: '치명타 확률 +6% (피해 2배)' },
-  field:   { name: '확산 필드', tag: 'AREA', max: 3, desc: '폭발, 빔, 베기 범위 +12%' },
-  chain:   { name: '연쇄 기폭 장치', tag: 'CHAIN', max: 4, desc: '처치한 적이 15% 확률로 폭발해 주변 적까지 날린다' },
+  power:   { name: '출력 증폭기', tag: 'POWER', max: 5, desc: '모든 무기 피해 +12%', fx: (n) => [['i_dmg', `+${n * 12}%`]] },
+  cooling: { name: '냉각 장치', tag: 'COOL', max: 5, desc: '발사, 휘두르기 속도 +8%', fx: (n) => [['i_rate', `+${n * 8}%`]] },
+  servo:   { name: '고속 서보', tag: 'SERVO', max: 3, desc: '이동 속도 +7%', fx: (n) => [['i_speed', `+${n * 7}%`]] },
+  frame:   { name: '강화 프레임', tag: 'FRAME', max: 5, desc: '최대 체력 +20, 즉시 회복 20', fx: (n) => [['i_hp', `+${n * 20}`]] },
+  focus:   { name: '조준 보정기', tag: 'CRIT', max: 3, desc: '치명타 확률 +6% (피해 2배)', fx: (n) => [['i_range', `치명 +${n * 6}%`]] },
+  field:   { name: '확산 필드', tag: 'AREA', max: 3, desc: '폭발, 빔, 베기 범위 +12%', fx: (n) => [['i_area', `+${n * 12}%`]] },
+  chain:   { name: '연쇄 기폭 장치', tag: 'CHAIN', max: 4, desc: '처치한 적이 15% 확률로 폭발해 주변 적까지 날린다', fx: (n) => [['i_bomb', `+${n * 15}%`]] },
 };
 
 // 변형 모드 (E / Tab 또는 모드 버튼으로 순환)
@@ -127,7 +128,7 @@ export class Player {
   }
 
   // ---- 성장: 레벨이 오를수록 기체가 커진다 ----
-  get baseSize() { return 1 + Math.min(0.85, (this.game.level - 1) * 0.04) + (this.loadout?.transcend ? 0.3 : 0); }
+  get baseSize() { return 1 + Math.min(0.85, (this.game.power - 1) * 0.04) + (this.loadout?.transcend ? 0.3 : 0); }
   get sizeGoal() { return this.baseSize + (this.odT > 0 ? 0.55 : 0); }
 
   // ---- 변형 모드 ----

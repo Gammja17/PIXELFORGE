@@ -11,25 +11,25 @@ import { PIX } from './icons.js';
 export const ARCHETYPES = {
   striker: {
     name: '강습', tag: 'STRIKER', icon: 'a_striker', color: [0.45, 0.85, 1],
-    rule: '돌파 대시', ruleDesc: '대시로 적을 꿰뚫고 베어 낸다. 대시 중에 처치하면 대시가 바로 다시 찬다',
+    rule: '돌파 대시', chips: [['i_dash', '베고 지나감'], ['i_skull', '처치하면 재충전'], ['i_dash', '+1']], ruleDesc: '대시로 적을 꿰뚫고 베어 낸다. 대시 중에 처치하면 대시가 바로 다시 찬다',
     kitText: '대시 +1회', kit: [], stats: { mul: { dashCd: 0.85, maxHp: 0.9 }, add: { dashCharges: 1 } },
     flaw: '최대 체력 -10%',
   },
   siege: {
     name: '포격', tag: 'SIEGE', icon: 'a_siege', color: [1, 0.62, 0.25],
-    rule: '거치 포격', ruleDesc: '멈춰 서면 다리를 박고 거치 모드: 자동 무기 연사 +50%, 사거리 +20%, 방어 +2. 움직이면 풀린다',
+    rule: '거치 포격', chips: [['i_first', '멈추면 포격 자세'], ['i_rate', '+50%'], ['i_bomb', '전차 포신']], ruleDesc: '멈춰 서면 다리를 박고 거치 모드: 자동 무기 연사 +50%, 사거리 +20%, 방어 +2. 움직이면 풀린다',
     kitText: '전차 포신 장착', kit: [['weapon', 'cannon']], stats: { mul: { speed: 0.92 }, add: {} },
     flaw: '기동 -8%',
   },
   carrier: {
     name: '모함', tag: 'CARRIER', icon: 'a_carrier', color: [0.45, 1, 0.8],
-    rule: '호위 편대', ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
+    rule: '호위 편대', chips: [['i_skull', '18기마다 드론'], ['i_shield', '대신 맞아 줌'], ['i_count', '비트']], ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
     kitText: '판넬 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
     flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2회', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
   },
   bulwark: {
     name: '중장', tag: 'BULWARK', icon: 'a_bulwark', color: [1, 0.4, 0.35],
-    rule: '반격 장갑', ruleDesc: '맞을 때마다 주변으로 반격 충격파. 체력이 낮을수록 화력이 오른다 (최대 +50%)',
+    rule: '반격 장갑', chips: [['i_burst', '맞으면 충격파'], ['i_dmg', '위기에 +50%'], ['i_shield', '장갑판']], ruleDesc: '맞을 때마다 주변으로 반격 충격파. 체력이 낮을수록 화력이 오른다 (최대 +50%)',
     kitText: '복합 장갑판 Lv1', kit: [['module', 'armor']], stats: { mul: { speed: 0.9, dmgTaken: 0.88 }, add: {} },
     flaw: '기동 -10%', unlock: { text: '방 6개 돌파', chip: '깊이 6', test: (g) => (g.best?.depth || 0) >= 6 },
   },
@@ -113,7 +113,7 @@ export function installArchetypes(game) {
     if (hit && a === 'bulwark' && game.state === 'play') {
       const r = 3.8 * p.stats.areaMul;
       const prev = game.dmgSrc; game.dmgSrc = 'counter';
-      en.blast(p.x, p.z, r, (30 + game.level * 4) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), false, 0.08);
+      en.blast(p.x, p.z, r, (30 + game.power * 4) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), false, 0.08);
       game.dmgSrc = prev;
       fx.after(0.08, () => { fx.ring(p.x, 0.12, p.z, r, [1, 0.4, 0.35], 0.22); fx.impact([p.x, 1.2, p.z], [1, 0.45, 0.35], 1.2); });
     }
@@ -133,7 +133,7 @@ export function installArchetypes(game) {
         if (e._dashCut === p.dashId || e.dead || e.spawnT < 0.2) return;
         e._dashCut = p.dashId;
         const prev = game.dmgSrc; game.dmgSrc = 'dash';
-        en.hit(e, (16 + game.level * 2.5) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), p.dashDir[0], p.dashDir[1], 8, { stun: 0.35 });
+        en.hit(e, (16 + game.power * 2.5) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), p.dashDir[0], p.dashDir[1], 8, { stun: 0.35 });
         game.dmgSrc = prev;
         fx.slashArc(e.x, 1, e.z, 0.7, Math.atan2(p.dashDir[0], p.dashDir[1]) - 2.4, 1.6, [0.45, 0.85, 1], 0.12, 1, 1);
         game.sfx.play('hit', { pitch: 1.3, vol: 0.5 });
@@ -164,7 +164,7 @@ export function installArchetypes(game) {
           if (t) {
             d.cd = 0.55;
             const yaw = Math.atan2(t.x - d.x, t.z - d.z);
-            game.shots.add({ x: d.x, y: d.y - 0.3, z: d.z, vx: Math.sin(yaw) * 26, vz: Math.cos(yaw) * 26, dmg: (6 + game.level * 0.8) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.15), life: 0.45, pierce: 0, color: [0.45, 1, 0.8], scale: [0.1, 0.1, 0.5], knock: 1.5, quiet: true, src: 'escort' });
+            game.shots.add({ x: d.x, y: d.y - 0.3, z: d.z, vx: Math.sin(yaw) * 26, vz: Math.cos(yaw) * 26, dmg: (6 + game.power * 0.8) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.15), life: 0.45, pierce: 0, color: [0.45, 1, 0.8], scale: [0.1, 0.1, 0.5], knock: 1.5, quiet: true, src: 'escort' });
             fx.muzzle([d.x, d.y - 0.3, d.z], [Math.sin(yaw), 0, Math.cos(yaw)], [0.45, 1, 0.8], 0);
             d.yaw = yaw;
           } else d.cd = 0.2;

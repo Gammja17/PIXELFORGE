@@ -82,12 +82,12 @@ export const HEADS = {
 
 // ---- 몸통 모듈 (레벨업으로 장착) ----
 export const MODULES = {
-  armor:   { name: '복합 장갑판', tag: 'ARMOR', max: 3, desc: () => '최대 체력 +25, 방어 +1' },
-  booster: { name: '백팩 부스터', tag: 'BOOST', max: 3, desc: () => '이동 속도 +10%, 대시 재충전 -15%' },
-  reactor: { name: '리액터 코어', tag: 'CORE', max: 3, desc: () => '모든 무기 발사 속도 +12%, 특수기 재충전 -12%' },
-  antenna: { name: '레이더 안테나', tag: 'RADAR', max: 3, desc: () => '회수 범위 +45%, 경험치 +10%' },
-  shield:  { name: '실드 발생기', tag: 'SHIELD', max: 3, desc: (l) => `피격 1회 무효 (재충전 ${[12, 9, 6][l - 1] ?? 6}초)` },
-  spike:   { name: '스파이크 견갑', tag: 'SPIKE', max: 3, salvage: true, desc: (l) => `중장 메카에서 뜯어낸 어깨 장갑. 방어 +${l}, 대시로 들이받으면 피해 ${l * 30}` },
+  armor:   { name: '복합 장갑판', tag: 'ARMOR', max: 3, fx: (n) => [['i_hp', `+${n * 25}`], ['i_shield', `+${n}`]], desc: () => '최대 체력 +25, 방어 +1' },
+  booster: { name: '백팩 부스터', tag: 'BOOST', max: 3, fx: (n) => [['i_speed', `+${n * 10}%`], ['i_dash', `-${n * 15}%`]], desc: () => '이동 속도 +10%, 대시 재충전 -15%' },
+  reactor: { name: '리액터 코어', tag: 'CORE', max: 3, fx: (n) => [['i_rate', `+${n * 12}%`], ['i_burst', `-${n * 12}%`]], desc: () => '모든 무기 발사 속도 +12%, 특수기 재충전 -12%' },
+  antenna: { name: '레이더 안테나', tag: 'RADAR', max: 3, fx: (n) => [['i_magnet', `+${n * 45}%`], ['xp', `+${n * 10}%`]], desc: () => '회수 범위 +45%, 경험치 +10%' },
+  shield:  { name: '실드 발생기', tag: 'SHIELD', max: 3, fx: (n, l) => [['i_shield', `${[12, 9, 6][l - 1]}초마다`]], desc: (l) => `피격 1회 무효 (재충전 ${[12, 9, 6][l - 1] ?? 6}초)` },
+  spike:   { name: '스파이크 견갑', tag: 'SPIKE', max: 3, fx: (n, l) => [['i_shield', `+${n}`], ['i_dash', `피해 ${l * 30}`]], salvage: true, desc: (l) => `중장 메카에서 뜯어낸 어깨 장갑. 방어 +${l}, 대시로 들이받으면 피해 ${l * 30}` },
 };
 
 const cache = new Map();

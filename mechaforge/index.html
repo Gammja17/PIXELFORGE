@@ -828,6 +828,36 @@
     .rslot .in { width: 40px !important; height: 44px !important; } .rslot img { width: 28px; height: 26px; } .rslot .lvp i { width: 4px; } .rslot .cd { width: 32px; } .rslot img.man { display: none; }
     #intro { bottom: calc(var(--sab) + 206px); }
   }
+
+  /* ===== 아이콘 칩 (v11): 효과는 [그림 + 값], 글은 최소로 ===== */
+  .chips { display: inline-flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .ch2 { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #fff; white-space: nowrap; }
+  .ch2.bad { color: #ff8f8f; } .ch2 img { display: block; }
+  .ch2.text { font-weight: 600; white-space: normal; color: #c9cddb; }
+  #tabdesc .chips { font-size: 12px; } #tabdesc { min-height: 56px; }
+  #scrapline, #stchips { display: inline-flex; align-items: center; gap: 6px; }
+  .card .art { height: 128px; } .card .art > img.px-img { max-height: 112px; }
+  .card .cbody { gap: 8px; padding: 2px 10px 8px; justify-items: start; }
+  .card .cname { font-size: 24px; } .card .line { font-size: 12px; font-weight: 700; color: var(--cc); }
+  .card .chips { font-size: 24px; gap: 6px 16px; } .card .chips .ch2 { color: #fff; text-shadow: 0 2px 0 #000; }
+  .card .lvrow { width: 100%; justify-content: space-between; min-height: 16px; }
+  .card .lvpips i { width: 20px; height: 8px; }
+  .setline { display: inline-flex; align-items: center; gap: 3px; } .setline i { width: 7px; height: 7px; background: #262833; box-shadow: 0 0 0 1px #000; } .setline i.on { background: var(--accent); }
+  .card .tag.ico { padding: 3px 5px; display: flex; align-items: center; }
+  .strow b { display: flex; align-items: center; gap: 10px; } .strow .chips { font-size: 12px; margin-top: 4px; } .strow .lvpips i { width: 12px; height: 7px; --cc: var(--weapon); }
+  .strow img.px-img { width: auto; height: auto; } .strow > img.px-img { width: 44px; height: 44px; } .strow img.mini { width: 28px; height: 28px; }
+  .strow .acts .btn { display: inline-flex; align-items: center; gap: 8px; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .set b { margin: 0; display: flex; align-items: center; gap: 4px; }
+  .set .sp { display: flex; gap: 2px; } .set .sp img { width: 34px; height: 34px; filter: grayscale(1) brightness(.45); } .set .sp img.got { filter: none; }
+  #pausebuild { display: grid; gap: 10px; } .proute { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); } .proute b { color: var(--accent); } .proute em { font-style: normal; } .proute em.now { color: #fff; font-weight: 800; } .proute em.done { color: var(--muted); } .proute em.boss { color: var(--pink); } .proute .ch2 { margin-left: auto; }
+  .pcells { display: flex; flex-wrap: wrap; gap: 6px; } .pcell { display: grid; justify-items: center; gap: 4px; padding: 4px; min-width: 60px; background: #0c0f17; border: 1px solid #2a3042; } .pcell > img:first-child { width: 48px; height: 48px; } .pcell .lvpips { gap: 2px; } .pcell .lvpips i { width: 7px; height: 5px; --cc: var(--accent); }
+  .ui-short .card .art { height: 96px; } .ui-short .card .art > img.px-img { max-height: 88px; } .ui-short .card .cbody { gap: 6px; padding: 0 8px 6px; }
+  .ui-short .set { flex-direction: column; align-items: flex-start; } .ui-short .set .sp img { width: 28px; height: 28px; }
+  .ui-vshort .card .art { height: 76px; } .ui-vshort .card .art > img.px-img { max-height: 72px; } .ui-vshort .card .chips { font-size: 12px; }
+  .ui-narrow:not(.ui-short) .card .art, .ui-tiny .card .art { height: auto; }
+  .door { padding: 4px 12px 4px 4px; gap: 2px 8px; } .door img.big { width: 44px; height: 44px; grid-row: 1 / 3; }
+  .door .opt { grid-column: 2; padding: 0; display: flex; align-items: center; gap: 5px; } .door .opt img { width: 20px; height: 20px; }
+  .door .zonetag { grid-column: 1 / 3; margin: 2px 0 0 4px; font-size: 12px; font-weight: 800; justify-content: center; }
 </style>
 </head>
 <body>
@@ -916,11 +946,10 @@
 
 <section id="station" class="screen dim" hidden>
   <div class="modal pix">
-    <div class="sthead"><div><span class="tick">MAINTENANCE DRONE BAY</span><h2>정비 드론 기지</h2></div><div id="stchips" class="px">정비 포인트 0</div></div>
-    <p class="note">부품을 강화하거나, 안 쓰는 부품을 분해해서 포인트로 바꾸세요. 세트 부품 3개를 모으면 각성합니다.</p>
+    <div class="sthead"><div><span class="tick">MAINTENANCE DRONE BAY</span><h2>정비 드론 기지</h2></div><div id="stchips" class="px"></div></div>
     <div id="stparts"></div>
     <div id="stsets"></div>
-    <div class="btns"><button type="button" class="btn" id="strepair">수리 40% (1P)</button><button type="button" class="btn primary" id="stleave">출발</button></div>
+    <div class="btns"><button type="button" class="btn" id="strepair">수리 40% (−1)</button><button type="button" class="btn primary" id="stleave">출발</button></div>
   </div>
 </section>
 
@@ -928,7 +957,7 @@
   <div class="modal pix">
     <span class="tick">SYSTEM PAUSED</span>
     <h2>일시정지</h2>
-    <p class="note" id="pausebuild"></p>
+    <div id="pausebuild"></div>
     <div id="pausesets"></div>
     <div class="btns"><button type="button" class="btn primary" id="resume">계속하기</button><button type="button" class="btn sndbtn" id="sndpause">소리 켜짐</button><button type="button" class="btn sndbtn" id="shakepause">흔들림 약하게</button><button type="button" class="btn sndbtn" id="credpause">크레딧</button><button type="button" class="btn" id="quit">격납고로</button></div>
   </div>

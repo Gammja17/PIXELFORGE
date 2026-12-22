@@ -292,7 +292,7 @@ export class Enemies {
     const S = V.scale;
     mech.root.scale = [S, S, S];
     g.scene.add(mech.root);
-    const hp = 16000 * V.hp * (1 + g.level * 0.06) * Math.pow(this.k.pw, 0.6);
+    const hp = 16000 * V.hp * (1 + g.power * 0.06) * Math.pow(this.k.pw, 0.6);
     this.boss = { mech, V, legs: V.build.legs, x, z, y: 22, vy: 0, r: 2.0, hp, maxHp: hp, flash: 0, yaw: 0, aim: 0, state: 'drop', st: 0, pattern: 0, anim: { phase: 0 }, boss: true, mass: 40, kx: 0, kz: 0, T: { dmg: 22, xp: 0 } };
     this.warn.visible = true;
     this.warn.position = [x, 0.05, z];
@@ -628,10 +628,11 @@ export class Enemies {
     else if (chain && Math.random() < chain) this.blast(e.x, e.z, 1.6 + (e.elite ? 1 : 0) + T.r, (8 + e.maxHp * 0.6) * g.player.stats.dmgMul, false, 0.07);
     // 부품 노획: 적의 부위가 뜯겨 나와 떨어진다
     // 노획: 그 적의 컨셉 무기를 뜯어낸다 (정예는 항상, 역할 있는 일반 적은 가끔)
-    const B = BESTIARY[e.type], sal = B?.drop && (e.elite || (!T.swarm && e.type !== 'drone' && Math.random() < 0.04)) ? B.drop : null;
+    const B = BESTIARY[e.type], sal = B?.drop && (e.elite || (!T.swarm && e.type !== 'drone' && Math.random() < 0.03)) ? B.drop : null;
     if (e.elite) g.addChips(1);
     const got = sal && g.pickups.salvage(sal[0], sal[1], e.x, e.z, B.name, e.elite);
-    if (!got && e.elite) g.pickups.drop('crate', e.x, e.z);
+    // 뜯을 게 없는 정예: 가끔만 부품 상자(카드), 보통은 정비 포인트 + 수리 키트 (전투가 자꾸 멈추지 않게)
+    if (!got && e.elite) { if (Math.random() < 0.25) g.pickups.drop('crate', e.x, e.z); else { g.addChips(1, '정예'); g.pickups.drop('kit', e.x, e.z); } }
     if (e.guard) e.guard.onKill(e);
     if (e.type === 'brute') { g.hitStop(0.05); }
     const xp = T.xp * (e.elite ? 5 : 1) * (this.k.xp || 1); // 초반 방은 경험치 보너스 (rooms CURVE)

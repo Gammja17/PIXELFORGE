@@ -125,7 +125,7 @@ export class Meta {
   // ---- 런 종료: 고철 계산 + 기록 + 업적. r = main.js runSummary ----
   finishRun(r) {
     const d = this.data, L = d.life;
-    const base = r.kills * 0.12 + r.depth * 14 + (r.win ? 150 : 0) + r.level * 2;
+    const base = r.kills * 0.12 + r.depth * 14 + (r.win ? 150 : 0) + r.level * 4;
     const gain = Math.round(base * r.scrapMul);
     // 위협 신기록 보너스: 이전 최고보다 1점 높을 때마다 40
     const newBest = r.win && r.threat > d.bestThreat;
