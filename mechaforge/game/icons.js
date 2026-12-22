@@ -153,7 +153,11 @@ export function pixIcon(name, u = 4) {
   const c = document.createElement('canvas');
   c.width = c.height = 10 * u;
   const ctx = c.getContext('2d');
-  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { ctx.fillStyle = PAL[ch]; ctx.fillRect(x * u, y * u, u, u); } }));
+  // 도안이 한쪽에 치우쳐 있어도 가운데로 (위쪽 여섯 줄만 쓴 그림이 많다)
+  const on = [];
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) on.push([x, y]); }));
+  const mid = (i) => { const v = on.map((q) => q[i]); return v.length ? Math.floor((9 - Math.min(...v) - Math.max(...v)) / 2 + 0.5) : 0; }, ox = mid(0), oy = mid(1);
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { ctx.fillStyle = PAL[ch]; ctx.fillRect((x + ox) * u, (y + oy) * u, u, u); } }));
   pixCache.set(k, c);
   return c;
 }

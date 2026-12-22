@@ -186,7 +186,7 @@ OPS.control.update = (R, dt) => {
     const Q = R.points[i], on = i === R.cp, done = i < R.cp, t = g.time;
     const c = done ? [0.25, 0.7, 0.4] : on ? [0.4, 1, 0.8].map((v) => v * (0.75 + 0.25 * Math.sin(t * 6))) : [0.35, 0.4, 0.45];
     m.ring.material.color = c; m.disc.material.color = R.cpSlow && on ? [1, 0.4, 0.3] : c;
-    m.disc.visible = Q.fill > 0.01; m.disc.scale = [CP_R * Q.fill, 1, CP_R * Q.fill];
+    m.disc.visible = Q.fill > 0.01 && !done; m.disc.scale = [CP_R * Q.fill, 1, CP_R * Q.fill];
     m.beam.visible = on; m.beam.material.color = c;
   });
   return R.cp >= 3 && en.mids.length === 0;

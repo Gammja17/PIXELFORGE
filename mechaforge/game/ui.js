@@ -99,6 +99,12 @@ function start() {
   function tickFeed(dt) {
     for (let i = feed.length - 1; i >= 0; i--) { const f = feed[i]; f.t -= dt; f.el.classList.toggle('out', f.t < 0.3); if (f.t <= 0) { f.el.remove(); feed.splice(i, 1); } }
   }
+  // 위쪽에 있는 판(HUD, 폰의 무기 칸과 훈련/팁 판) 중 가로로 [x0, x1] 과 겹치는 것들의 아래 끝 (화면 px)
+  const topEdge = (ids, x0 = -1e9, x1 = 1e9) => {
+    let t = $('hud').hidden ? 0 : $('hud').getBoundingClientRect().bottom;
+    for (const id of ids) { const el = $(id); if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height && r.top < innerHeight * 0.5 && r.right > x0 && r.left < x1) t = Math.max(t, r.bottom); }
+    return t;
+  };
   const clearFeed = () => { for (const f of feed) f.el.remove(); feed.length = 0; bannerQ.length = 0; };
   const FIELD = new Set(['play', 'install', 'levelup', 'transition', 'dying']);
   // ---- 띠 배너 (위쪽): 한 번에 하나, 적어도 0.9초는 보이고 다음 것으로 ----
@@ -266,13 +272,17 @@ function start() {
       if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
       if (bannerQ.length && (bannerT <= 0 || bannerAge > 0.9)) showBanner(bannerQ.shift());
       // 배너는 HUD(보스 체력 막대 포함) 바로 밑. banner 는 zoom 이 걸려 있어서 px 를 uiz 로 나눈다
-      if (bannerT > 0) { const hb = $('hud').hidden ? 0 : $('hud').getBoundingClientRect().bottom; $('banner').style.top = `${(hb + 8) / uiz}px`; }
+      if (bannerT > 0) { const bw = $('banner').getBoundingClientRect(), hb = topEdge(['rack', 'tut', 'tuttip'], bw.left, bw.right); $('banner').style.top = `${(hb + 8) / uiz}px`; }
       if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
       // 알림은 아래 줄(무기/스킬 슬롯, 오버드라이브 안내, 튜토리얼/팁) 위에 쌓는다. 없으면 CSS 기본 자리
       if (toastT > 0) {
         let b = innerHeight;
-        for (const id of ['rack', 'skills', 'tut', 'tuttip']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) b = Math.min(b, el.getBoundingClientRect().top); }
+        for (const id of ['rack', 'skills', 'tut', 'tuttip', 'dashbtn']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) { const t = el.getBoundingClientRect().top; if (t > innerHeight * 0.5) b = Math.min(b, t); } } // 폰은 무기 칸이 위에 있다
         $('toast').style.bottom = b < innerHeight ? `${(innerHeight - b + 8) / uiz}px` : '';
+      }
+      // 알림 줄: 위쪽 판(보스 체력, 무기 칸이 위에 있는 폰)과 겹치지 않게 그 아래로
+      if (feed.length) {
+        $('feed').style.top = `${(topEdge(['rack', 'tut', 'tuttip']) + 6) / uiz}px`;
       }
       $('skip').hidden = g.state !== 'install';
       const s = g.engine.input.stick;
@@ -467,7 +477,7 @@ function start() {
       // 화면 밖이면 가장자리에 붙여서 방향을 알려준다
       const W = innerWidth, H = innerHeight, hw = (el.offsetWidth * uiz) / 2 + 6, top = hudB + el.offsetHeight * uiz + 8;
       let x = s[0] / dpr, y = s[1] / dpr;
-      const cx = Math.min(W - hw, Math.max(hw, x)), cy = Math.min(H - 8, Math.max(top, y));
+      const cx = Math.min(W - hw, Math.max(hw, x)), low = coarse ? topEdge(['rack', 'tuttip'], cx - hw, cx + hw) + el.offsetHeight * uiz + 8 : 0, cy = Math.min(H - 8, Math.max(top, low, y));
       const edge = cx !== x || cy !== y;
       el.classList.toggle('edge', edge);
       el.dataset.dir = edge ? (Math.abs(cy - y) > Math.abs(cx - x) ? (y < cy ? '▲' : '▼') : (x < cx ? '◀' : '▶')) : '';

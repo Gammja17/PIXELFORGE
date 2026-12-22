@@ -341,6 +341,7 @@ export function installTutorial(game, store) {
       if (tipNow === 'evo' && (tipT -= dt) <= 0) tipNow = null;
       return;
     }
+    if (tipNow === 'door' && g.rooms.phase === 'fight') tipT = 0; // 다음 방 싸움이 시작되면 출구 안내는 치운다
     if (tipNow && (tipT -= dt) <= 0) { if (TIPS[tipNow].btn) glow(null); tipNow = null; }
     if (!tipNow && tipQ.length && panel.hidden && $('intro').hidden) showTip(tipQ.shift());
     tipEl.hidden = !tipNow;

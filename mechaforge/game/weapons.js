@@ -397,7 +397,7 @@ export class Shots {
     const vk = this.game.weapons?.vk(this.game.dmgSrc) || 1;
     width *= Math.sqrt(vk);
     Object.assign(b, { t: 0, life: 0.3, from: [...from], yaw, len, width });
-    b.m.material.color = color;
+    b.m.material.color = color.map((v) => v * 0.75);
     b.m.visible = b.core.visible = true;
     this.updateBeam(b);
     // 빔 줄기를 따라 점이 튄다 + 끝에 섬광
@@ -408,10 +408,10 @@ export class Shots {
   }
   updateBeam(b) {
     const k = b.t / b.life, w = b.width * (1 - k * k) + 0.02;
-    b.m.position = b.core.position = b.from;
+    b.m.position = b.from; b.core.position = [b.from[0], b.from[1] + w * 0.75, b.from[2]]; // 흰 심은 위로 띄워야 보인다
     b.m.rotation = b.core.rotation = [0, b.yaw, 0];
     b.m.scale = [w, w, b.len];
-    b.core.scale = [w * 0.45, w * 0.45, b.len];
+    b.core.scale = [w * 0.4, w * 0.4, b.len];
   }
 
   update(dt) {
