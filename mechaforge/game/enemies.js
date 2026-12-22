@@ -532,8 +532,8 @@ export class Enemies {
     if (e.dead || e.under || e.inv) return;
     if (e.prop) return g.rooms.hazards.hitProp(e, dmg); // 환경 소품 (hazards.js)
     if (e.guard) { dmg *= e.guard.dmgMul(e); launch = 0; stun = 0; knock = 0; }
-    const hot = e.boss ? (e.age || 0) - HOT : e.guard ? e.guard.t - 50 : 0; // 오래 끌면 과열 (수호자는 50초부터)
-    if (hot > 0) dmg *= 1 + Math.min(2, hot * 0.02);
+    const hot = e.boss ? (e.age || 0) - HOT : e.guard ? e.guard.t - 40 : 0; // 오래 끌면 과열 (수호자는 40초부터)
+    if (hot > 0) dmg *= 1 + Math.min(2, hot * 0.03);
     e.hitT = g.time;
     let col = crit ? [1, 0.85, 0.2] : [1, 1, 1];
     // 방패 기체: 정면에서 날아온 공격은 대부분 막힌다 (방향 없는 공격은 플레이어 쪽에서 온 것으로)

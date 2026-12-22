@@ -445,6 +445,7 @@ export function installTelemetry(game, store) {
     let fail = null, roomT = 0, roomD = -2, phase0 = null, exitT = 0, stallD = -2, stallT = 0;
     const done = (title) => { document.title = title; window.autotestResult = { title, ...T, errors: errs }; console.log(title, JSON.stringify(window.autotestResult)); driving = false; };
 
+    if (WEAPONS[Q.get('weapon')]) g.setSelection({ ...g.selection, weapon: Q.get('weapon') }); // &weapon=laser|mg|...
     g.startRun();
     if (g.tutorial?.active) g.tutorial.skip();
     R.bossKind = Q.get('boss') || 'titan'; // &boss=bastion|ren

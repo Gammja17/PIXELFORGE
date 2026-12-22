@@ -166,7 +166,7 @@ export class Player {
     }
     this.sight.visible = S > 0.6 && g.state === 'play';
     if (this.sight.visible) {
-      const mz = m.muzzle('armR'), len = 18 * this.stats.rangeMul, yaw = this.attackYaw(len);
+      const mz = m.muzzle('armR'), len = 18 * this.stats.rangeMul, yaw = this.muzzleYaw(mz, this.attackYaw(len), len);
       this.sight.position = [mz[0] + Math.sin(yaw) * len / 2, mz[1] - 0.02, mz[2] + Math.cos(yaw) * len / 2];
       this.sight.rotation = [0, yaw, 0]; this.sight.scale = [0.04, 0.04, len];
       this.sight.material.opacity = 0.35 + 0.2 * Math.sin(g.time * 10);
@@ -259,6 +259,22 @@ export class Player {
     const before = this.hp;
     this.hp = Math.min(this.stats.maxHp, this.hp + v);
     if (this.hp - before >= 1) this.game.fx.number([this.x, 2.2, this.z], this.hp - before, { color: [0.4, 1, 0.5] });
+  }
+
+  // 총구는 기체 중심에서 벗어나 있다 (오른팔). 중심 기준 방향 yaw 로 노린 자리에 탄이 모이게 총구 기준 방향으로 바꾼다
+  //  거리는 그 방향에 걸리는 가장 가까운 적까지, 없으면 사거리의 60%
+  muzzleYaw(mz, yaw, range = 12) {
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    let D = range * 0.6;
+    const see = (e) => {
+      const dx = e.x - this.x, dz = e.z - this.z, t = dx * s + dz * c;
+      if (t > 1 && t < range && Math.abs(dx * c - dz * s) < e.r + 0.5 && (!see.t || t < see.t)) see.t = D = t;
+    };
+    for (const e of this.game.enemies.list) if (!e.dead && !e.under) see(e);
+    const B = this.game.enemies.boss; if (B && B.y < 3) see(B);
+    D = Math.max(D, 2.5 * this.size);
+    const to = Math.atan2(this.x + s * D - mz[0], this.z + c * D - mz[2]);
+    return yaw + Math.max(-0.3, Math.min(0.3, angDiff(to, yaw))); // 코앞의 적이라도 총이 옆으로 꺾이지 않게
   }
 
   // 공격 방향: 마우스 > 조준 보조(앞쪽 부채꼴 안의 적) > 바라보는 방향
