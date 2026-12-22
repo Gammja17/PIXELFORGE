@@ -218,18 +218,21 @@ function start() {
     result(s) {
       $('restitle').textContent = s.win ? `작전 성공! ${s.bossName || '타이탄'} 격파` : `기체 대파 (${s.zone})`;
       $('restitle').classList.toggle('win', s.win); $('result').firstElementChild.classList.toggle('win', s.win);
-      const rows = [['고철 획득', `+${s.scrap + s.bonus}`], ['위협 등급', s.newBest && s.threat ? `${s.threat} 신기록` : s.threat], ['돌파한 방', `${s.win ? s.last + 1 : s.depth}/${s.last + 1}`], ['중간 보스 격파', s.mids], ['처치', s.kills], ['최대 연속 처치', s.combo], ['시간', fmt(s.time)], ['레벨', s.level], ['준 피해', Math.round(s.dealt)], ['받은 피해', Math.round(s.taken)]];
-      $('resstats').innerHTML = rows.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
-      // 무기별 초당 피해 (상위 6개)
-      const top = s.dps.slice(0, 6), max = top[0]?.dps || 1;
-      $('resdps').innerHTML = top.length ? `<span class="lbl">무기별 초당 피해</span>${top.map((q) => `<div class="dpsrow"><span>${q.name}</span><i><em style="width:${(q.dps / max) * 100}%"></em></i><b>${Math.round(q.dps)}</b><small>${Math.round(q.share * 100)}%</small></div>`).join('')}` : '';
+      const big = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : `${Math.round(n)}`);
+      $('resscrap').innerHTML = `${icon('i_gear', 3)}+${s.scrap + s.bonus}<small>보유 ${s.total}</small>`;
+      const rows = [['i_door', '돌파', `${s.win ? s.last + 1 : s.depth}/${s.last + 1}`], ['i_clock', '시간', fmt(s.time)], ['i_skull', '처치', big(s.kills)], ['i_storm', '최대 연속', big(s.combo)],
+        ['i_star', '레벨', s.level], ['i_duel', '수호자', s.mids], ['i_dmg', '준 피해', big(s.dealt)], ['i_hp', '받은 피해', big(s.taken)]];
+      if (s.threat) rows[5] = ['i_warn', s.newBest ? '위협 신기록' : '위협', s.threat];
+      $('resstats').innerHTML = rows.map(([ic, k, v]) => `<div class="stat"><img class="px-img" alt="" src="${pixURL(ic, 2)}"><b>${v}</b><span>${k}</span></div>`).join('');
+      // 무기별 초당 피해 (상위 6개): 무기 그림 + 막대
+      const top = s.dps.filter((q) => q.dps >= 1).slice(0, 6), max = top[0]?.dps || 1;
+      const pic = (id) => { const w = game.weapons.get(id); return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
+      $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${big(q.dps)}/s</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
       $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>업적: ${a.name}</b><small>보상: ${a.reward}</small></div></div>`).join('');
-      const P = PILOTS[s.pilot], AR = ARCHETYPES[game.arch];
       // 새로 열린 기체 계열 알림
       let seen = []; try { seen = JSON.parse(localStorage.getItem('mechaforge.archSeen') || '[]'); } catch { /* 무시 */ }
       const fresh = ARCH_IDS.filter((id) => archUnlocked(game, id) && ARCHETYPES[id].unlock && !seen.includes(id));
       if (fresh.length) { try { localStorage.setItem('mechaforge.archSeen', JSON.stringify([...seen, ...fresh])); } catch { /* 무시 */ } $('resach').innerHTML += fresh.map((id) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL(ARCHETYPES[id].icon, 3)}"><div><b>새 기체 계열: ${ARCHETYPES[id].name}</b><small>${ARCHETYPES[id].rule}. 격납고 계열 탭에서 고를 수 있어요</small></div></div>`).join(''); }
-      $('resparts').textContent = `${AR ? `${AR.name} 계열, ` : ''}파일럿 ${P.role} ${P.name}, 고철 ×${s.scrapMul.toFixed(1)}${s.bonus ? `, 위협 신기록 보너스 +${s.bonus}` : ''}\n보유 고철 ${s.total}. 격납고에서 새 부품과 연구를 해금할 수 있어요.\n무장: ${s.weapons.join(', ')}${s.modules.length ? `\n부품: ${s.modules.join(', ')}` : ''}`;
       $('result').hidden = false;
       $('pad').hidden = true; $('skills').hidden = true; $('banner').hidden = true;
       setTimeout(() => $('retry').focus(), 50);
@@ -352,7 +355,7 @@ function start() {
     const paint = g.player.loadout.paint;
     for (const q of g.stationParts()) {
       const row = document.createElement('div'); row.className = 'strow';
-      const img = g.thumbs.get(`st-${q.kind}-${q.id}-${paint}`, () => partPreview(q.kind, q.id, paint), { size: 44, dots: 22 });
+      const img = g.thumbs.get(`st-${q.kind}-${q.id}-${paint}`, () => partPreview(q.kind, q.id, paint), { size: 44, dots: 22, ...(q.kind === 'weapon' ? { yaw: Math.PI / 2 + 0.4 } : {}) });
       // 이름 + 레벨 칸, 다음 단계 효과. 버튼은 아이콘 + 값
       const next = q.evo ? null : q.canEvolve ? weaponChips(q.id, q.level, 'evo', 3) : q.level < q.max ? (q.kind === 'weapon' ? weaponChips(q.id, q.level, q.level + 1) : MODULES[q.id].fx(1, q.level + 1)) : null;
       const want = q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve;

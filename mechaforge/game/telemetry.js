@@ -16,6 +16,7 @@
 
 import { WEAPONS } from './weapons.js';
 
+export const PLAYTEST = true; // 결과 화면의 '테스트 기록 복사' 버튼. 정식 출시 때 false 로
 export const SURVEY_URL = ''; // 플레이테스트 설문 주소. 비어 있으면 결과 화면에 설문 버튼을 숨긴다
 const KEEP_RUNS = 50, KEEP_ERRORS = 30;
 const BENCH_SEC = 30;
@@ -246,6 +247,7 @@ export function installTelemetry(game, store) {
 
   // ---- 결과 화면: 테스트 기록 복사 + 설문 ----
   const copyBtn = $('rescopy'), survey = $('ressurvey');
+  if ($('restest')) $('restest').hidden = !PLAYTEST;
   if (survey) { survey.hidden = !SURVEY_URL; if (SURVEY_URL) survey.href = SURVEY_URL; }
   copyBtn?.addEventListener('click', async () => {
     const text = JSON.stringify(summary());

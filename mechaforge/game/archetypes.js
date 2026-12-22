@@ -25,7 +25,7 @@ export const ARCHETYPES = {
     name: '모함', tag: 'CARRIER', icon: 'a_carrier', color: [0.45, 1, 0.8],
     rule: '호위 편대', chips: [['i_skull', '18기마다 드론'], ['i_shield', '대신 맞아 줌'], ['i_count', '비트']], ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
     kitText: '판넬 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
-    flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2회', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
+    flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
   },
   bulwark: {
     name: '중장', tag: 'BULWARK', icon: 'a_bulwark', color: [1, 0.4, 0.35],

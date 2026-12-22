@@ -323,6 +323,9 @@ export function partPreview(kind, id, paint = 'rx') {
     return m.root;
   } else if (kind === 'weapon') { const w = WEAPON_MODELS[id](P); show(w.geo); show(w.glow, 0.9); for (const q of w.parts || []) for (const [geo, e] of [[q.geo, 0], [q.glow, 0.9]]) if (geo) { const m = root.add(new Mesh(geo, new Material({ emissive: e, gloss: e ? 0 : 0.5 }))); m.position = [...q.pos]; if (q.rot) m.rotation = [...q.rot]; } }
   else if (kind === 'module') { const m = moduleGeo(id, Math.min(2, MODULES[id].max), P); show(m.geo); show(m.glow, 0.95); if (id === 'reactor' || id === 'antenna' || id === 'armor') show(frameGeo('standard', P)); }
+  // 납작한 칼날은 넓은 면이 보이게 돌리고, 긴 무기는 비스듬히 들어 그림 칸을 채운다
+  const LONG = { saber: [-0.75, 0, 1.45], rod: [-0.6, 0, 0], laser: [-0.35, 0, 0], gauss: [-0.35, 0, 0], harpoon: [-0.35, 0, 0], mg: [-0.25, 0, 0] };
+  if (kind === 'weapon' && LONG[id]) { const tilt = new Node('tilt'); for (const c of [...root.children]) { root.remove(c); tilt.add(c); } tilt.rotation = LONG[id]; root.add(tilt); }
   root.previewYaw = kind === 'weapon' ? null : id === 'booster' ? 2.5 : id === 'shield' ? -0.9 : 0.6;
   return root;
 }
