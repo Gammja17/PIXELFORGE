@@ -785,10 +785,22 @@ function start() {
   function renderAch() {
     const M = game.meta;
     $('achcount').textContent = `${M.achCount}/${ACHIEVEMENTS.length}`;
-    $('achlist').innerHTML = ACHIEVEMENTS.map((a) => {
-      const done = M.achieved(a.id);
-      return `<div class="achrow${done ? ' done' : ''}"><img class="px-img" alt="" src="${pixURL(done ? 'trophy' : 'lock', 3)}"><div><b>${a.name}</b><small>${a.desc}</small></div><em>${rewardText(a.reward)}</em></div>`;
-    }).join('');
+    // 칸 하나 = 목표 그림 + 짧은 목표 → 보상 그림. 자세한 말은 고른 칸만 위 한 줄에
+    const im = (src) => `<img class="px-img" alt="" src="${src}">`;
+    const goalPic = (a) => { const [k, id] = a.icon.split(':'); return im(id ? thumb(k, id) : pixURL(k, 3)); };
+    const prize = (rw) => rw.kind === 'scrap' ? `${im(pixURL('part', 2))}<u class="px">${rw.n}</u>` : rw.kind === 'paint' ? `<i class="sw" style="background:${swatch(rw.id)}"></i>` : im(rw.kind === 'pilot' ? pixURL(PILOTS[rw.id].icon, 3) : thumb(rw.kind, rw.id));
+    const say = (a) => { $('achnote').innerHTML = `<b>${a.desc}</b><span>${icon(M.achieved(a.id) ? 'i_ok' : 'supply')}${rewardText(a.reward)}</span>`; };
+    const list = $('achlist'); list.innerHTML = '';
+    for (const a of ACHIEVEMENTS) {
+      const done = M.achieved(a.id), b = document.createElement('button');
+      b.type = 'button'; b.className = `achrow${done ? ' done' : ''}`;
+      b.setAttribute('aria-label', `${a.name}: ${a.desc}. 보상 ${rewardText(a.reward)}${done ? '. 달성' : ''}`);
+      b.innerHTML = `${goalPic(a)}<b>${a.goal}</b><em>${done ? im(pixURL('i_ok', 3)) : prize(a.reward)}</em>`;
+      const pick = () => { for (const q of list.children) q.classList.toggle('sel', q === b); say(a); };
+      b.addEventListener('click', pick); b.addEventListener('focus', pick); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(); });
+      list.appendChild(b);
+    }
+    $('achnote').innerHTML = `<b>목표를 이루면 보상이 열려요</b>`;
   }
   let achClosedAt = 0;
   const showAch = (v) => { $('achv').hidden = !v; if (!v) achClosedAt = performance.now(); if (v) { renderAch(); setTimeout(() => $('achclose').focus({ preventScroll: true }), 30); } };

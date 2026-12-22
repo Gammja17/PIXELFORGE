@@ -78,6 +78,7 @@ class Grid {
 // ---- 최종 보스 계열: 런마다 하나 (rooms.bossKind). 같은 패턴 재료를 보스마다 다르게 섞는다 ----
 const MK1_STATES = new Set(['ring', 'volley', 'spiral', 'summon', 'sweep', 'stomp', 'stompAir', 'stompFall', 'drop']);
 const MK2_STATES = new Set(['halo', 'rain', 'charge', 'galaxy', 'cage']);
+const HOT = 70; // 최종 보스가 과열되기 시작하는 시간 (초)
 export const FINAL_BOSSES = {
   titan: {
     id: 'titan', name: '타이탄 MK-I', short: '타이탄', mk2: '타이탄 MK-II', breakText: '타이탄 다리 붕괴… 코어가 살아 있다!', scale: 2.2, hp: 1, speed: 1,
@@ -86,7 +87,7 @@ export const FINAL_BOSSES = {
     p1: ['ring', 'volley', 'spiral', 'summon', 'sweep', 'stomp'], p2: ['halo', 'rain', 'charge', 'galaxy', 'cage'],
   },
   bastion: {
-    id: 'bastion', name: '요새 바스티온', short: '바스티온', mk2: '바스티온 포탑 코어', breakText: '궤도 장갑 파괴… 포탑 코어가 분리된다!', scale: 2.4, hp: 1.15, speed: 0.62,
+    id: 'bastion', name: '요새 바스티온', short: '바스티온', mk2: '바스티온 포탑 코어', breakText: '궤도 장갑 파괴… 포탑 코어가 분리된다!', scale: 2.4, hp: 1.1, speed: 0.62,
     build: { legs: 'tankbase', frame: 'fortress', head: 'periscope', paint: 'olive', weapons: [{ id: 'cannon', slot: 'shR' }, { id: 'cannon', slot: 'shL' }, { id: 'missile', slot: 'back' }, { id: 'shotgun', slot: 'armR' }, { id: 'shotgun', slot: 'armL' }], modules: { armor: 3 } },
     build2: { legs: 'hover', frame: 'fortress', head: 'periscope', paint: 'olive', weapons: [{ id: 'cannon', slot: 'shR' }, { id: 'cannon', slot: 'shL' }, { id: 'missile', slot: 'back' }, { id: 'laser', slot: 'armR' }, { id: 'laser', slot: 'armL' }], modules: { armor: 3 } },
     p1: ['rain', 'ring', 'summon', 'volley', 'stomp', 'cage'], p2: ['rain', 'halo', 'cage', 'rain', 'spiral'],
@@ -292,7 +293,7 @@ export class Enemies {
     const S = V.scale;
     mech.root.scale = [S, S, S];
     g.scene.add(mech.root);
-    const hp = 16000 * V.hp * (1 + g.power * 0.06) * Math.pow(this.k.pw, 0.6);
+    const hp = 17500 * V.hp * (1 + g.power * 0.06) * Math.pow(this.k.pw, 0.6);
     this.boss = { mech, V, legs: V.build.legs, x, z, y: 22, vy: 0, r: 2.0, hp, maxHp: hp, flash: 0, yaw: 0, aim: 0, state: 'drop', st: 0, pattern: 0, anim: { phase: 0 }, boss: true, mass: 40, kx: 0, kz: 0, T: { dmg: 22, xp: 0 } };
     this.warn.visible = true;
     this.warn.position = [x, 0.05, z];
@@ -409,7 +410,12 @@ export class Enemies {
   updateBoss(dt) {
     const B = this.boss, g = this.game, p = g.player, fx = g.fx;
     if (!B) return;
-    B.st += dt;
+    B.st += dt; B.age = (B.age || 0) + dt;
+    // 70초가 넘으면 과열: 김이 나고 받는 피해가 점점 늘어난다 (화력이 약한 조합도 늘어지지 않게)
+    if (B.age > HOT && !B.inv) {
+      if (!B.hot) { B.hot = true; g.ui.banner('보스 과열! 피해 증가', false, 'i_od'); }
+      if (Math.random() < 0.3) fx.trail.emit({ position: [B.x + (Math.random() - 0.5) * 2, B.y + 2 + Math.random() * 2, B.z + (Math.random() - 0.5) * 2], velocity: [0, 3, 0], life: 0.6, size: 3, sizeEnd: 1, color: [1, 0.6, 0.25], colorEnd: [0.5, 0.15, 0.1], emissive: 1, gravity: 0 });
+    }
     B.flash = Math.max(0, B.flash - dt);
     const dx = p.x - B.x, dz = p.z - B.z, d = Math.hypot(dx, dz) || 1;
     const toP = Math.atan2(dx, dz);
@@ -526,6 +532,8 @@ export class Enemies {
     if (e.dead || e.under || e.inv) return;
     if (e.prop) return g.rooms.hazards.hitProp(e, dmg); // 환경 소품 (hazards.js)
     if (e.guard) { dmg *= e.guard.dmgMul(e); launch = 0; stun = 0; knock = 0; }
+    const hot = e.boss ? (e.age || 0) - HOT : e.guard ? e.guard.t - 50 : 0; // 오래 끌면 과열 (수호자는 50초부터)
+    if (hot > 0) dmg *= 1 + Math.min(2, hot * 0.02);
     e.hitT = g.time;
     let col = crit ? [1, 0.85, 0.2] : [1, 1, 1];
     // 방패 기체: 정면에서 날아온 공격은 대부분 막힌다 (방향 없는 공격은 플레이어 쪽에서 온 것으로)
@@ -641,11 +649,11 @@ export class Enemies {
     else if (chain && Math.random() < chain) this.blast(e.x, e.z, 1.6 + (e.elite ? 1 : 0) + T.r, (8 + e.maxHp * 0.6) * g.player.stats.dmgMul, false, 0.07);
     // 부품 노획: 적의 부위가 뜯겨 나와 떨어진다
     // 노획: 그 적의 컨셉 무기를 뜯어낸다 (정예는 항상, 역할 있는 일반 적은 가끔)
-    const B = BESTIARY[e.type], sal = B?.drop && (e.elite || (!T.swarm && e.type !== 'drone' && Math.random() < 0.03)) ? B.drop : null;
+    const B = BESTIARY[e.type], sal = B?.drop && (e.elite || (!T.swarm && e.type !== 'drone' && Math.random() < 0.02)) ? B.drop : null;
     if (e.elite) g.addChips(1);
     const got = sal && g.pickups.salvage(sal[0], sal[1], e.x, e.z, B.name, e.elite);
     // 뜯을 게 없는 정예: 가끔만 부품 상자(카드), 보통은 정비 포인트 + 수리 키트 (전투가 자꾸 멈추지 않게)
-    if (!got && e.elite) { if (Math.random() < 0.25) g.pickups.drop('crate', e.x, e.z); else { g.addChips(1, '정예'); g.pickups.drop('kit', e.x, e.z); } }
+    if (!got && e.elite) { if (Math.random() < 0.16) g.pickups.drop('crate', e.x, e.z); else { g.addChips(1, '정예'); g.pickups.drop('kit', e.x, e.z); } }
     if (e.guard) e.guard.onKill(e);
     if (e.type === 'brute') { g.hitStop(0.05); }
     const xp = T.xp * (e.elite ? 5 : 1) * (this.k.xp || 1); // 초반 방은 경험치 보너스 (rooms CURVE)

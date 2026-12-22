@@ -111,10 +111,10 @@ OPS.survive.update = (R, dt) => {
 OPS.survive.info = (R) => [Math.min(1, R.roomT / R.duration), `${Math.max(0, Math.ceil(R.duration - R.roomT))}`];
 
 // 섬멸전: 떼거리만, 목표 처치 수. 25% 마다 포위 접근
-OPS.horde.begin = (R) => { R.target = Math.round(300 + R.depth * 110); R.duration = 0; };
+OPS.horde.begin = (R) => { R.target = Math.round(300 + R.depth * 230); R.duration = 0; };
 OPS.horde.update = (R, dt) => {
   const k = Math.min(1, kills(R) / R.target);
-  R.stream(dt, 1.7 + k * 0.8, true);
+  R.stream(dt, 1.15 + k * 0.7, true);
   for (const m of [0.2, 0.45, 0.7]) if (k >= m && !R.marks.has(m)) { R.marks.add(m); R.surge(); }
   if (k >= 0.55 && !R.marks.has('e')) { R.marks.add('e'); R.spawnElite(); }
   return k >= 1;
@@ -167,7 +167,7 @@ OPS.control.update = (R, dt) => {
   en.each(P.x, P.z, CP_R, (e) => { crowd += e.T.swarm ? 0.5 : 1; });
   const slow = crowd > 4 ? 0.35 : 1;
   R.cpSlow = inside && slow < 1;
-  if (inside) P.fill += (dt / (7 + R.depth * 0.35)) * slow;
+  if (inside) P.fill += (dt / (8.5 + R.depth * 0.4)) * slow;
   else P.fill = Math.max(0, P.fill - dt * 0.03);
   if ((g.frame & 7) === 0 && inside) g.fx.streaks([P.x + (Math.random() - 0.5) * CP_R, 0.2, P.z + (Math.random() - 0.5) * CP_R], 1, [0.4, 1, 0.8], { speed: [3, 5], len: 0.5, life: 0.4, up: 4 });
   if (P.fill >= 1) {
@@ -252,8 +252,8 @@ OPS.duel.info = (R) => {
   return [(done + R.midDone * 0.5) / (R.total + R.mids * 0.5), done >= R.total && R.mids ? '' : `${done}/${R.total}`, done >= R.total && R.mids ? 'boss' : null];
 };
 
-// 수송선 습격: 24초. 황금 드론이 세 번에 나눠 들어온다
-OPS.raid.begin = (R) => { R.duration = 24; R.caught = 0; R.cargoTotal = 0; R.cargoes = []; };
+// 수송선 습격: 28초. 황금 드론이 세 번에 나눠 들어온다
+OPS.raid.begin = (R) => { R.duration = 28; R.caught = 0; R.cargoTotal = 0; R.cargoes = []; };
 OPS.raid.update = (R, dt) => {
   const g = R.game, en = g.enemies, k = R.roomT / R.duration;
   R.stream(dt, 0.35, true);

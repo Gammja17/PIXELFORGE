@@ -10,7 +10,9 @@ import { weaponChips, SHORT, EVO_SHORT } from './chips.js';
 
 // 카드 한 장이 이미 가진 부품을 올리는 단계 수. 카드가 드물게 나오는 대신 한 장이 크게 느껴지게 (main.js 의 xpNeedFor 와 짝)
 export const CARD_STEP = 2;
-const up = (lv, max) => Math.min(max, lv + CARD_STEP);
+// 레벨 업이 밀려 있으면 카드 한 번에 묶는다 (game.cardMul = 2): 올리는 단계도 두 배, 새 부품은 그만큼 높은 레벨로
+let mul = 1;
+const up = (lv, max) => Math.min(max, lv + CARD_STEP * mul), first = (max) => Math.min(max, 1 + CARD_STEP * (mul - 1));
 
 // 시작 무기 1 + 런 무기 5 (판넬 비트 포함)
 export const MAX_WEAPONS = 6;
@@ -29,6 +31,7 @@ export function freeSlot(weapons, prefer) {
 const SLOT_NAMES = { armR: '오른팔', armL: '왼팔', shR: '오른 어깨', shL: '왼 어깨', back: '등', hpR: '오른 허리', hpL: '왼 허리' };
 
 export function rollChoices(game, kind = 'any', n = 3) {
+  mul = game.cardMul || 1;
   const p = game.player, ws = game.weapons.list, mods = p.loadout.modules, ups = p.ups;
   const pool = [];
   if (kind !== 'system') {
@@ -40,13 +43,13 @@ export function rollChoices(game, kind = 'any', n = 3) {
       if (own) { if (own.level < MAX_LEVEL) { const to = up(own.level, MAX_LEVEL); pool.push({ kind: 'weapon', id, level: to, from: own.level, w: 5, name: W.name, tag: W.tag, desc: W.levels.slice(own.level, to).map((q) => q.up).join(', '), chips: weaponChips(id, own.level, to), slot: own.slot }); }; }
       else if (fresh.includes(id)) {
         const slot = freeSlot(ws, W.prefer);
-        if (slot) pool.push({ kind: 'weapon', id, level: 1, w: freshW, name: W.name, tag: W.tag, desc: W.desc, line: SHORT[id], isNew: true, slot });
+        if (slot) pool.push({ kind: 'weapon', id, level: first(MAX_LEVEL), w: freshW, name: W.name, tag: W.tag, desc: W.desc, line: SHORT[id], isNew: true, slot });
       }
     }
     for (const [id, M] of Object.entries(MODULES)) {
       const lv = mods[id] || 0;
       if (M.salvage && !lv) continue;
-      const to = lv ? up(lv, M.max) : 1;
+      const to = lv ? up(lv, M.max) : first(M.max);
       if (lv < M.max) pool.push({ kind: 'module', id, level: to, from: lv, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(to), chips: M.fx(to - lv, to), line: lv ? '' : SHORT[id], isNew: !lv });
     }
   }
@@ -106,7 +109,7 @@ export function applyChoice(game, c) {
     let w = game.weapons.get(c.id);
     if (w) { w.level = c.level; game.weapons.syncBits(); return { mode: 'weld', key: 'w:' + w.slot }; }
     const slot = freeSlot(game.weapons.list, WEAPONS[c.id].prefer);
-    w = { id: c.id, level: 1, slot, cd: 0.3 };
+    w = { id: c.id, level: c.level || 1, slot, cd: 0.3 };
     game.weapons.list.push(w);
     lo.weapons = game.weapons.list.map((q) => ({ id: q.id, slot: q.slot, evo: q.evo }));
     p.rebuild(false, 'w:' + slot);

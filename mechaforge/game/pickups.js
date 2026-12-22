@@ -154,7 +154,7 @@ export class Pickups {
         this.items.splice(i, 1);
         if (it.kind === 'kit') { p.heal(p.stats.maxHp * 0.3); g.ui.toast('+30%', 'heart'); }
         else if (it.kind === 'magnet') { for (const q of this.gems) q.pull = true; g.ui.toast('결정 회수', 'magnet'); }
-        else if (it.kind === 'crate') { g.pendingCrates = (g.pendingCrates || 0) + 1; g.ui.toast('부품 상자', 'supply'); }
+        else if (it.kind === 'crate') { if (g.pendingCrates > 0) g.addChips(2, '부품 상자'); else { g.pendingCrates = 1; g.ui.toast('부품 상자', 'supply'); } } // 방마다 하나만 카드로, 나머지는 정비 포인트
         else if (it.kind === 'core') { p.heal(p.stats.maxHp); g.addXp(g.xpNeed - g.xp + 1); g.ui.toast('완전 수리 + 레벨 업', 'heart'); }
         fx.ring(p.x, 0.15, p.z, 2.5, ITEM_COLORS[it.kind], 0.3);
         fx.light([p.x, 1.5, p.z], ITEM_COLORS[it.kind], 4, 0.8, 0.3);

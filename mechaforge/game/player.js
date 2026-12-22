@@ -436,14 +436,14 @@ export class Player {
       if (si.blade && w.id !== 'saber') si.blade.material.color = fl ? [2.2, 2.2, 2.2] : [1, 1, 1];
       if (w.id !== 'saber' && w.id !== 'rod' && w.swing === undefined && si.base) { const b = si.base * (1 + Math.max(0, 0.12 - ft) * 1.6); si.inner.scale = [b, b, b]; }
     }
-    const blink = this.invuln > 0 && this.hitFlash <= 0 && Math.floor(g.engine.time * 20) % 2 === 0;
+    // 무적 시간: 몸은 그대로 보이고 하늘색으로 은은하게 반짝인다 (투명하게 깜빡이면 내 기체를 놓친다)
+    const inv = this.invuln > 0 && this.hitFlash <= 0 ? 0.5 + 0.5 * Math.sin(g.engine.time * 26) : 0;
     const hf = this.hitFlash > 0, bf = this.buildFlash > 0;
     for (const mesh of m.meshes) {
       const od = this.odT > 0 ? 0.1 + 0.08 * Math.sin(g.engine.time * 12) : 0;
       const hw = this.hitFlash > 0.11;
-      mesh.material.color = hw ? [2.4, 2.4, 2.4] : hf ? [2.2, 0.45, 0.4] : bf ? [0.9 + this.buildFlash * 3, 1.2 + this.buildFlash * 3, 2 + this.buildFlash * 2] : od ? [1 + od * 2, 1 + od, 1 - od] : [1, 1, 1];
-      mesh.material.emissive = hf ? 1 : bf ? this.buildFlash * 1.5 : od;
-      mesh.material.opacity = blink ? 0.3 : 1;
+      mesh.material.color = hw ? [2.4, 2.4, 2.4] : hf ? [2.2, 0.45, 0.4] : bf ? [0.9 + this.buildFlash * 3, 1.2 + this.buildFlash * 3, 2 + this.buildFlash * 2] : od ? [1 + od * 2, 1 + od, 1 - od] : inv ? [1 + inv * 0.25, 1 + inv * 0.5, 1 + inv * 0.75] : [1, 1, 1];
+      mesh.material.emissive = hf ? 1 : bf ? this.buildFlash * 1.5 : od || inv * 0.22;
     }
     for (const gl of m.glows) gl.material.color = [1, 1, 1].map((v) => v * (0.85 + Math.random() * 0.3));
     if (m.bubble) {

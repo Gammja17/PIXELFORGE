@@ -30,7 +30,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('mechaforge.' + k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } },
 };
 // 카드는 방마다 한 번쯤: 레벨 하나의 값이 예전의 두 배인 대신 경험치도 그만큼 든다 (upgrades.js CARD_STEP, 레벨 능력치 _lv)
-const xpNeedFor = (L) => Math.floor(52 + (L - 1) * 74 + Math.pow(L - 1, 2) * 4);
+const xpNeedFor = (L) => Math.floor(56 + (L - 1) * 92 + Math.pow(L - 1, 2) * 6);
 
 export class Game {
   constructor(canvas, overlay, ui) {
@@ -121,7 +121,7 @@ export class Game {
     this.stats = { kills: 0, dealt: 0, taken: 0, bestCombo: 0, mids: 0, byWeapon: {} };
     this.seen = new Set(['mite', 'drone']); // 이번 런에 만난 적 (처음 만나면 소개 카드)
     this.combo = 0; this.comboT = 0;
-    this.level = 1; this.xp = 0; this.xpNeed = xpNeedFor(1); this.pendingLevels = 0; this.pendingCrates = 0; this.cardT = -99; this.chips = 1 + this.mods.chips;
+    this.level = 1; this.xp = 0; this.xpNeed = xpNeedFor(1); this.pendingLevels = 0; this.pendingCrates = 0; this.cardT = -99; this.installT = -99; this.chips = 1 + this.mods.chips;
     this.enemies.clear(); this.shots.clear(); this.pickups.clear();
     this.hangar.show(false);
     this.player.mech.root.visible = true;
@@ -188,16 +188,17 @@ export class Game {
   offerCards(kind = 'any', title = null) {
     this.state = 'levelup';
     this.cardKind = kind; this.cardT = this.time;
+    this.cardMul = kind === 'any' && this.pendingLevels > 1 ? 2 : 1; // 밀린 레벨 업은 한 번에 (upgrades.js)
     this.choices = rollChoices(this, kind);
     for (const c of this.choices) c.img = cardImage(this, c);
     this.fx.light([this.player.x, 2, this.player.z], [0.6, 0.9, 1], 5, 0.8, 0.5);
     this.sfx.play(kind === 'part' && title !== '레벨 업!' ? 'crate' : 'levelup'); this.sfx.duck(true);
-    this.ui.levelUp(this.choices, title || `레벨 업! LV ${this.level - this.pendingLevels + 1}`);
+    this.ui.levelUp(this.choices, title || (this.cardMul > 1 ? '레벨 업 ×2!' : `레벨 업! LV ${this.level - this.pendingLevels + 1}`));
   }
   pick(i) {
     if (this.state !== 'levelup' || !this.choices[i]) return;
     const c = this.choices[i];
-    if (this.cardKind === 'level') this.pendingLevels--;
+    if (this.cardKind === 'level') this.pendingLevels -= Math.min(this.pendingLevels, this.cardMul || 1);
     this.ui.closeLevelUp();
     this.sfx.play(c.kind === 'evolve' ? 'evolve' : 'select'); this.sfx.duck(false);
     if (c.kind === 'evolve') this.ui.cutin('EVOLUTION', c.name, c.img, 'evo');
@@ -313,12 +314,13 @@ export class Game {
     const c = this.salvageChoice(kind, id);
     if (!c) { this.addXp(this.xpNeed * 0.35); p.heal(p.stats.maxHp * 0.15); this.ui.toast('자리 없음, 분해해서 경험치로', 'xp'); this.sfx.play('crate'); return; }
     const r = applyChoice(this, c);
-    // 이미 가진 부품은 게임을 멈추지 않고 바로 용접한다 (장착 연출은 새 부품만)
-    if (!c.isNew) {
+    // 이미 가진 부품은 게임을 멈추지 않고 바로 용접한다. 새 부품의 장착 연출(멈춤)도 전투 중에는 40초에 한 번만
+    if (!c.isNew || (this.rooms.phase === 'fight' && this.time - this.installT < 40)) {
       this.refreshSets(); this.sfx.play('tune');
       this.fx.ring(p.x, 0.15, p.z, 2.2, [1, 0.85, 0.35], 0.3); this.fx.starPx([p.x, 1.6, p.z], 5, [1, 0.85, 0.35], 0.9, 0.2, 0);
-      this.ui.toast(`${c.name} +1`, 'i_pick'); return;
+      this.ui.toast(c.isNew ? `노획: ${c.name}` : `${c.name} +1`, 'i_pick'); return;
     }
+    this.installT = this.time;
     this.state = 'install';
     this.installer.start(r.mode, r.key, `${c.name}${c.isNew ? '' : ` Lv${c.level}`}`, { from });
     this.ui.toast(`노획: ${c.name}`, 'i_pick');
@@ -456,7 +458,7 @@ export class Game {
     if (this.state === 'install') { this.installer.update(dt); p.animate(dt, 0); this.weapons.updateBits(dt); this.weapons.updateOrbitals(dt, false); }
     if (this.state === 'dying') { this.dyingT += dt; if (this.dyingT > 1.8) { this.state = 'over'; this.ui.bossBar(0); this.ui.result(this.resultData(false)); } }
     // 전투 중에는 카드가 연달아 뜨지 않게 간격을 둔다 (방을 정리하면 밀린 카드를 바로 받는다)
-    const calm = this.rooms.phase !== 'fight' || this.tutorial?.active || this.time - (this.cardT ?? -99) > 18;
+    const calm = this.rooms.phase !== 'fight' || this.tutorial?.active || this.time - (this.cardT ?? -99) > 28;
     // 부품 상자는 싸움이 끝난 뒤, 방 보상과 겹치지 않을 때만 연다
     if (this.state === 'play' && calm && this.rooms.phase === 'exits' && this.pendingCrates > 0 && this.hitStopT <= 0) { this.pendingCrates--; this.offerCards('part', '정예 부품 노획'); this.cardKind = 'crate'; }
     if (this.state === 'play' && calm && this.pendingLevels > 0 && this.hitStopT <= 0) { this.cardKind = 'level'; this.offerCards('any'); this.cardKind = 'level'; }
@@ -486,7 +488,7 @@ export class Game {
     const hangar = this.state === 'hangar';
     const install = this.state === 'install';
     // 줌: 장착 연출이나 오버드라이브로는 바뀌지 않고, 레벨 성장에 따라 아주 천천히만 물러난다
-    const worldShort = hangar ? (h > w ? 4.8 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35);
+    const worldShort = hangar ? (h > w ? 5.5 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35);
     const goal = worldShort * (h / short);
     cam.viewHeight = Math.abs(cam.viewHeight - goal) < 0.01 ? goal : damp(cam.viewHeight, goal, hangar ? 5 : 1.2, dt);
     const sinP = Math.sin(cam.pitch);
@@ -495,7 +497,7 @@ export class Game {
     const ox = (Math.random() * 2 - 1) * amp, oy = (Math.random() * 2 - 1) * amp;
     const r = cam.right || [1, 0, 0], u = cam.up || [0, 1, 0];
     // 격납고: 메카를 판(왼쪽, 화면 폭의 hangarInset 만큼)이 가리지 않은 공간 가운데로
-    const lift = hangar ? (h > w ? -cam.viewHeight * 0.36 : 0) : 0;
+    const lift = hangar ? (h > w ? -cam.viewHeight * 0.435 : 0) : 0;
     const side = hangar && w > h ? cam.viewHeight * (w / h) * (this.hangarInset ?? 0.32) / 2 : 0;
     const ty = damp(cam.target[1], hangar ? 0.95 : install ? 1.2 : 0.8, 4, dt);
     // 전투: 벽에 붙으면 방 안쪽으로, 큰 적이 있으면 그쪽으로 화면을 조금 옮긴다 (기체는 화면 가운데 40% 안에 남는다)
