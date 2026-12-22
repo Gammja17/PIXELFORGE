@@ -1,6 +1,7 @@
 // 이펙트: 파티클, 점광원 폭발, 충격파 고리, 그을음, 파편, 데미지 숫자, 화면 흔들림
 
 import { Geometry, Mesh, Material, InstancedMesh, ParticleSystem, m4 } from '../engine/index.js';
+import { FLASH_GEO, shockGeo } from './vfxgeo.js';
 
 // 게임 시간 배율(히트스톱/슬로모션)을 따르는 파티클
 class GameParticles extends ParticleSystem {
@@ -46,6 +47,35 @@ export class Fx {
     // 파편 (튀는 작은 상자)
     this.debrisMesh = scene.add(new InstancedMesh(Geometry.box(0.2, 0.2, 0.2), new Material({ castShadow: true }), 160));
     this.debris = [];
+    // 총구 섬광과 충격파 띠: 모양이 있는 짧은 메시 (vfxgeo.js)
+    this.flashes = []; this.shocks = [];
+    this.flashMesh = {};
+    for (const k in FLASH_GEO) this.flashMesh[k] = scene.add(new InstancedMesh(FLASH_GEO[k](), new Material({ emissive: 1, outline: false, castShadow: false }), 24));
+    this.shockMesh = scene.add(new InstancedMesh(shockGeo(), new Material({ emissive: 1, outline: false, castShadow: false }), 32));
+  }
+  // 총구 섬광: kind = cross | fan | blast | ring | star | vent
+  flash(p, yaw, kind, color, size = 1, life = 0.07) {
+    if (this.flashes.length > 60) this.flashes.shift();
+    this.flashes.push({ p: [...p], yaw, kind, color, size, life, t: 0, roll: R() * 6.28 });
+    this.light(p, color, 2 + size * 1.4, 0.6 + size * 0.25, life + 0.03);
+  }
+  // 바닥 충격파 띠: 빠르게 퍼지며 얇아진다
+  shock(x, z, radius, color, life = 0.26, y = 0.06) { if (this.shocks.length < 30) this.shocks.push({ x, y, z, radius, color, life, t: 0 }); }
+  updateFlashes(dt) {
+    const n = {};
+    for (const k in this.flashMesh) n[k] = 0;
+    this.flashes = this.flashes.filter((f) => (f.t += dt) < f.life);
+    for (const f of this.flashes) {
+      const M = this.flashMesh[f.kind], k = f.t / f.life, s = f.size * (0.75 + k * 0.45), th = f.size * (1 - k * 0.75);
+      if (n[f.kind] >= M.capacity) continue;
+      const c = k < 0.4 ? f.color.map((v) => 0.55 + v * 0.45) : f.color;
+      M.setAt(n[f.kind]++, m4.fromTRS(f.p, [0, f.yaw, f.kind === 'ring' ? f.roll : 0], [f.kind === 'ring' ? s : th, f.kind === 'ring' ? s : th, s]), c, 1);
+    }
+    for (const k in this.flashMesh) { this.flashMesh[k].count = n[k]; this.flashMesh[k].dirty = true; }
+    let i = 0;
+    this.shocks = this.shocks.filter((f) => (f.t += dt) < f.life);
+    for (const f of this.shocks) { const k = f.t / f.life, e = 1 - (1 - k) ** 3, r = f.radius * (0.2 + 0.8 * e); this.shockMesh.setAt(i++, m4.fromTRS([f.x, f.y, f.z], [0, 0, 0], [r, 4 * (1 - k), r]), k < 0.25 ? f.color.map((v) => 0.5 + v * 0.5) : f.color.map((v) => v * (0.85 - k * 0.5)), 0.8); }
+    this.shockMesh.count = i; this.shockMesh.dirty = true;
   }
 
   // 화면 흔들림: 설정 배율(shakeScale) 적용 + 이미 흔들리는 중이면 덜 쌓이게 (물량전에서 계속 흔들리지 않도록)
@@ -173,6 +203,7 @@ export class Fx {
     for (let i = 0; i < Math.round(size * 3); i++) this.chunk(x, y, z, debris, 5 + size * 2);
     this.light([x, y + 1, z], color, 2.2 + size * 1.5, 0.75 + size * 0.15, 0.12 + size * 0.06);
     if (ring) this.ring(x, 0.12, z, 1.4 + size * 1.6, isFire(color) ? [1, 0.7, 0.3] : color, 0.24 + size * 0.06);
+    if (ring && size >= 0.55) this.shock(x, z, 1.1 + size * 1.5, isFire(color) ? [1, 0.8, 0.45] : color, 0.2 + size * 0.05);
     if (scorch && size >= 0.8) this.scorchMark(x, z, 1 + size * 0.7);
     if (size >= 1) this.addTrauma((size - 0.7) * 0.12);
   }
@@ -224,14 +255,18 @@ export class Fx {
     for (let i = 0; i < n; i++) this.smoke.emit({ position: [x + rr(-0.3, 0.3), 0.1, z + rr(-0.3, 0.3)], velocity: [rr(-0.6, 0.6), rr(0.2, 0.8), rr(-0.6, 0.6)], life: rr(0.4, 0.8), size: rr(2, 3), sizeEnd: 1, color, colorEnd: color.map((c) => c * 0.7), fadeIn: 0.15 });
   }
 
-  number(p, value, { color = [1, 1, 1], big = false } = {}) {
-    if (this.numbers.length > 40) this.numbers.shift();
-    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), color, big, t: 0, life: big ? 0.9 : 0.6, vx: rr(-0.8, 0.8) });
+  number(p, value, { color = [1, 1, 1], big = false, key = null } = {}) {
+    // 같은 적을 연달아 때리면 숫자 하나에 더해 간다 (화면이 숫자로 덮이지 않게)
+    const old = key && this.numbers.find((n) => n.key === key && n.t < 0.45);
+    if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.big = true; old.color = color; old.life = 0.9; } return; }
+    if (this.numbers.length > 24) this.numbers.shift();
+    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), sum: value, key, color, big, t: 0, life: big ? 0.9 : 0.6, vx: rr(-0.8, 0.8) });
   }
 
   update(dt, realDt) {
     const sdt = dt;
     if (this.timers?.length) { const due = []; this.timers = this.timers.filter((q) => ((q.t -= sdt) > 0 ? true : (due.push(q.fn), false))); for (const f of due) f(); }
+    this.updateFlashes(sdt);
     // 점광원 감쇠
     for (let i = this.lights.length - 1; i >= 0; i--) {
       const l = this.lights[i];

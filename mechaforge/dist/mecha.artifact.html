@@ -3136,10 +3136,179 @@ __m["engine/index.js"] = (() => {
 return { Engine: __m["engine/engine.js"].Engine, Renderer: __m["engine/renderer.js"].Renderer, DEFAULT_SETTINGS: __m["engine/renderer.js"].DEFAULT_SETTINGS, Scene: __m["engine/scene.js"].Scene, Node: __m["engine/scene.js"].Node, Mesh: __m["engine/scene.js"].Mesh, Sprite: __m["engine/scene.js"].Sprite, Material: __m["engine/scene.js"].Material, InstancedMesh: __m["engine/scene.js"].InstancedMesh, Geometry: __m["engine/geometry.js"].Geometry, PixelCamera: __m["engine/camera.js"].PixelCamera, ParticleSystem: __m["engine/particles.js"].ParticleSystem, GrassField: __m["engine/foliage.js"].GrassField, Water: __m["engine/foliage.js"].Water, Input: __m["engine/input.js"].Input, PALETTES: __m["engine/palettes.js"].PALETTES, ...__m["engine/math.js"] };
 })();
 
+__m["game/shapes.js"] = (() => {
+// 모델링 공용 도형: 모따기 상자, 단면을 이어 붙이는 loft, 관절 막대, 판, 통풍구
+//  상자만으로 만들면 장난감 블록처럼 보인다. 모서리를 깎고(하이라이트가 생김) 위아래 폭을 다르게 하면 장갑판처럼 보인다.
+//  좌표: 앞 = +Z, 위 = +Y
+
+const { Geometry } = __m["engine/index.js"];
+
+const DARK = [0.2, 0.21, 0.26];
+const GREY = [0.58, 0.61, 0.67];
+const STEEL = [0.36, 0.38, 0.45];
+const GLASS = [0.26, 0.44, 0.64];
+const BONE = [0.9, 0.87, 0.78];
+const BRASS = [0.85, 0.62, 0.28];
+const lit = (c, k) => c.map((v) => Math.min(1, v * k));
+
+const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) => g.merge(part, { position, rotation, scale });
+
+// 단면(모서리 깎은 사각형)을 아래에서 위로 이어 붙인 덩어리.
+//  ring = [높이, 폭, 깊이, 모서리 깎기 0~1 (기본 .3), z 밀기, x 밀기]
+function loft(rings, c, { bands = null, caps = true } = {}) {
+  const g = new Geometry();
+  const R = rings.map(([y, w, d, ch = 0.3, z = 0, x = 0]) => {
+    const a = w / 2, b = d / 2, k = Math.min(a, b) * ch;
+    return [[a, -b + k], [a, b - k], [a - k, b], [-a + k, b], [-a, b - k], [-a, -b + k], [-a + k, -b], [a - k, -b]].map((p) => [p[0] + x, y, p[1] + z]);
+  });
+  for (let r = 0; r < R.length - 1; r++) {
+    const A = R[r], B = R[r + 1], base = bands?.[r] || c;
+    const flat = rings[r + 1][0] - rings[r][0] < 0.075;            // 얇은 띠 = 모따기 면: 위쪽은 밝게(닳은 모서리), 아래쪽은 어둡게
+    const k = flat && !bands?.[r] ? (rings[r + 1][1] <= rings[r][1] ? 1.18 : 0.8) : 1;
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8, col = lit(base, k * (i % 2 ? 1.1 : 1));
+      g.quad(A[j], A[i], B[i], B[j], col);
+    }
+  }
+  if (caps) {
+    const T = R[R.length - 1], D = R[0], tc = lit(bands?.[R.length - 2] || c, 1.06), dc = lit(bands?.[0] || c, 0.72);
+    for (let i = 1; i < 7; i++) { g.tri(T[0], T[i + 1], T[i], tc); g.tri(D[0], D[i], D[i + 1], dc); }
+  }
+  return g;
+}
+// 바닥 중앙이 원점인 모따기 상자. 아주 작은 것은 그냥 상자
+function box(w, h, d, c) {
+  const m = Math.min(w, h, d);
+  if (m < 0.085) return Geometry.box(w, h, d, c);
+  const b = Math.min(0.2 * m, 0.06), ch = b / (Math.min(w, d) / 2);
+  return loft([[0, w - 2 * b, d - 2 * b, ch], [b, w, d, ch], [h - b, w, d, ch], [h, w - 2 * b, d - 2 * b, ch]], c);
+}
+const cbox = (g, w, h, d, c, p, r) => {
+  // 중심 기준 상자. 회전도 중심 기준
+  const q = box(w, h, d, c); for (let i = 1; i < q.pos.length; i += 3) q.pos[i] -= h / 2;
+  return add(g, q, p, r);
+};
+const zcyl = (g, r, len, c, p, seg = 6) => add(g, Geometry.cylinder(r, r, len, seg, c), p, [Math.PI / 2, 0, 0]);
+const xcyl = (g, r, len, c, p, seg = 8) => add(g, Geometry.cylinder(r, r, len, seg, c), [p[0] - len / 2, p[1], p[2]], [0, 0, -Math.PI / 2]);
+// 뒤(-Z)에서 앞(+Z)으로 이어 붙이는 loft: ring = [z, 폭, 높이, 깎기, y 밀기, x 밀기]
+const zloft = (g, rings, c, p = [0, 0, 0], r = null, o = {}) => {
+  const q = new Geometry();
+  add(q, loft(rings.map(([z, w, h, ch, y = 0, x = 0]) => [z, w, h, ch, -y, x]), c, o), [0, 0, 0], [Math.PI / 2, 0, 0]);
+  return add(g, q, p, r || [0, 0, 0]);
+};
+const put = (g, rings, c, p = [0, 0, 0], r = [0, 0, 0], o = {}) => add(g, loft(rings, c, o), p, r);
+// a → b 를 잇는 막대
+function seg(g, a, b, w, d, c) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
+  add(g, box(w, len, d, c), a, [Math.atan2(dz, dy), 0, Math.asin(-dx / len)]);
+}
+// 휜 관: 점들을 가는 막대로 잇는다 (연료 호스, 동력선)
+function pipe(g, pts, r, c) { for (let i = 0; i < pts.length - 1; i++) seg(g, pts[i], pts[i + 1], r * 2, r * 2, c); }
+// 끝이 뾰족해지는 판 (뿔, 지느러미): 원점에서 +Y 로 자란다
+const fin = (g, len, w, t, c, p, r, tip = 0.15, sweep = 0) => add(g, loft([[0, t, w, 0], [len, t * 0.5, w * tip, 0, sweep]], c), p, r);
+// 통풍구: 어두운 바탕 + 가로 살
+function vent(g, w, h, p, r = [0, 0, 0], n = 3, c = GREY) {
+  const q = new Geometry();
+  cbox(q, w, h, 0.05, DARK, [0, 0, 0]);
+  for (let i = 0; i < n; i++) cbox(q, w * 0.86, (h / n) * 0.42, 0.05, c, [0, ((i + 0.5) / n - 0.5) * h, 0.022], [-0.4, 0, 0]);
+  add(g, q, p, r);
+}
+// 얇은 판 (날개/꼬리날개): pts = XZ 평면 볼록 다각형, t = 두께, 원점 높이가 판 중심
+function slab(pts, t, c) {
+  const g = new Geometry(), n = pts.length;
+  let a = 0;
+  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; }
+  const ps = a > 0 ? [...pts].reverse() : pts, U = (p) => [p[0], t / 2, p[1]], D = (p) => [p[0], -t / 2, p[1]];
+  for (let i = 1; i < n - 1; i++) { g.tri(U(ps[0]), U(ps[i]), U(ps[i + 1]), c); g.tri(D(ps[0]), D(ps[i + 1]), D(ps[i]), c); }
+  for (let i = 0; i < n; i++) { const p = ps[i], q = ps[(i + 1) % n]; g.quad(D(p), D(q), U(q), U(p), lit(c, 1.12)); }
+  return g;
+}
+const mirror = (pts, s) => pts.map(([x, z]) => [s * x, z]);
+const ring = (r, t, h, seg, c) => {
+  // 납작한 고리 (y=0~h)
+  const g = new Geometry(), P = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q];
+  for (let i = 0; i < seg; i++) {
+    const a = (i / seg) * Math.PI * 2, b = ((i + 1) / seg) * Math.PI * 2, ri = r - t;
+    g.quad(P(b, r, 0), P(a, r, 0), P(a, r, h), P(b, r, h), c); g.quad(P(a, ri, 0), P(b, ri, 0), P(b, ri, h), P(a, ri, h), c);
+    g.quad(P(a, ri, h), P(b, ri, h), P(b, r, h), P(a, r, h), c); g.quad(P(b, ri, 0), P(a, ri, 0), P(a, r, 0), P(b, r, 0), c);
+  }
+  return g;
+};
+
+/**
+ * 두 마디 관절 풀이. 뼈는 -Y 로 뻗고 X 축으로 돈다.
+ * (ty, tz) = 끝점, bend = 1 이면 무릎이 앞(+Z), -1 이면 뒤
+ * → [윗마디 각도, 아랫마디 상대 각도, 아랫마디 절대 각도]
+ */
+function ik2(ty, tz, L1, L2, bend = 1) {
+  let d = Math.hypot(ty, tz) || 1e-4;
+  const max = (L1 + L2) * 0.998, min = Math.abs(L1 - L2) * 1.02 + 0.02;
+  if (d > max) { ty *= max / d; tz *= max / d; d = max; } else if (d < min) { ty *= min / d; tz *= min / d; d = min; }
+  const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  const t0 = Math.atan2(-tz, -ty) - a * bend;
+  const ky = -Math.cos(t0) * L1, kz = -Math.sin(t0) * L1;
+  const abs = Math.atan2(-(tz - kz), -(ty - ky));
+  return [t0, abs - t0, abs];
+}
+
+return { DARK, GREY, STEEL, GLASS, BONE, BRASS, lit, add, loft, box, cbox, zcyl, xcyl, zloft, put, seg, pipe, fin, vent, slab, mirror, ring, ik2 };
+})();
+
+__m["game/vfxgeo.js"] = (() => {
+// 탄, 총구 섬광, 충격 모양 (전부 앞 = +Z, 단위 크기). 색은 인스턴스 색으로 칠하므로 여기서는 밝기만 정한다
+
+const { Geometry } = __m["engine/index.js"];
+const { GREY, STEEL, BONE, BRASS, DARK, add, loft, box, zcyl, zloft, fin } = __m["game/shapes.js"];
+
+const W = [1, 1, 1], TAU = Math.PI * 2;
+const make = (fn) => { const g = new Geometry(); fn(g); return g; };
+const cone = (g, r, h, n, c, z, back = false) => add(g, Geometry.cone(r, h, n, c), [0, 0, z], [back ? -Math.PI / 2 : Math.PI / 2, 0, 0]);
+
+// ---- 플레이어 탄. 길이 약 1, 반지름 약 0.5 를 기준으로 scale 로 맞춘다 ----
+const SHOT_GEO = {
+  tracer: () => make((g) => { cone(g, 0.5, 0.35, 4, W, 0.15); cone(g, 0.5, 0.85, 4, [0.75, 0.6, 0.45], 0.15, true); }),                       // 예광탄: 앞은 짧고 꼬리가 긴 마름모
+  pellet: () => make((g) => { add(g, Geometry.icosphere(0.5, 0, W)); cone(g, 0.36, 0.9, 5, [0.8, 0.5, 0.35], -0.1, true); }),              // 산탄: 동그란 쇠구슬 + 불꼬리
+  gem: () => make((g) => { add(g, Geometry.cone(0.5, 0.55, 4, W)); add(g, Geometry.cone(0.5, 0.55, 4, [0.7, 0.7, 0.7]), [0, 0, 0], [Math.PI, 0, 0]); }), // 도탄: 도는 팔면체
+  slug: () => make((g) => { zloft(g, [[-0.5, 0.7, 0.7, 0.5], [0.15, 0.8, 0.8, 0.5], [0.5, 0.3, 0.3, 0.5]], W); zcyl(g, 0.46, 0.14, [0.45, 0.3, 0.2], [0, 0, -0.36], 8); }), // 포탄
+  shard: () => make((g) => { for (const [x, y, k, a] of [[0, 0, 1, 0], [0.28, -0.1, 0.6, 0.3], [-0.28, 0.05, 0.7, -0.3]]) { const q = new Geometry(); cone(q, 0.3, 0.9, 4, W, 0); cone(q, 0.3, 0.4, 4, [0.6, 0.75, 0.9], 0, true); add(g, q, [x, y, -Math.abs(a)], [0, a, 0], [k, k, k]); } }), // 얼음 조각
+};
+// 실물 탄 (자기 색 그대로)
+const missileGeo = () => make((g) => {
+  zcyl(g, 0.075, 0.34, [0.92, 0.92, 0.95], [0, 0, -0.2], 6); cone(g, 0.075, 0.18, 6, [0.95, 0.25, 0.2], 0.14); zcyl(g, 0.085, 0.05, [0.95, 0.65, 0.15], [0, 0, 0.02], 6);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.785, q = new Geometry(); add(q, box(0.12, 0.025, 0.14, [0.4, 0.42, 0.5]), [0.1, 0, -0.16]); add(g, q, [0, 0, 0], [0, 0, a]); }
+});
+const harpoonGeo = () => make((g) => {
+  zcyl(g, 0.05, 1.0, GREY, [0, 0, -0.7], 6); cone(g, 0.15, 0.46, 4, BONE, 0.24); for (const s of [-1, 1]) add(g, loft([[0, 0.05, 0.12], [0.34, 0.02, 0.03]], BONE), [s * 0.08, 0, 0.3], [-Math.PI / 2 - 0.1, 0, s * 0.55]);
+  zcyl(g, 0.085, 0.12, [0.95, 0.4, 0.55], [0, 0, 0.12], 6); zcyl(g, 0.1, 0.06, STEEL, [0, 0, -0.72], 6);
+});
+const linkGeo = () => make((g) => { add(g, box(0.13, 0.05, 0.24, [0.75, 0.76, 0.84])); }); // 사슬 고리 하나 (번갈아 90도 돌려 놓는다)
+const drillGeo = () => make((g) => {
+  for (let i = 0; i < 4; i++) { const r = 0.42 - i * 0.1; cone(g, r, 0.3, 8, i % 2 ? [0.75, 0.52, 0.25] : [0.9, 0.9, 0.95], i * 0.2); }
+  zcyl(g, 0.36, 0.3, [0.95, 0.62, 0.15], [0, 0, -0.32], 8); zcyl(g, 0.3, 0.1, DARK, [0, 0, -0.42], 8);
+  for (let i = 0; i < 3; i++) { const q = new Geometry(); add(q, box(0.08, 0.1, 0.5, STEEL), [0, 0.34, 0.1], [0.42, 0, 0]); add(g, q, [0, 0, 0], [0, 0, (i / 3) * TAU]); }
+});
+
+// ---- 총구 섬광: 무기 성격에 맞는 모양. 두세 프레임만 보인다 ----
+const spike = (g, a, len, w, up = 0) => { const q = new Geometry(); add(q, loft([[0, w, w], [len * 0.35, w * 1.1, w * 1.1], [len, 0.01, 0.01]], W)); add(g, q, [0, 0, 0], [Math.PI / 2 - up, a, 0]); };
+const FLASH_GEO = {
+  cross: () => make((g) => { spike(g, 0, 1, 0.2); for (const s of [-1, 1]) { spike(g, s * 0.95, 0.55, 0.14); spike(g, s * 0.4, 0.4, 0.12, 0.8); } }),          // 기관총: 앞으로 길고 옆으로 갈라진 불꽃
+  fan: () => make((g) => { for (let i = -2; i <= 2; i++) spike(g, i * 0.32, 1 - Math.abs(i) * 0.12, 0.2); add(g, Geometry.icosphere(0.24, 0, W)); }),       // 산탄총: 부채꼴
+  blast: () => make((g) => { spike(g, 0, 0.9, 0.34); for (const s of [-1, 1]) spike(g, s * 1.35, 0.75, 0.24); add(g, Geometry.icosphere(0.32, 0, W)); }),   // 포: 포구 제퇴기 옆으로 뿜는 T자
+  ring: () => make((g) => { for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; add(g, box(0.36, 0.08, 0.08, W), [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0], [0, 0, a + Math.PI / 2]); } spike(g, 0, 0.7, 0.12); }), // 빔, 자기 가속: 고리
+  star: () => make((g) => { for (let i = 0; i < 6; i++) spike(g, (i / 6) * TAU, i % 2 ? 0.45 : 0.85, 0.12, 0.2); }),                                         // 전기, 도탄: 별
+  vent: () => make((g) => { for (let i = 0; i < 5; i++) spike(g, (i / 5) * TAU, 0.7, 0.18, 0.95); }),                                                        // 미사일, 박격포: 위로 뿜는 연기 구멍
+};
+const flameTongue = () => make((g) => { add(g, loft([[0, 0.5, 0.5], [0.4, 0.7, 0.7], [1, 0.05, 0.05]], W), [0, 0, 0], [Math.PI / 2, 0, 0]); });
+const shockGeo = (n = 28) => make((g) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, P = (q, r, y) => [Math.sin(q) * r, y, Math.cos(q) * r]; g.quad(P(a, 0.93, 0.02), P(b, 0.93, 0.02), P(b, 1, 0.06), P(a, 1, 0.06), W); } }); // 바닥을 훑는 충격파 띠
+
+return { SHOT_GEO, missileGeo, harpoonGeo, linkGeo, drillGeo, FLASH_GEO, flameTongue, shockGeo };
+})();
+
 __m["game/fx.js"] = (() => {
 // 이펙트: 파티클, 점광원 폭발, 충격파 고리, 그을음, 파편, 데미지 숫자, 화면 흔들림
 
 const { Geometry, Mesh, Material, InstancedMesh, ParticleSystem, m4 } = __m["engine/index.js"];
+const { FLASH_GEO, shockGeo } = __m["game/vfxgeo.js"];
 
 // 게임 시간 배율(히트스톱/슬로모션)을 따르는 파티클
 class GameParticles extends ParticleSystem {
@@ -3185,6 +3354,35 @@ class Fx {
     // 파편 (튀는 작은 상자)
     this.debrisMesh = scene.add(new InstancedMesh(Geometry.box(0.2, 0.2, 0.2), new Material({ castShadow: true }), 160));
     this.debris = [];
+    // 총구 섬광과 충격파 띠: 모양이 있는 짧은 메시 (vfxgeo.js)
+    this.flashes = []; this.shocks = [];
+    this.flashMesh = {};
+    for (const k in FLASH_GEO) this.flashMesh[k] = scene.add(new InstancedMesh(FLASH_GEO[k](), new Material({ emissive: 1, outline: false, castShadow: false }), 24));
+    this.shockMesh = scene.add(new InstancedMesh(shockGeo(), new Material({ emissive: 1, outline: false, castShadow: false }), 32));
+  }
+  // 총구 섬광: kind = cross | fan | blast | ring | star | vent
+  flash(p, yaw, kind, color, size = 1, life = 0.07) {
+    if (this.flashes.length > 60) this.flashes.shift();
+    this.flashes.push({ p: [...p], yaw, kind, color, size, life, t: 0, roll: R() * 6.28 });
+    this.light(p, color, 2 + size * 1.4, 0.6 + size * 0.25, life + 0.03);
+  }
+  // 바닥 충격파 띠: 빠르게 퍼지며 얇아진다
+  shock(x, z, radius, color, life = 0.26, y = 0.06) { if (this.shocks.length < 30) this.shocks.push({ x, y, z, radius, color, life, t: 0 }); }
+  updateFlashes(dt) {
+    const n = {};
+    for (const k in this.flashMesh) n[k] = 0;
+    this.flashes = this.flashes.filter((f) => (f.t += dt) < f.life);
+    for (const f of this.flashes) {
+      const M = this.flashMesh[f.kind], k = f.t / f.life, s = f.size * (0.75 + k * 0.45), th = f.size * (1 - k * 0.75);
+      if (n[f.kind] >= M.capacity) continue;
+      const c = k < 0.4 ? f.color.map((v) => 0.55 + v * 0.45) : f.color;
+      M.setAt(n[f.kind]++, m4.fromTRS(f.p, [0, f.yaw, f.kind === 'ring' ? f.roll : 0], [f.kind === 'ring' ? s : th, f.kind === 'ring' ? s : th, s]), c, 1);
+    }
+    for (const k in this.flashMesh) { this.flashMesh[k].count = n[k]; this.flashMesh[k].dirty = true; }
+    let i = 0;
+    this.shocks = this.shocks.filter((f) => (f.t += dt) < f.life);
+    for (const f of this.shocks) { const k = f.t / f.life, e = 1 - (1 - k) ** 3, r = f.radius * (0.2 + 0.8 * e); this.shockMesh.setAt(i++, m4.fromTRS([f.x, f.y, f.z], [0, 0, 0], [r, 4 * (1 - k), r]), k < 0.25 ? f.color.map((v) => 0.5 + v * 0.5) : f.color.map((v) => v * (0.85 - k * 0.5)), 0.8); }
+    this.shockMesh.count = i; this.shockMesh.dirty = true;
   }
 
   // 화면 흔들림: 설정 배율(shakeScale) 적용 + 이미 흔들리는 중이면 덜 쌓이게 (물량전에서 계속 흔들리지 않도록)
@@ -3312,6 +3510,7 @@ class Fx {
     for (let i = 0; i < Math.round(size * 3); i++) this.chunk(x, y, z, debris, 5 + size * 2);
     this.light([x, y + 1, z], color, 2.2 + size * 1.5, 0.75 + size * 0.15, 0.12 + size * 0.06);
     if (ring) this.ring(x, 0.12, z, 1.4 + size * 1.6, isFire(color) ? [1, 0.7, 0.3] : color, 0.24 + size * 0.06);
+    if (ring && size >= 0.55) this.shock(x, z, 1.1 + size * 1.5, isFire(color) ? [1, 0.8, 0.45] : color, 0.2 + size * 0.05);
     if (scorch && size >= 0.8) this.scorchMark(x, z, 1 + size * 0.7);
     if (size >= 1) this.addTrauma((size - 0.7) * 0.12);
   }
@@ -3363,14 +3562,18 @@ class Fx {
     for (let i = 0; i < n; i++) this.smoke.emit({ position: [x + rr(-0.3, 0.3), 0.1, z + rr(-0.3, 0.3)], velocity: [rr(-0.6, 0.6), rr(0.2, 0.8), rr(-0.6, 0.6)], life: rr(0.4, 0.8), size: rr(2, 3), sizeEnd: 1, color, colorEnd: color.map((c) => c * 0.7), fadeIn: 0.15 });
   }
 
-  number(p, value, { color = [1, 1, 1], big = false } = {}) {
-    if (this.numbers.length > 40) this.numbers.shift();
-    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), color, big, t: 0, life: big ? 0.9 : 0.6, vx: rr(-0.8, 0.8) });
+  number(p, value, { color = [1, 1, 1], big = false, key = null } = {}) {
+    // 같은 적을 연달아 때리면 숫자 하나에 더해 간다 (화면이 숫자로 덮이지 않게)
+    const old = key && this.numbers.find((n) => n.key === key && n.t < 0.45);
+    if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.big = true; old.color = color; old.life = 0.9; } return; }
+    if (this.numbers.length > 24) this.numbers.shift();
+    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), sum: value, key, color, big, t: 0, life: big ? 0.9 : 0.6, vx: rr(-0.8, 0.8) });
   }
 
   update(dt, realDt) {
     const sdt = dt;
     if (this.timers?.length) { const due = []; this.timers = this.timers.filter((q) => ((q.t -= sdt) > 0 ? true : (due.push(q.fn), false))); for (const f of due) f(); }
+    this.updateFlashes(sdt);
     // 점광원 감쇠
     for (let i = this.lights.length - 1; i >= 0; i--) {
       const l = this.lights[i];
@@ -3438,6 +3641,287 @@ class Fx {
 }
 
 return { Fx };
+})();
+
+__m["game/weaponmodels.js"] = (() => {
+// 무기 외형 (원점 = 손/어깨 장착점, 앞 = +Z)
+//  { geo, glow, muzzle, parts } — parts 는 따로 움직이는 부분:
+//    spin: 축('x'|'y'|'z') 회전, idle/fire = 평소/쏠 때 속도(rad/s)   slide: 쏠 때 뒤로 밀리는 거리(+Z 기준)   bob: 떠서 흔들림
+
+const { Geometry } = __m["engine/index.js"];
+const { DARK, GREY, STEEL, BRASS, lit, add, cbox, zcyl, xcyl, zloft, put, pipe, fin, ring, loft } = __m["game/shapes.js"];
+
+const S2 = [-1, 1], WHITE = [0.86, 0.87, 0.9];
+// 무기 대표 색: 카드, 탄, 기체에 달린 무기의 발광 부분이 같은 색 (weapons.js 의 color 와 같게 유지)
+const SIG = {
+  mg: [1, 0.85, 0.3], shotgun: [1, 0.55, 0.2], missile: [1, 0.42, 0.25], laser: [0.45, 1, 1], saber: [0.5, 0.72, 1], flamer: [1, 0.5, 0.12], rod: [1, 0.65, 0.2],
+  saw: [0.85, 0.9, 1], tesla: [0.55, 0.85, 1], mine: [1, 0.72, 0.25], disc: [0.4, 1, 0.9], stomp: [1, 0.8, 0.45], gravity: [0.75, 0.45, 1], gauss: [1, 0.88, 0.35],
+  turret: [0.4, 1, 0.55], cluster: [1, 0.5, 0.3], ricochet: [0.75, 1, 0.45], cannon: [1, 0.62, 0.25], funnel: [0.45, 1, 0.95],
+  harpoon: [1, 0.45, 0.6], frost: [0.6, 0.9, 1], drill: [1, 0.7, 0.3],
+};
+const G2 = () => [new Geometry(), new Geometry()];
+// 뾰족한 육각 톱니 원판 (XZ 평면)
+function sawBlade(r, n, c, edge, t = 0.05) {
+  const g = new Geometry();
+  add(g, Geometry.cylinder(r * 0.8, r * 0.8, t, n, c), [0, -t / 2, 0]);
+  add(g, Geometry.cylinder(r * 0.45, r * 0.45, t * 1.5, 8, lit(c, 0.7)), [0, -t * 0.75, 0]);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, b = a + (Math.PI * 2 / n) * 0.9, P = (q, k, y) => [Math.sin(q) * r * k, y, Math.cos(q) * r * k], y = t * 0.4;
+    g.tri(P(a, 0.76, y), P(b, 0.76, y), P(b, 1.12, 0), edge); g.tri(P(b, 0.76, -y), P(a, 0.76, -y), P(b, 1.12, 0), edge);
+    g.quad(P(b, 0.76, -y), P(b, 1.12, 0), P(b, 1.12, 0), P(b, 0.76, y), edge);
+  }
+  return g;
+}
+
+const WEAPON_MODELS = {
+  // 작살포: 활처럼 벌어진 팔 + 뒤에 감긴 사슬 통, 쏘면 작살이 튀어 나간다
+  harpoon: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), d = new Geometry(), C = SIG.harpoon;
+    zloft(g, [[-0.42, 0.18, 0.2], [-0.28, 0.32, 0.3], [0.2, 0.3, 0.26], [0.42, 0.2, 0.18]], P.sub, [0, 0.16, 0]);
+    for (const s of S2) { pipe(g, [[s * 0.1, 0.18, 0.3], [s * 0.36, 0.2, 0.2], [s * 0.5, 0.22, -0.08]], 0.045, STEEL); pipe(g, [[s * 0.5, 0.22, -0.08], [s * 0.2, 0.2, -0.2], [0, 0.2, -0.16]], 0.016, WHITE); cbox(glow, 0.07, 0.07, 0.07, C, [s * 0.5, 0.23, -0.08]); }
+    cbox(g, 0.12, 0.05, 0.5, P.acc, [0, 0.33, -0.02]);
+    xcyl(d, 0.19, 0.2, GREY, [0, 0, 0], 10); for (const s of S2) xcyl(d, 0.23, 0.03, DARK, [s * 0.12, 0, 0], 10); for (let i = 0; i < 3; i++) cbox(d, 0.3, 0.05, 0.36, P.acc, [0, 0, 0], [(i * Math.PI) / 3, 0, 0]);
+    zcyl(b, 0.035, 0.8, GREY, [0, 0, -0.3], 6); add(b, Geometry.cone(0.11, 0.32, 4, WHITE), [0, 0, 0.48], [Math.PI / 2, 0, 0]); for (const s of S2) fin(b, 0.22, 0.1, 0.03, WHITE, [s * 0.05, 0, 0.56], [-Math.PI / 2, 0, s * 0.5], 0.1);
+    return { geo: g, glow, muzzle: [0, 0.24, 0.9], parts: [{ geo: b, pos: [0, 0.27, 0.3], slide: 0.7 }, { geo: d, pos: [0, 0.12, -0.5], spin: 'x', idle: 0.3, fire: 16 }] };
+  },
+  // 빙결포: 서리 낀 냉각 탱크 + 얼음 결정이 자란 포구
+  frost: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), C = SIG.frost, ICE = [0.75, 0.93, 1];
+    zloft(g, [[-0.3, 0.24, 0.22], [-0.18, 0.38, 0.34], [0.16, 0.36, 0.32], [0.3, 0.24, 0.22]], P.main, [0, 0.18, 0]);
+    for (const s of S2) { zloft(g, [[-0.34, 0.1, 0.1, 0.5], [-0.26, 0.2, 0.2, 0.5], [0.08, 0.2, 0.2, 0.5], [0.16, 0.1, 0.1, 0.5]], P.sub, [s * 0.28, 0.2, -0.08]); cbox(glow, 0.05, 0.05, 0.28, C, [s * 0.385, 0.2, -0.1]); pipe(g, [[s * 0.28, 0.24, 0.08], [s * 0.2, 0.28, 0.24], [s * 0.08, 0.2, 0.34]], 0.03, GREY); }
+    zcyl(g, 0.12, 0.34, GREY, [0, 0.18, 0.26], 8); zcyl(g, 0.17, 0.08, P.acc, [0, 0.18, 0.34], 8);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, r = 0.13; add(b, Geometry.cone(0.055, 0.34 - (i % 2) * 0.1, 4, ICE), [Math.cos(a) * r, Math.sin(a) * r, 0], [Math.PI / 2 - Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]); }
+    for (const [x, z, h] of [[0, -0.05, 0.3], [0.1, 0.06, 0.2], [-0.1, 0, 0.22]]) add(glow, Geometry.cone(0.06, h, 4, ICE), [x, 0.34, z], [0, 0, -x * 2]);
+    return { geo: g, glow, muzzle: [0, 0.18, 0.9], parts: [{ geo: b, pos: [0, 0.18, 0.58], spin: 'z', idle: 0.6, fire: 10 }] };
+  },
+  // 드릴 토피도: 발사 레일에 얹힌 큰 드릴
+  drill: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), C = SIG.drill;
+    zloft(g, [[-0.34, 0.2, 0.14], [-0.2, 0.32, 0.2], [0.26, 0.3, 0.18], [0.44, 0.2, 0.06]], P.sub, [0, 0.02, 0]); for (const s of S2) { zloft(g, [[-0.26, 0.05, 0.2], [0.4, 0.05, 0.12]], P.acc, [s * 0.19, 0.08, 0]); xcyl(g, 0.07, 0.06, STEEL, [s * 0.22, 0.02, -0.16], 8); }
+    for (let i = 0; i < 4; i++) add(b, Geometry.cone(0.2 - i * 0.045, 0.18, 8, i % 2 ? C : [0.88, 0.88, 0.92]), [0, 0, 0.02 + i * 0.12], [Math.PI / 2, 0, 0]);
+    zcyl(b, 0.17, 0.26, P.acc, [0, 0, -0.24], 8); zcyl(b, 0.19, 0.06, DARK, [0, 0, -0.04], 8); for (let i = 0; i < 3; i++) cbox(b, 0.04, 0.42, 0.12, STEEL, [0, 0, -0.18], [0, 0, (i * Math.PI) / 3]);
+    cbox(glow, 0.22, 0.04, 0.05, C, [0, 0.03, 0.4]);
+    return { geo: g, glow, muzzle: [0, 0.1, 0.8], parts: [{ geo: b, pos: [0, 0.26, 0.08], spin: 'z', idle: 1.4, fire: 26, slide: -0.3 }] };
+  },
+  // 경전차 포탑을 뜯어 붙인 장포신: 쏘면 포신이 뒤로 밀린다
+  cannon: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), OL = [0.5, 0.42, 0.3];
+    zloft(g, [[-0.4, 0.3, 0.2], [-0.24, 0.52, 0.36], [0.16, 0.5, 0.34], [0.36, 0.3, 0.22]], OL, [0, 0.24, 0]);
+    zloft(g, [[-0.3, 0.2, 0.05], [-0.2, 0.34, 0.1], [0.06, 0.3, 0.08]], lit(OL, 0.7), [0, 0.43, 0]);
+    add(g, Geometry.cylinder(0.08, 0.1, 0.1, 8, DARK), [0.1, 0.46, -0.12]);
+    for (const s of S2) cbox(g, 0.06, 0.22, 0.36, P.acc, [s * 0.27, 0.22, -0.04]);
+    zcyl(b, 0.075, 0.82, GREY, [0, 0, 0], 8); zcyl(b, 0.1, 0.24, DARK, [0, 0, 0.18], 8);
+    zloft(b, [[0, 0.16, 0.14], [0.05, 0.26, 0.2], [0.16, 0.26, 0.2], [0.21, 0.18, 0.16]], DARK, [0, 0, 0.74]);
+    zcyl(glow, 0.06, 0.03, SIG.cannon, [0, 0, 0.94], 8); cbox(glow, 0.3, 0.05, 0.05, SIG.cannon, [0, 0, 0.4]);
+    return { geo: g, glow: null, muzzle: [0, 0.26, 1.24], parts: [{ geo: b, glow, pos: [0, 0.26, 0.28], slide: 0.3 }] };
+  },
+  // 개틀링: 여섯 총열 묶음이 돈다 + 옆 드럼 탄창 + 탄띠
+  mg: (P) => {
+    const [g, glow] = G2(), b = new Geometry();
+    zloft(g, [[-0.26, 0.2, 0.22], [-0.16, 0.3, 0.32], [0.14, 0.3, 0.32], [0.22, 0.24, 0.24]], DARK);
+    cbox(g, 0.16, 0.08, 0.3, P.main, [0, 0.19, -0.02]); cbox(g, 0.05, 0.12, 0.05, P.acc, [0, 0.25, 0.1]);
+    xcyl(g, 0.19, 0.17, P.sub, [-0.25, -0.06, -0.02], 12); xcyl(g, 0.08, 0.2, GREY, [-0.26, -0.06, -0.02], 8);
+    pipe(g, [[-0.22, 0.12, -0.02], [-0.12, 0.2, 0.04], [0, 0.16, 0.08]], 0.05, BRASS);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; zcyl(b, 0.034, 0.66, GREY, [Math.cos(a) * 0.088, Math.sin(a) * 0.088, 0], 6); }
+    zcyl(b, 0.05, 0.56, DARK, [0, 0, 0], 6);
+    for (const z of [0.1, 0.52]) zcyl(b, 0.142, 0.055, STEEL, [0, 0, z], 10);
+    cbox(b, 0.05, 0.06, 0.07, P.acc, [0, 0.14, 0.13]);                                             // 회전이 보이게 하는 표시
+    zcyl(glow, 0.1, 0.02, SIG.mg, [0, 0, 0.655], 6);
+    return { geo: g, glow: null, muzzle: [0, 0, 0.95], parts: [{ geo: b, glow, pos: [0, 0, 0.22], spin: 'z', idle: 0.8, fire: 34 }] };
+  },
+  // 산탄총: 넓적한 쌍열 + 방열판 + 뒤로 당겨지는 펌프
+  shotgun: (P) => {
+    const [g, glow] = G2(), b = new Geometry();
+    zloft(g, [[-0.3, 0.2, 0.18], [-0.2, 0.36, 0.3], [0.1, 0.38, 0.3], [0.22, 0.34, 0.22]], STEEL, [0, 0.02, 0]);
+    for (const s of S2) { zcyl(g, 0.095, 0.6, DARK, [s * 0.105, 0.05, 0.18], 8); zcyl(g, 0.115, 0.07, GREY, [s * 0.105, 0.05, 0.72], 8); }
+    for (let i = 0; i < 4; i++) cbox(g, 0.32, 0.05, 0.05, GREY, [0, 0.15, 0.3 + i * 0.1]);
+    zloft(g, [[-0.14, 0.22, 0.05], [0.08, 0.26, 0.09]], P.sub, [0, 0.19, -0.04]);
+    zloft(b, [[0, 0.24, 0.1], [0.04, 0.32, 0.15], [0.2, 0.32, 0.15], [0.24, 0.24, 0.1]], P.trim); for (let i = 0; i < 3; i++) cbox(b, 0.34, 0.05, 0.05, lit(P.trim, 0.6), [0, -0.06, 0.06 + i * 0.06]);
+    for (let i = 0; i < 4; i++) { zcyl(g, 0.034, 0.05, BRASS, [0.215, 0.02, -0.16 + i * 0.085], 6); cbox(glow, 0.05, 0.1, 0.05, SIG.shotgun, [0.21, 0.04, -0.13 + i * 0.085]); }
+    for (const s of S2) zcyl(glow, 0.07, 0.02, SIG.shotgun, [s * 0.105, 0.05, 0.785], 8);
+    return { geo: g, glow, muzzle: [0, 0.05, 0.86], parts: [{ geo: b, pos: [0, -0.1, 0.38], slide: 0.26 }] };
+  },
+  // 미사일 포드: 2×3 발사관 상자, 뚜껑이 열려 붉은 탄두가 보인다
+  missile: (P) => {
+    const [g, glow] = G2();
+    zloft(g, [[-0.34, 0.44, 0.26], [-0.26, 0.58, 0.4], [0.14, 0.6, 0.42], [0.2, 0.56, 0.38]], P.sub, [0, 0.24, 0]);
+    cbox(g, 0.52, 0.34, 0.05, DARK, [0, 0.24, 0.2]);
+    for (let i = 0; i < 6; i++) {
+      const x = -0.17 + (i % 3) * 0.17, y = 0.16 + (i > 2 ? 0.16 : 0);
+      zcyl(g, 0.075, 0.05, GREY, [x, y, 0.19], 8); zcyl(g, 0.055, 0.08, WHITE, [x, y, 0.19], 8);
+      add(glow, Geometry.cone(0.052, 0.13, 8, SIG.missile), [x, y, 0.26], [Math.PI / 2, 0, 0]);
+    }
+    cbox(g, 0.56, 0.05, 0.24, P.main, [0, 0.49, 0.18], [-0.75, 0, 0]);                              // 위로 들린 뚜껑
+    cbox(g, 0.62, 0.06, 0.07, P.acc, [0, 0.36, -0.08]); for (const s of S2) cbox(g, 0.05, 0.2, 0.2, P.trim, [s * 0.31, 0.22, -0.08]);
+    put(g, [[0, 0.22, 0.22], [0.08, 0.3, 0.28]], STEEL, [0, -0.03, 0]);
+    return { geo: g, glow, muzzle: [0, 0.24, 0.36] };
+  },
+  // 레이저: 두 갈래 집속침 사이에 떠 있는 수정 심지와 고리
+  laser: (P) => {
+    const [g, glow] = G2(), r = new Geometry(), rg = new Geometry(), C = SIG.laser;
+    zloft(g, [[-0.34, 0.12, 0.14], [-0.2, 0.26, 0.28], [0.1, 0.28, 0.28], [0.26, 0.16, 0.18]], P.main);
+    for (const s of S2) { zloft(g, [[0, 0.05, 0.14], [0.3, 0.07, 0.16], [0.86, 0.04, 0.05]], P.main, [s * 0.12, 0, 0.14], [0, -s * 0.04, 0]); zloft(g, [[0, 0.05, 0.05], [0.5, 0.05, 0.05]], P.sub, [s * 0.16, 0, 0.22]); }
+    cbox(g, 0.12, 0.18, 0.2, STEEL, [0, -0.18, -0.02]); cbox(g, 0.1, 0.08, 0.2, P.acc, [0, 0.17, -0.06]);
+    zloft(glow, [[0.1, 0.05, 0.05, 0.6], [0.3, 0.11, 0.11, 0.6], [0.78, 0.07, 0.07, 0.6], [0.94, 0.01, 0.01, 0.6]], C);
+    for (const s of S2) cbox(glow, 0.03, 0.04, 0.2, C, [s * 0.145, 0.06, 0.0]);
+    for (const z of [0, 0.2]) { add(r, ring(0.19 - z * 0.2, 0.045, 0.05, 6, GREY), [0, 0, z], [Math.PI / 2, 0, 0]); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; cbox(rg, 0.05, 0.05, 0.06, C, [Math.sin(a) * (0.17 - z * 0.2), Math.cos(a) * (0.17 - z * 0.2), z]); } }
+    return { geo: g, glow, muzzle: [0, 0, 1.05], parts: [{ geo: r, glow: rg, pos: [0, 0, 0.42], spin: 'z', idle: 1.4, fire: 18 }] };
+  },
+  // 빔 세이버: 손을 감싼 코등이 + 끝이 뾰족한 넓은 광인 (가운데는 흰색)
+  saber: (P) => {
+    const [g, glow] = G2();
+    zloft(g, [[-0.12, 0.2, 0.22], [0.0, 0.28, 0.32], [0.18, 0.24, 0.28], [0.22, 0.16, 0.2]], P.main, [0, 0.05, 0]);
+    zcyl(g, 0.055, 0.4, DARK, [0, 0.04, 0.04], 8); zcyl(g, 0.075, 0.05, P.acc, [0, 0.04, 0.24], 8);
+    zloft(g, [[0, 0.1, 0.08], [0.05, 0.4, 0.09], [0.1, 0.3, 0.06]], P.sub, [0, 0.04, 0.36]);        // 코등이
+    for (const s of S2) fin(g, 0.16, 0.05, 0.06, P.acc, [s * 0.17, 0.04, 0.42], [Math.PI / 2 - 0.1, 0, -s * 0.35], 0.2);
+    const E = [0.34, 0.58, 1], C = [0.86, 0.95, 1];
+    zloft(glow, [[0.46, 0.12, 0.04, 0.1], [0.56, 0.24, 0.05, 0.1], [1.66, 0.2, 0.045, 0.1], [2.02, 0.01, 0.02, 0.1, 0, 0.05]], E, [0, 0.04, 0]);
+    zloft(glow, [[0.46, 0.05, 0.085], [0.6, 0.1, 0.085], [1.6, 0.08, 0.07], [1.86, 0.01, 0.05, 0.3, 0, 0.02]], C, [0, 0.04, 0]);
+    return { geo: g, glow, muzzle: [0, 0, 0.6], blade: true };
+  },
+  // 등에 진 비행 포대 거치대
+  funnel: (P) => {
+    const [g, glow] = G2();
+    put(g, [[0, 0.3, 0.16], [0.1, 0.5, 0.22], [0.3, 0.54, 0.22], [0.42, 0.36, 0.14]], STEEL);
+    for (const s of S2) for (const k of [0, 1]) {
+      fin(g, 0.78 - k * 0.18, 0.2, 0.08, k ? P.sub : P.main, [s * (0.2 + k * 0.16), 0.14, -0.04], [-0.35, 0, -s * (0.3 + k * 0.45)], 0.15, -0.06);
+      fin(glow, 0.5 - k * 0.12, 0.05, 0.1, SIG.funnel, [s * (0.22 + k * 0.18), 0.24, -0.02], [-0.35, 0, -s * (0.3 + k * 0.45)], 0.3, -0.05);
+    }
+    cbox(glow, 0.3, 0.05, 0.05, SIG.funnel, [0, 0.2, 0.115]);
+    return { geo: g, glow, muzzle: [0, 0.5, 0] };
+  },
+  // 화염방사기: 연료통 두 개 + 호스 + 벌어진 노즐 + 점화 불씨
+  flamer: (P) => {
+    const [g, glow] = G2(), T = [0.86, 0.36, 0.14];
+    zloft(g, [[-0.22, 0.2, 0.2], [-0.1, 0.3, 0.3], [0.2, 0.28, 0.28], [0.32, 0.18, 0.18]], STEEL);
+    for (const s of S2) { zcyl(g, 0.115, 0.42, T, [s * 0.125, 0.26, -0.3], 10); add(g, Geometry.icosphere(0.112, 1, lit(T, 1.15)), [s * 0.125, 0.26, 0.12]); add(g, Geometry.icosphere(0.112, 1, lit(T, 0.7)), [s * 0.125, 0.26, -0.3]); zcyl(g, 0.122, 0.05, DARK, [s * 0.125, 0.26, -0.12], 10); }
+    pipe(g, [[0.12, 0.26, 0.2], [0.24, 0.14, 0.3], [0.2, 0, 0.42], [0.06, 0, 0.46]], 0.032, DARK);
+    zcyl(g, 0.075, 0.44, DARK, [0, 0, 0.28], 10); for (let i = 0; i < 3; i++) zcyl(g, 0.095, 0.035, GREY, [0, 0, 0.36 + i * 0.09], 10);
+    add(g, Geometry.cylinder(0.17, 0.08, 0.2, 10, GREY, { caps: false }), [0, 0, 0.7], [Math.PI / 2, 0, 0]); add(g, Geometry.cylinder(0.12, 0.12, 0.02, 10, DARK), [0, 0, 0.8], [Math.PI / 2, 0, 0]);
+    cbox(g, 0.05, 0.05, 0.3, STEEL, [0, -0.15, 0.68]);
+    add(glow, Geometry.cone(0.05, 0.18, 6, SIG.flamer), [0, -0.13, 0.84], [Math.PI / 2, 0, 0]); add(glow, Geometry.cone(0.025, 0.12, 5, [1, 0.95, 0.6]), [0, -0.12, 0.84], [Math.PI / 2, 0, 0]);
+    for (const s of S2) cbox(glow, 0.04, 0.04, 0.16, SIG.flamer, [s * 0.125, 0.375, -0.02]);
+    return { geo: g, glow, muzzle: [0, 0, 0.95] };
+  },
+  // 히트 로드: 마디마디 달아오른 채찍
+  rod: (P) => {
+    const [g, glow] = G2();
+    zloft(g, [[-0.14, 0.18, 0.2], [0, 0.28, 0.3], [0.16, 0.22, 0.24], [0.24, 0.12, 0.12]], P.main, [0, 0.03, 0]);
+    zcyl(g, 0.1, 0.06, P.acc, [0, 0.02, 0.2], 8);
+    for (let i = 0; i < 6; i++) {
+      const z = 0.36 + i * 0.165, y = 0.02 - Math.sin(i * 0.75) * 0.07, w = 0.13 - i * 0.012;
+      zloft(g, [[-0.055, w * 0.6, w * 0.6], [0, w, w], [0.05, w * 0.7, w * 0.7]], DARK, [0, y, z]); zcyl(glow, w * 0.36, 0.1, [1, 0.5, 0.14], [0, y - 0.01, z + 0.04], 6);
+    }
+    fin(glow, 0.22, 0.1, 0.06, [1, 0.72, 0.3], [0, 0.03, 1.34], [Math.PI / 2, 0, 0], 0.05);
+    return { geo: g, glow, muzzle: [0, 0, 0.5] };
+  },
+  // 톱날 발사기: 돌아가는 큰 톱날을 두 갈래 팔이 물고 있다
+  saw: (P) => {
+    const [g, glow] = G2(), b = sawBlade(0.34, 12, GREY, WHITE), bg = new Geometry();
+    zloft(g, [[-0.2, 0.18, 0.18], [-0.08, 0.28, 0.26], [0.08, 0.24, 0.24]], STEEL);
+    for (const s of S2) zloft(g, [[0, 0.07, 0.1], [0.36, 0.05, 0.06]], P.sub, [0, 0.13 + s * 0.09, 0.0]);
+    add(g, Geometry.cylinder(0.05, 0.05, 0.26, 8, P.acc), [0, 0, 0.3]); add(g, Geometry.cylinder(0.09, 0.11, 0.08, 8, P.acc), [0, 0.22, 0.3]);
+    add(bg, ring(0.2, 0.035, 0.07, 10, SIG.saw), [0, -0.035, 0]);
+    return { geo: g, glow: null, muzzle: [0, 0.15, 0.3], parts: [{ geo: b, glow: bg, pos: [0, 0.13, 0.3], spin: 'y', idle: 5, fire: 30 }] };
+  },
+  // 테슬라 코일: 구리 감은 탑 + 번쩍이는 구 + 도는 전극
+  tesla: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.tesla;
+    put(g, [[0, 0.36, 0.36, 0.5], [0.08, 0.4, 0.4, 0.5], [0.16, 0.26, 0.26, 0.5]], DARK);
+    add(g, Geometry.cylinder(0.06, 0.11, 0.5, 8, STEEL), [0, 0.14, 0]);
+    for (let i = 0; i < 5; i++) add(g, ring(0.17 - i * 0.016, 0.07, 0.045, 10, BRASS), [0, 0.18 + i * 0.085, 0]);
+    for (const s of S2) cbox(g, 0.05, 0.05, 0.05, P.acc, [s * 0.17, 0.1, 0.12]);
+    add(glow, Geometry.icosphere(0.11, 1, [0.72, 0.94, 1]), [0, 0.74, 0]); for (let i = 0; i < 3; i++) add(glow, ring(0.13, 0.03, 0.02, 8, C), [0, 0.24 + i * 0.17, 0]);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(b, loft([[-0.09, 0.03, 0.03], [0, 0.07, 0.07], [0.09, 0.03, 0.03]], GREY), [Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22]); cbox(bg, 0.05, 0.05, 0.05, C, [Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22]); }
+    return { geo: g, glow, muzzle: [0, 0.74, 0], parts: [{ geo: b, glow: bg, pos: [0, 0.74, 0], spin: 'y', idle: 2.4, fire: 16 }] };
+  },
+  // 지뢰 살포기: 회전 드럼에 지뢰가 박혀 있다
+  mine: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), M = [0.34, 0.37, 0.3];
+    put(g, [[-0.16, 0.3, 0.2], [-0.06, 0.36, 0.3], [0.02, 0.26, 0.22]], P.sub);
+    for (const s of S2) cbox(g, 0.05, 0.3, 0.12, STEEL, [s * 0.22, 0.12, 0]);
+    xcyl(g, 0.05, 0.5, GREY, [0, 0.18, 0], 8); zloft(g, [[0, 0.2, 0.05], [0.24, 0.26, 0.08, 0.3, -0.12]], DARK, [0, -0.1, 0.1]);
+    xcyl(b, 0.12, 0.34, STEEL, [0, 0, 0], 8);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, q = new Geometry(), e = new Geometry(); add(q, Geometry.cylinder(0.08, 0.1, 0.07, 8, M), [0, 0.11, 0]); add(e, Geometry.cylinder(0.03, 0.03, 0.03, 6, SIG.mine), [0, 0.175, 0]); for (const s of S2) { add(b, q, [s * 0.09, 0, 0], [a, 0, 0]); add(bg, e, [s * 0.09, 0, 0], [a, 0, 0]); } }
+    cbox(glow, 0.3, 0.04, 0.04, SIG.mine, [0, -0.05, 0.16]);
+    return { geo: g, glow, muzzle: [0, -0.2, 0.25], parts: [{ geo: b, glow: bg, pos: [0, 0.18, 0], spin: 'x', idle: 0.5, fire: 7 }] };
+  },
+  // 원반 투척기: 옆구리에 물린 빛나는 원반이 돈다
+  disc: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.disc;
+    put(g, [[-0.14, 0.14, 0.24], [0, 0.2, 0.36], [0.24, 0.2, 0.36], [0.36, 0.12, 0.2]], STEEL, [-0.04, 0, -0.04]);
+    for (const s of S2) zloft(g, [[0, 0.06, 0.07], [0.3, 0.05, 0.05, 0.3, -s * 0.05]], P.trim, [0.12, 0.1 + s * 0.24, 0.02]);
+    cbox(g, 0.22, 0.06, 0.2, P.acc, [-0.04, 0.35, -0.04]);
+    xcyl(b, 0.14, 0.09, DARK, [0, 0, 0], 8); for (let i = 0; i < 4; i++) cbox(b, 0.07, 0.62, 0.05, P.main, [0, 0, 0], [(i * Math.PI) / 4, 0, 0]);
+    add(bg, ring(0.35, 0.08, 0.06, 14, C), [0.03, 0, 0], [0, 0, Math.PI / 2]); xcyl(bg, 0.06, 0.12, C, [0, 0, 0], 6);
+    return { geo: g, glow: null, muzzle: [0.1, 0.1, 0.3], parts: [{ geo: b, glow: bg, pos: [0.12, 0.1, 0], spin: 'x', idle: 3, fire: 22 }] };
+  },
+  // 충격 말뚝: 땅을 내리찍는 유압 해머
+  stomp: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry();
+    put(g, [[-0.16, 0.26, 0.28], [-0.06, 0.34, 0.36], [0.16, 0.34, 0.36], [0.26, 0.22, 0.24]], P.main);
+    for (const s of S2) { add(g, Geometry.cylinder(0.045, 0.045, 0.36, 6, GREY), [s * 0.13, -0.42, 0.04]); cbox(g, 0.05, 0.16, 0.2, P.sub, [s * 0.18, 0.06, 0]); }
+    cbox(g, 0.36, 0.06, 0.16, P.acc, [0, 0.18, 0]);
+    add(b, Geometry.cylinder(0.07, 0.07, 0.4, 8, GREY), [0, 0.06, 0]); put(b, [[-0.12, 0.3, 0.3, 0.5], [-0.04, 0.42, 0.42, 0.5], [0.06, 0.4, 0.4, 0.5], [0.12, 0.2, 0.2, 0.5]], DARK);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.78; add(b, Geometry.cone(0.05, 0.12, 4, GREY), [Math.sin(a) * 0.13, -0.1, Math.cos(a) * 0.13], [Math.PI, 0, 0]); }
+    add(bg, Geometry.cylinder(0.215, 0.215, 0.03, 8, SIG.stomp), [0, -0.01, 0]); for (const s of S2) cbox(glow, 0.04, 0.12, 0.05, SIG.stomp, [s * 0.18, 0.06, 0.12]);
+    return { geo: g, glow, muzzle: [0, -0.6, 0.04], parts: [{ geo: b, glow: bg, pos: [0, -0.5, 0.04], bob: 0.03, drop: 0.16 }] };
+  },
+  // 중력장: 집게가 검은 구를 붙잡고, 고리 두 개가 엇갈려 돈다
+  gravity: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), r = new Geometry(), C = SIG.gravity;
+    put(g, [[0, 0.34, 0.2], [0.12, 0.46, 0.28], [0.26, 0.3, 0.2]], STEEL);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + Math.PI; const q = new Geometry(); add(q, loft([[0, 0.1, 0.07], [0.3, 0.08, 0.06, 0.3, 0.15], [0.56, 0.03, 0.03, 0.3, 0.02]], P.sub), [0, 0.22, 0.12]); add(g, q, [0, 0, 0], [0, a, 0]); }
+    cbox(glow, 0.26, 0.05, 0.05, C, [0, 0.14, 0.14]);
+    add(b, Geometry.icosphere(0.12, 1, [0.05, 0.03, 0.1])); add(r, ring(0.25, 0.035, 0.03, 14, C), [0, -0.015, 0], [0.5, 0, 0.3]); add(r, ring(0.2, 0.03, 0.03, 12, lit(C, 1.4)), [0, -0.015, 0], [-0.7, 0, -0.5]);
+    return { geo: g, glow, muzzle: [0, 0.7, 0], parts: [{ geo: b, glow: r, pos: [0, 0.62, 0], spin: 'y', idle: 2.6, fire: 14, bob: 0.03 }] };
+  },
+  // 가우스: 길게 뻗은 두 줄 레일 + 전자석 마디, 탄심이 레일을 따라 밀린다
+  gauss: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.gauss;
+    zloft(g, [[-0.44, 0.18, 0.16], [-0.32, 0.32, 0.3], [0.06, 0.32, 0.3], [0.2, 0.24, 0.22]], P.sub, [0, 0.12, 0]);
+    for (const s of S2) zloft(g, [[0, 0.07, 0.14], [0.9, 0.06, 0.12], [1.14, 0.05, 0.03]], GREY, [s * 0.1, 0.13, 0.14]);
+    for (let i = 0; i < 4; i++) { cbox(g, 0.32, 0.05, 0.1, P.acc, [0, 0.22, 0.24 + i * 0.22]); cbox(g, 0.32, 0.05, 0.1, DARK, [0, 0.04, 0.24 + i * 0.22]); }
+    zcyl(g, 0.07, 0.26, BRASS, [0, 0.3, -0.34], 8); pipe(g, [[0, 0.3, -0.1], [0.12, 0.28, 0.02], [0.14, 0.2, 0.12]], 0.025, DARK);
+    cbox(glow, 0.05, 0.04, 0.98, C, [0, 0.13, 0.68]);
+    zloft(b, [[0, 0.1, 0.1], [0.16, 0.1, 0.1], [0.26, 0.02, 0.02]], GREY); cbox(bg, 0.12, 0.05, 0.05, C, [0, 0, 0.06]);
+    return { geo: g, glow, muzzle: [0, 0.14, 1.3], parts: [{ geo: b, glow: bg, pos: [0, 0.13, 0.86], slide: 0.66 }] };
+  },
+  // 자동 포탑: 받침 위에서 고개를 돌리는 쌍총 감시 포탑
+  turret: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.turret;
+    add(g, Geometry.cylinder(0.24, 0.32, 0.14, 10, STEEL), [0, 0.16, 0]); add(g, Geometry.cylinder(0.12, 0.16, 0.08, 8, GREY), [0, 0.3, 0]); add(glow, Geometry.cylinder(0.265, 0.265, 0.03, 10, C), [0, 0.22, 0]);
+    put(b, [[-0.12, 0.24, 0.3], [0, 0.36, 0.42], [0.12, 0.32, 0.36], [0.18, 0.16, 0.2]], P.main);
+    for (const s of S2) { zcyl(b, 0.04, 0.34, GREY, [s * 0.12, 0, 0.18], 6); zcyl(b, 0.058, 0.08, DARK, [s * 0.12, 0, 0.46], 6); cbox(b, 0.06, 0.16, 0.2, P.sub, [s * 0.2, 0, -0.02]); }
+    add(b, Geometry.cylinder(0.015, 0.02, 0.24, 4, GREY), [0.1, 0.16, -0.12]);
+    cbox(bg, 0.14, 0.06, 0.04, C, [0, 0.05, 0.2]); cbox(bg, 0.04, 0.04, 0.04, [1, 0.3, 0.3], [0.1, 0.41, -0.12]);
+    return { geo: g, glow, muzzle: [0, 0.48, 0.55], parts: [{ geo: b, glow: bg, pos: [0, 0.46, 0], scan: 0.5 }] };
+  },
+  // 확산탄: 하늘을 보고 선 굵은 박격포 세 문
+  cluster: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry();
+    put(g, [[-0.04, 0.38, 0.36], [0.06, 0.46, 0.44], [0.18, 0.4, 0.36]], P.sub); cbox(g, 0.48, 0.05, 0.14, P.acc, [0, 0.12, 0.12]);
+    for (const [x, z, h] of [[-0.13, 0.05, 0.5], [0.13, 0.05, 0.5], [0, -0.12, 0.6]]) {
+      add(b, Geometry.cylinder(0.105, 0.09, h, 8, DARK), [x, 0, z]); add(b, Geometry.cylinder(0.125, 0.125, 0.07, 8, GREY), [x, h - 0.07, z]); add(b, Geometry.cylinder(0.115, 0.115, 0.05, 8, P.trim), [x, h * 0.4, z]);
+      add(bg, Geometry.cylinder(0.08, 0.08, 0.02, 8, SIG.cluster), [x, h, z]);
+    }
+    cbox(glow, 0.34, 0.04, 0.04, SIG.cluster, [0, 0.02, 0.215]);
+    return { geo: g, glow, muzzle: [0, 0.76, 0.2], parts: [{ geo: b, glow: bg, pos: [0, 0.12, -0.02], rot: [0.35, 0, 0], recoilY: 0.14 }] };
+  },
+  // 도탄 리볼버: 큰 실린더가 한 칸씩 돈다
+  ricochet: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.ricochet;
+    zloft(g, [[-0.22, 0.14, 0.2], [-0.12, 0.18, 0.28], [-0.04, 0.16, 0.12]], STEEL, [0, 0.04, 0]); cbox(g, 0.14, 0.06, 0.62, STEEL, [0, 0.19, 0.24]);
+    zloft(g, [[0.28, 0.14, 0.16], [0.36, 0.16, 0.2], [0.78, 0.13, 0.16], [0.84, 0.1, 0.12]], GREY, [0, 0.06, 0]); cbox(g, 0.05, 0.08, 0.05, P.acc, [0, 0.24, 0.5]);
+    put(g, [[-0.26, 0.1, 0.14, 0.3, -0.06], [0, 0.12, 0.14]], [0.5, 0.33, 0.22], [0, -0.04, -0.1]); fin(g, 0.14, 0.05, 0.05, P.trim, [0, 0.16, -0.16], [-0.7, 0, 0]);
+    zcyl(b, 0.14, 0.26, P.sub, [0, 0, -0.13], 12);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; zcyl(b, 0.045, 0.28, DARK, [Math.cos(a) * 0.1, Math.sin(a) * 0.1, -0.14], 6); zcyl(bg, 0.03, 0.3, C, [Math.cos(a) * 0.1, Math.sin(a) * 0.1, -0.15], 6); }
+    zcyl(glow, 0.045, 0.02, C, [0, 0.06, 0.84], 6);
+    return { geo: g, glow, muzzle: [0, 0.06, 0.88], parts: [{ geo: b, glow: bg, pos: [0, 0.04, 0.12], spin: 'z', idle: 0, fire: 12 }] };
+  },
+};
+
+return { SIG, sawBlade, WEAPON_MODELS };
 })();
 
 __m["game/sets.js"] = (() => {
@@ -3532,124 +4016,6 @@ function transcendGeo(top = 0.9) {
 }
 
 return { SETS, TRANSCEND, activeSets, setProgress, setOf, canTranscend, setGeo, transcendGeo };
-})();
-
-__m["game/shapes.js"] = (() => {
-// 모델링 공용 도형: 모따기 상자, 단면을 이어 붙이는 loft, 관절 막대, 판, 통풍구
-//  상자만으로 만들면 장난감 블록처럼 보인다. 모서리를 깎고(하이라이트가 생김) 위아래 폭을 다르게 하면 장갑판처럼 보인다.
-//  좌표: 앞 = +Z, 위 = +Y
-
-const { Geometry } = __m["engine/index.js"];
-
-const DARK = [0.2, 0.21, 0.26];
-const GREY = [0.58, 0.61, 0.67];
-const STEEL = [0.36, 0.38, 0.45];
-const GLASS = [0.26, 0.44, 0.64];
-const BONE = [0.9, 0.87, 0.78];
-const BRASS = [0.85, 0.62, 0.28];
-const lit = (c, k) => c.map((v) => Math.min(1, v * k));
-
-const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) => g.merge(part, { position, rotation, scale });
-
-// 단면(모서리 깎은 사각형)을 아래에서 위로 이어 붙인 덩어리.
-//  ring = [높이, 폭, 깊이, 모서리 깎기 0~1 (기본 .3), z 밀기, x 밀기]
-function loft(rings, c, { bands = null, caps = true } = {}) {
-  const g = new Geometry();
-  const R = rings.map(([y, w, d, ch = 0.3, z = 0, x = 0]) => {
-    const a = w / 2, b = d / 2, k = Math.min(a, b) * ch;
-    return [[a, -b + k], [a, b - k], [a - k, b], [-a + k, b], [-a, b - k], [-a, -b + k], [-a + k, -b], [a - k, -b]].map((p) => [p[0] + x, y, p[1] + z]);
-  });
-  for (let r = 0; r < R.length - 1; r++) {
-    const A = R[r], B = R[r + 1], base = bands?.[r] || c;
-    const flat = rings[r + 1][0] - rings[r][0] < 0.075;            // 얇은 띠 = 모따기 면: 위쪽은 밝게(닳은 모서리), 아래쪽은 어둡게
-    const k = flat && !bands?.[r] ? (rings[r + 1][1] <= rings[r][1] ? 1.18 : 0.8) : 1;
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8, col = lit(base, k * (i % 2 ? 1.1 : 1));
-      g.quad(A[j], A[i], B[i], B[j], col);
-    }
-  }
-  if (caps) {
-    const T = R[R.length - 1], D = R[0], tc = lit(bands?.[R.length - 2] || c, 1.06), dc = lit(bands?.[0] || c, 0.72);
-    for (let i = 1; i < 7; i++) { g.tri(T[0], T[i + 1], T[i], tc); g.tri(D[0], D[i], D[i + 1], dc); }
-  }
-  return g;
-}
-// 바닥 중앙이 원점인 모따기 상자. 아주 작은 것은 그냥 상자
-function box(w, h, d, c) {
-  const m = Math.min(w, h, d);
-  if (m < 0.085) return Geometry.box(w, h, d, c);
-  const b = Math.min(0.2 * m, 0.06), ch = b / (Math.min(w, d) / 2);
-  return loft([[0, w - 2 * b, d - 2 * b, ch], [b, w, d, ch], [h - b, w, d, ch], [h, w - 2 * b, d - 2 * b, ch]], c);
-}
-const cbox = (g, w, h, d, c, p, r) => {
-  // 중심 기준 상자. 회전도 중심 기준
-  const q = box(w, h, d, c); for (let i = 1; i < q.pos.length; i += 3) q.pos[i] -= h / 2;
-  return add(g, q, p, r);
-};
-const zcyl = (g, r, len, c, p, seg = 6) => add(g, Geometry.cylinder(r, r, len, seg, c), p, [Math.PI / 2, 0, 0]);
-const xcyl = (g, r, len, c, p, seg = 8) => add(g, Geometry.cylinder(r, r, len, seg, c), [p[0] - len / 2, p[1], p[2]], [0, 0, -Math.PI / 2]);
-// 뒤(-Z)에서 앞(+Z)으로 이어 붙이는 loft: ring = [z, 폭, 높이, 깎기, y 밀기, x 밀기]
-const zloft = (g, rings, c, p = [0, 0, 0], r = null, o = {}) => {
-  const q = new Geometry();
-  add(q, loft(rings.map(([z, w, h, ch, y = 0, x = 0]) => [z, w, h, ch, -y, x]), c, o), [0, 0, 0], [Math.PI / 2, 0, 0]);
-  return add(g, q, p, r || [0, 0, 0]);
-};
-const put = (g, rings, c, p = [0, 0, 0], r = [0, 0, 0], o = {}) => add(g, loft(rings, c, o), p, r);
-// a → b 를 잇는 막대
-function seg(g, a, b, w, d, c) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
-  add(g, box(w, len, d, c), a, [Math.atan2(dz, dy), 0, Math.asin(-dx / len)]);
-}
-// 휜 관: 점들을 가는 막대로 잇는다 (연료 호스, 동력선)
-function pipe(g, pts, r, c) { for (let i = 0; i < pts.length - 1; i++) seg(g, pts[i], pts[i + 1], r * 2, r * 2, c); }
-// 끝이 뾰족해지는 판 (뿔, 지느러미): 원점에서 +Y 로 자란다
-const fin = (g, len, w, t, c, p, r, tip = 0.15, sweep = 0) => add(g, loft([[0, t, w, 0], [len, t * 0.5, w * tip, 0, sweep]], c), p, r);
-// 통풍구: 어두운 바탕 + 가로 살
-function vent(g, w, h, p, r = [0, 0, 0], n = 3, c = GREY) {
-  const q = new Geometry();
-  cbox(q, w, h, 0.05, DARK, [0, 0, 0]);
-  for (let i = 0; i < n; i++) cbox(q, w * 0.86, (h / n) * 0.42, 0.05, c, [0, ((i + 0.5) / n - 0.5) * h, 0.022], [-0.4, 0, 0]);
-  add(g, q, p, r);
-}
-// 얇은 판 (날개/꼬리날개): pts = XZ 평면 볼록 다각형, t = 두께, 원점 높이가 판 중심
-function slab(pts, t, c) {
-  const g = new Geometry(), n = pts.length;
-  let a = 0;
-  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; }
-  const ps = a > 0 ? [...pts].reverse() : pts, U = (p) => [p[0], t / 2, p[1]], D = (p) => [p[0], -t / 2, p[1]];
-  for (let i = 1; i < n - 1; i++) { g.tri(U(ps[0]), U(ps[i]), U(ps[i + 1]), c); g.tri(D(ps[0]), D(ps[i + 1]), D(ps[i]), c); }
-  for (let i = 0; i < n; i++) { const p = ps[i], q = ps[(i + 1) % n]; g.quad(D(p), D(q), U(q), U(p), lit(c, 1.12)); }
-  return g;
-}
-const mirror = (pts, s) => pts.map(([x, z]) => [s * x, z]);
-const ring = (r, t, h, seg, c) => {
-  // 납작한 고리 (y=0~h)
-  const g = new Geometry(), P = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q];
-  for (let i = 0; i < seg; i++) {
-    const a = (i / seg) * Math.PI * 2, b = ((i + 1) / seg) * Math.PI * 2, ri = r - t;
-    g.quad(P(b, r, 0), P(a, r, 0), P(a, r, h), P(b, r, h), c); g.quad(P(a, ri, 0), P(b, ri, 0), P(b, ri, h), P(a, ri, h), c);
-    g.quad(P(a, ri, h), P(b, ri, h), P(b, r, h), P(a, r, h), c); g.quad(P(b, ri, 0), P(a, ri, 0), P(a, r, 0), P(b, r, 0), c);
-  }
-  return g;
-};
-
-/**
- * 두 마디 관절 풀이. 뼈는 -Y 로 뻗고 X 축으로 돈다.
- * (ty, tz) = 끝점, bend = 1 이면 무릎이 앞(+Z), -1 이면 뒤
- * → [윗마디 각도, 아랫마디 상대 각도, 아랫마디 절대 각도]
- */
-function ik2(ty, tz, L1, L2, bend = 1) {
-  let d = Math.hypot(ty, tz) || 1e-4;
-  const max = (L1 + L2) * 0.998, min = Math.abs(L1 - L2) * 1.02 + 0.02;
-  if (d > max) { ty *= max / d; tz *= max / d; d = max; } else if (d < min) { ty *= min / d; tz *= min / d; d = min; }
-  const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
-  const t0 = Math.atan2(-tz, -ty) - a * bend;
-  const ky = -Math.cos(t0) * L1, kz = -Math.sin(t0) * L1;
-  const abs = Math.atan2(-(tz - kz), -(ty - ky));
-  return [t0, abs - t0, abs];
-}
-
-return { DARK, GREY, STEEL, GLASS, BONE, BRASS, lit, add, loft, box, cbox, zcyl, xcyl, zloft, put, seg, pipe, fin, vent, slab, mirror, ring, ik2 };
 })();
 
 __m["game/mechgeo.js"] = (() => {
@@ -4129,257 +4495,6 @@ const face2 = [0.82, 0.84, 0.88];
 return { LEG_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, ARM_RIG, armGeo, frameGeo, headGeo, fistGeo };
 })();
 
-__m["game/weaponmodels.js"] = (() => {
-// 무기 외형 (원점 = 손/어깨 장착점, 앞 = +Z)
-//  { geo, glow, muzzle, parts } — parts 는 따로 움직이는 부분:
-//    spin: 축('x'|'y'|'z') 회전, idle/fire = 평소/쏠 때 속도(rad/s)   slide: 쏠 때 뒤로 밀리는 거리(+Z 기준)   bob: 떠서 흔들림
-
-const { Geometry } = __m["engine/index.js"];
-const { DARK, GREY, STEEL, BRASS, lit, add, cbox, zcyl, xcyl, zloft, put, pipe, fin, ring, loft } = __m["game/shapes.js"];
-
-const S2 = [-1, 1], WHITE = [0.86, 0.87, 0.9];
-// 무기 대표 색: 카드, 탄, 기체에 달린 무기의 발광 부분이 같은 색 (weapons.js 의 color 와 같게 유지)
-const SIG = {
-  mg: [1, 0.85, 0.3], shotgun: [1, 0.55, 0.2], missile: [1, 0.42, 0.25], laser: [0.45, 1, 1], saber: [0.5, 0.72, 1], flamer: [1, 0.5, 0.12], rod: [1, 0.65, 0.2],
-  saw: [0.85, 0.9, 1], tesla: [0.55, 0.85, 1], mine: [1, 0.72, 0.25], disc: [0.4, 1, 0.9], stomp: [1, 0.8, 0.45], gravity: [0.75, 0.45, 1], gauss: [1, 0.88, 0.35],
-  turret: [0.4, 1, 0.55], cluster: [1, 0.5, 0.3], ricochet: [0.75, 1, 0.45], cannon: [1, 0.62, 0.25], funnel: [0.45, 1, 0.95],
-};
-const G2 = () => [new Geometry(), new Geometry()];
-// 뾰족한 육각 톱니 원판 (XZ 평면)
-function sawBlade(r, n, c, edge, t = 0.05) {
-  const g = new Geometry();
-  add(g, Geometry.cylinder(r * 0.8, r * 0.8, t, n, c), [0, -t / 2, 0]);
-  add(g, Geometry.cylinder(r * 0.45, r * 0.45, t * 1.5, 8, lit(c, 0.7)), [0, -t * 0.75, 0]);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, b = a + (Math.PI * 2 / n) * 0.9, P = (q, k, y) => [Math.sin(q) * r * k, y, Math.cos(q) * r * k], y = t * 0.4;
-    g.tri(P(a, 0.76, y), P(b, 0.76, y), P(b, 1.12, 0), edge); g.tri(P(b, 0.76, -y), P(a, 0.76, -y), P(b, 1.12, 0), edge);
-    g.quad(P(b, 0.76, -y), P(b, 1.12, 0), P(b, 1.12, 0), P(b, 0.76, y), edge);
-  }
-  return g;
-}
-
-const WEAPON_MODELS = {
-  // 경전차 포탑을 뜯어 붙인 장포신: 쏘면 포신이 뒤로 밀린다
-  cannon: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), OL = [0.5, 0.42, 0.3];
-    zloft(g, [[-0.4, 0.3, 0.2], [-0.24, 0.52, 0.36], [0.16, 0.5, 0.34], [0.36, 0.3, 0.22]], OL, [0, 0.24, 0]);
-    zloft(g, [[-0.3, 0.2, 0.05], [-0.2, 0.34, 0.1], [0.06, 0.3, 0.08]], lit(OL, 0.7), [0, 0.43, 0]);
-    add(g, Geometry.cylinder(0.08, 0.1, 0.1, 8, DARK), [0.1, 0.46, -0.12]);
-    for (const s of S2) cbox(g, 0.06, 0.22, 0.36, P.acc, [s * 0.27, 0.22, -0.04]);
-    zcyl(b, 0.075, 0.82, GREY, [0, 0, 0], 8); zcyl(b, 0.1, 0.24, DARK, [0, 0, 0.18], 8);
-    zloft(b, [[0, 0.16, 0.14], [0.05, 0.26, 0.2], [0.16, 0.26, 0.2], [0.21, 0.18, 0.16]], DARK, [0, 0, 0.74]);
-    zcyl(glow, 0.06, 0.03, SIG.cannon, [0, 0, 0.94], 8); cbox(glow, 0.3, 0.05, 0.05, SIG.cannon, [0, 0, 0.4]);
-    return { geo: g, glow: null, muzzle: [0, 0.26, 1.24], parts: [{ geo: b, glow, pos: [0, 0.26, 0.28], slide: 0.3 }] };
-  },
-  // 개틀링: 여섯 총열 묶음이 돈다 + 옆 드럼 탄창 + 탄띠
-  mg: (P) => {
-    const [g, glow] = G2(), b = new Geometry();
-    zloft(g, [[-0.26, 0.2, 0.22], [-0.16, 0.3, 0.32], [0.14, 0.3, 0.32], [0.22, 0.24, 0.24]], DARK);
-    cbox(g, 0.16, 0.08, 0.3, P.main, [0, 0.19, -0.02]); cbox(g, 0.05, 0.12, 0.05, P.acc, [0, 0.25, 0.1]);
-    xcyl(g, 0.19, 0.17, P.sub, [-0.25, -0.06, -0.02], 12); xcyl(g, 0.08, 0.2, GREY, [-0.26, -0.06, -0.02], 8);
-    pipe(g, [[-0.22, 0.12, -0.02], [-0.12, 0.2, 0.04], [0, 0.16, 0.08]], 0.05, BRASS);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; zcyl(b, 0.034, 0.66, GREY, [Math.cos(a) * 0.088, Math.sin(a) * 0.088, 0], 6); }
-    zcyl(b, 0.05, 0.56, DARK, [0, 0, 0], 6);
-    for (const z of [0.1, 0.52]) zcyl(b, 0.142, 0.055, STEEL, [0, 0, z], 10);
-    cbox(b, 0.05, 0.06, 0.07, P.acc, [0, 0.14, 0.13]);                                             // 회전이 보이게 하는 표시
-    zcyl(glow, 0.1, 0.02, SIG.mg, [0, 0, 0.655], 6);
-    return { geo: g, glow: null, muzzle: [0, 0, 0.95], parts: [{ geo: b, glow, pos: [0, 0, 0.22], spin: 'z', idle: 0.8, fire: 34 }] };
-  },
-  // 산탄총: 넓적한 쌍열 + 방열판 + 뒤로 당겨지는 펌프
-  shotgun: (P) => {
-    const [g, glow] = G2(), b = new Geometry();
-    zloft(g, [[-0.3, 0.2, 0.18], [-0.2, 0.36, 0.3], [0.1, 0.38, 0.3], [0.22, 0.34, 0.22]], STEEL, [0, 0.02, 0]);
-    for (const s of S2) { zcyl(g, 0.095, 0.6, DARK, [s * 0.105, 0.05, 0.18], 8); zcyl(g, 0.115, 0.07, GREY, [s * 0.105, 0.05, 0.72], 8); }
-    for (let i = 0; i < 4; i++) cbox(g, 0.32, 0.05, 0.05, GREY, [0, 0.15, 0.3 + i * 0.1]);
-    zloft(g, [[-0.14, 0.22, 0.05], [0.08, 0.26, 0.09]], P.sub, [0, 0.19, -0.04]);
-    zloft(b, [[0, 0.24, 0.1], [0.04, 0.32, 0.15], [0.2, 0.32, 0.15], [0.24, 0.24, 0.1]], P.trim); for (let i = 0; i < 3; i++) cbox(b, 0.34, 0.05, 0.05, lit(P.trim, 0.6), [0, -0.06, 0.06 + i * 0.06]);
-    for (let i = 0; i < 4; i++) { zcyl(g, 0.034, 0.05, BRASS, [0.215, 0.02, -0.16 + i * 0.085], 6); cbox(glow, 0.05, 0.1, 0.05, SIG.shotgun, [0.21, 0.04, -0.13 + i * 0.085]); }
-    for (const s of S2) zcyl(glow, 0.07, 0.02, SIG.shotgun, [s * 0.105, 0.05, 0.785], 8);
-    return { geo: g, glow, muzzle: [0, 0.05, 0.86], parts: [{ geo: b, pos: [0, -0.1, 0.38], slide: 0.26 }] };
-  },
-  // 미사일 포드: 2×3 발사관 상자, 뚜껑이 열려 붉은 탄두가 보인다
-  missile: (P) => {
-    const [g, glow] = G2();
-    zloft(g, [[-0.34, 0.44, 0.26], [-0.26, 0.58, 0.4], [0.14, 0.6, 0.42], [0.2, 0.56, 0.38]], P.sub, [0, 0.24, 0]);
-    cbox(g, 0.52, 0.34, 0.05, DARK, [0, 0.24, 0.2]);
-    for (let i = 0; i < 6; i++) {
-      const x = -0.17 + (i % 3) * 0.17, y = 0.16 + (i > 2 ? 0.16 : 0);
-      zcyl(g, 0.075, 0.05, GREY, [x, y, 0.19], 8); zcyl(g, 0.055, 0.08, WHITE, [x, y, 0.19], 8);
-      add(glow, Geometry.cone(0.052, 0.13, 8, SIG.missile), [x, y, 0.26], [Math.PI / 2, 0, 0]);
-    }
-    cbox(g, 0.56, 0.05, 0.24, P.main, [0, 0.49, 0.18], [-0.75, 0, 0]);                              // 위로 들린 뚜껑
-    cbox(g, 0.62, 0.06, 0.07, P.acc, [0, 0.36, -0.08]); for (const s of S2) cbox(g, 0.05, 0.2, 0.2, P.trim, [s * 0.31, 0.22, -0.08]);
-    put(g, [[0, 0.22, 0.22], [0.08, 0.3, 0.28]], STEEL, [0, -0.03, 0]);
-    return { geo: g, glow, muzzle: [0, 0.24, 0.36] };
-  },
-  // 레이저: 두 갈래 집속침 사이에 떠 있는 수정 심지와 고리
-  laser: (P) => {
-    const [g, glow] = G2(), r = new Geometry(), rg = new Geometry(), C = SIG.laser;
-    zloft(g, [[-0.34, 0.12, 0.14], [-0.2, 0.26, 0.28], [0.1, 0.28, 0.28], [0.26, 0.16, 0.18]], P.main);
-    for (const s of S2) { zloft(g, [[0, 0.05, 0.14], [0.3, 0.07, 0.16], [0.86, 0.04, 0.05]], P.main, [s * 0.12, 0, 0.14], [0, -s * 0.04, 0]); zloft(g, [[0, 0.05, 0.05], [0.5, 0.05, 0.05]], P.sub, [s * 0.16, 0, 0.22]); }
-    cbox(g, 0.12, 0.18, 0.2, STEEL, [0, -0.18, -0.02]); cbox(g, 0.1, 0.08, 0.2, P.acc, [0, 0.17, -0.06]);
-    zloft(glow, [[0.1, 0.05, 0.05, 0.6], [0.3, 0.11, 0.11, 0.6], [0.78, 0.07, 0.07, 0.6], [0.94, 0.01, 0.01, 0.6]], C);
-    for (const s of S2) cbox(glow, 0.03, 0.04, 0.2, C, [s * 0.145, 0.06, 0.0]);
-    for (const z of [0, 0.2]) { add(r, ring(0.19 - z * 0.2, 0.045, 0.05, 6, GREY), [0, 0, z], [Math.PI / 2, 0, 0]); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; cbox(rg, 0.05, 0.05, 0.06, C, [Math.sin(a) * (0.17 - z * 0.2), Math.cos(a) * (0.17 - z * 0.2), z]); } }
-    return { geo: g, glow, muzzle: [0, 0, 1.05], parts: [{ geo: r, glow: rg, pos: [0, 0, 0.42], spin: 'z', idle: 1.4, fire: 18 }] };
-  },
-  // 빔 세이버: 손을 감싼 코등이 + 끝이 뾰족한 넓은 광인 (가운데는 흰색)
-  saber: (P) => {
-    const [g, glow] = G2();
-    zloft(g, [[-0.12, 0.2, 0.22], [0.0, 0.28, 0.32], [0.18, 0.24, 0.28], [0.22, 0.16, 0.2]], P.main, [0, 0.05, 0]);
-    zcyl(g, 0.055, 0.4, DARK, [0, 0.04, 0.04], 8); zcyl(g, 0.075, 0.05, P.acc, [0, 0.04, 0.24], 8);
-    zloft(g, [[0, 0.1, 0.08], [0.05, 0.4, 0.09], [0.1, 0.3, 0.06]], P.sub, [0, 0.04, 0.36]);        // 코등이
-    for (const s of S2) fin(g, 0.16, 0.05, 0.06, P.acc, [s * 0.17, 0.04, 0.42], [Math.PI / 2 - 0.1, 0, -s * 0.35], 0.2);
-    const E = [0.34, 0.58, 1], C = [0.86, 0.95, 1];
-    zloft(glow, [[0.46, 0.12, 0.04, 0.1], [0.56, 0.24, 0.05, 0.1], [1.66, 0.2, 0.045, 0.1], [2.02, 0.01, 0.02, 0.1, 0, 0.05]], E, [0, 0.04, 0]);
-    zloft(glow, [[0.46, 0.05, 0.085], [0.6, 0.1, 0.085], [1.6, 0.08, 0.07], [1.86, 0.01, 0.05, 0.3, 0, 0.02]], C, [0, 0.04, 0]);
-    return { geo: g, glow, muzzle: [0, 0, 0.6], blade: true };
-  },
-  // 등에 진 비행 포대 거치대
-  funnel: (P) => {
-    const [g, glow] = G2();
-    put(g, [[0, 0.3, 0.16], [0.1, 0.5, 0.22], [0.3, 0.54, 0.22], [0.42, 0.36, 0.14]], STEEL);
-    for (const s of S2) for (const k of [0, 1]) {
-      fin(g, 0.78 - k * 0.18, 0.2, 0.08, k ? P.sub : P.main, [s * (0.2 + k * 0.16), 0.14, -0.04], [-0.35, 0, -s * (0.3 + k * 0.45)], 0.15, -0.06);
-      fin(glow, 0.5 - k * 0.12, 0.05, 0.1, SIG.funnel, [s * (0.22 + k * 0.18), 0.24, -0.02], [-0.35, 0, -s * (0.3 + k * 0.45)], 0.3, -0.05);
-    }
-    cbox(glow, 0.3, 0.05, 0.05, SIG.funnel, [0, 0.2, 0.115]);
-    return { geo: g, glow, muzzle: [0, 0.5, 0] };
-  },
-  // 화염방사기: 연료통 두 개 + 호스 + 벌어진 노즐 + 점화 불씨
-  flamer: (P) => {
-    const [g, glow] = G2(), T = [0.86, 0.36, 0.14];
-    zloft(g, [[-0.22, 0.2, 0.2], [-0.1, 0.3, 0.3], [0.2, 0.28, 0.28], [0.32, 0.18, 0.18]], STEEL);
-    for (const s of S2) { zcyl(g, 0.115, 0.42, T, [s * 0.125, 0.26, -0.3], 10); add(g, Geometry.icosphere(0.112, 1, lit(T, 1.15)), [s * 0.125, 0.26, 0.12]); add(g, Geometry.icosphere(0.112, 1, lit(T, 0.7)), [s * 0.125, 0.26, -0.3]); zcyl(g, 0.122, 0.05, DARK, [s * 0.125, 0.26, -0.12], 10); }
-    pipe(g, [[0.12, 0.26, 0.2], [0.24, 0.14, 0.3], [0.2, 0, 0.42], [0.06, 0, 0.46]], 0.032, DARK);
-    zcyl(g, 0.075, 0.44, DARK, [0, 0, 0.28], 10); for (let i = 0; i < 3; i++) zcyl(g, 0.095, 0.035, GREY, [0, 0, 0.36 + i * 0.09], 10);
-    add(g, Geometry.cylinder(0.17, 0.08, 0.2, 10, GREY, { caps: false }), [0, 0, 0.7], [Math.PI / 2, 0, 0]); add(g, Geometry.cylinder(0.12, 0.12, 0.02, 10, DARK), [0, 0, 0.8], [Math.PI / 2, 0, 0]);
-    cbox(g, 0.05, 0.05, 0.3, STEEL, [0, -0.15, 0.68]);
-    add(glow, Geometry.cone(0.05, 0.18, 6, SIG.flamer), [0, -0.13, 0.84], [Math.PI / 2, 0, 0]); add(glow, Geometry.cone(0.025, 0.12, 5, [1, 0.95, 0.6]), [0, -0.12, 0.84], [Math.PI / 2, 0, 0]);
-    for (const s of S2) cbox(glow, 0.04, 0.04, 0.16, SIG.flamer, [s * 0.125, 0.375, -0.02]);
-    return { geo: g, glow, muzzle: [0, 0, 0.95] };
-  },
-  // 히트 로드: 마디마디 달아오른 채찍
-  rod: (P) => {
-    const [g, glow] = G2();
-    zloft(g, [[-0.14, 0.18, 0.2], [0, 0.28, 0.3], [0.16, 0.22, 0.24], [0.24, 0.12, 0.12]], P.main, [0, 0.03, 0]);
-    zcyl(g, 0.1, 0.06, P.acc, [0, 0.02, 0.2], 8);
-    for (let i = 0; i < 6; i++) {
-      const z = 0.36 + i * 0.165, y = 0.02 - Math.sin(i * 0.75) * 0.07, w = 0.13 - i * 0.012;
-      zloft(g, [[-0.055, w * 0.6, w * 0.6], [0, w, w], [0.05, w * 0.7, w * 0.7]], DARK, [0, y, z]); zcyl(glow, w * 0.36, 0.1, [1, 0.5, 0.14], [0, y - 0.01, z + 0.04], 6);
-    }
-    fin(glow, 0.22, 0.1, 0.06, [1, 0.72, 0.3], [0, 0.03, 1.34], [Math.PI / 2, 0, 0], 0.05);
-    return { geo: g, glow, muzzle: [0, 0, 0.5] };
-  },
-  // 톱날 발사기: 돌아가는 큰 톱날을 두 갈래 팔이 물고 있다
-  saw: (P) => {
-    const [g, glow] = G2(), b = sawBlade(0.34, 12, GREY, WHITE), bg = new Geometry();
-    zloft(g, [[-0.2, 0.18, 0.18], [-0.08, 0.28, 0.26], [0.08, 0.24, 0.24]], STEEL);
-    for (const s of S2) zloft(g, [[0, 0.07, 0.1], [0.36, 0.05, 0.06]], P.sub, [0, 0.13 + s * 0.09, 0.0]);
-    add(g, Geometry.cylinder(0.05, 0.05, 0.26, 8, P.acc), [0, 0, 0.3]); add(g, Geometry.cylinder(0.09, 0.11, 0.08, 8, P.acc), [0, 0.22, 0.3]);
-    add(bg, ring(0.2, 0.035, 0.07, 10, SIG.saw), [0, -0.035, 0]);
-    return { geo: g, glow: null, muzzle: [0, 0.15, 0.3], parts: [{ geo: b, glow: bg, pos: [0, 0.13, 0.3], spin: 'y', idle: 5, fire: 30 }] };
-  },
-  // 테슬라 코일: 구리 감은 탑 + 번쩍이는 구 + 도는 전극
-  tesla: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.tesla;
-    put(g, [[0, 0.36, 0.36, 0.5], [0.08, 0.4, 0.4, 0.5], [0.16, 0.26, 0.26, 0.5]], DARK);
-    add(g, Geometry.cylinder(0.06, 0.11, 0.5, 8, STEEL), [0, 0.14, 0]);
-    for (let i = 0; i < 5; i++) add(g, ring(0.17 - i * 0.016, 0.07, 0.045, 10, BRASS), [0, 0.18 + i * 0.085, 0]);
-    for (const s of S2) cbox(g, 0.05, 0.05, 0.05, P.acc, [s * 0.17, 0.1, 0.12]);
-    add(glow, Geometry.icosphere(0.11, 1, [0.72, 0.94, 1]), [0, 0.74, 0]); for (let i = 0; i < 3; i++) add(glow, ring(0.13, 0.03, 0.02, 8, C), [0, 0.24 + i * 0.17, 0]);
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; add(b, loft([[-0.09, 0.03, 0.03], [0, 0.07, 0.07], [0.09, 0.03, 0.03]], GREY), [Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22]); cbox(bg, 0.05, 0.05, 0.05, C, [Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22]); }
-    return { geo: g, glow, muzzle: [0, 0.74, 0], parts: [{ geo: b, glow: bg, pos: [0, 0.74, 0], spin: 'y', idle: 2.4, fire: 16 }] };
-  },
-  // 지뢰 살포기: 회전 드럼에 지뢰가 박혀 있다
-  mine: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), M = [0.34, 0.37, 0.3];
-    put(g, [[-0.16, 0.3, 0.2], [-0.06, 0.36, 0.3], [0.02, 0.26, 0.22]], P.sub);
-    for (const s of S2) cbox(g, 0.05, 0.3, 0.12, STEEL, [s * 0.22, 0.12, 0]);
-    xcyl(g, 0.05, 0.5, GREY, [0, 0.18, 0], 8); zloft(g, [[0, 0.2, 0.05], [0.24, 0.26, 0.08, 0.3, -0.12]], DARK, [0, -0.1, 0.1]);
-    xcyl(b, 0.12, 0.34, STEEL, [0, 0, 0], 8);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, q = new Geometry(), e = new Geometry(); add(q, Geometry.cylinder(0.08, 0.1, 0.07, 8, M), [0, 0.11, 0]); add(e, Geometry.cylinder(0.03, 0.03, 0.03, 6, SIG.mine), [0, 0.175, 0]); for (const s of S2) { add(b, q, [s * 0.09, 0, 0], [a, 0, 0]); add(bg, e, [s * 0.09, 0, 0], [a, 0, 0]); } }
-    cbox(glow, 0.3, 0.04, 0.04, SIG.mine, [0, -0.05, 0.16]);
-    return { geo: g, glow, muzzle: [0, -0.2, 0.25], parts: [{ geo: b, glow: bg, pos: [0, 0.18, 0], spin: 'x', idle: 0.5, fire: 7 }] };
-  },
-  // 원반 투척기: 옆구리에 물린 빛나는 원반이 돈다
-  disc: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.disc;
-    put(g, [[-0.14, 0.14, 0.24], [0, 0.2, 0.36], [0.24, 0.2, 0.36], [0.36, 0.12, 0.2]], STEEL, [-0.04, 0, -0.04]);
-    for (const s of S2) zloft(g, [[0, 0.06, 0.07], [0.3, 0.05, 0.05, 0.3, -s * 0.05]], P.trim, [0.12, 0.1 + s * 0.24, 0.02]);
-    cbox(g, 0.22, 0.06, 0.2, P.acc, [-0.04, 0.35, -0.04]);
-    xcyl(b, 0.14, 0.09, DARK, [0, 0, 0], 8); for (let i = 0; i < 4; i++) cbox(b, 0.07, 0.62, 0.05, P.main, [0, 0, 0], [(i * Math.PI) / 4, 0, 0]);
-    add(bg, ring(0.35, 0.08, 0.06, 14, C), [0.03, 0, 0], [0, 0, Math.PI / 2]); xcyl(bg, 0.06, 0.12, C, [0, 0, 0], 6);
-    return { geo: g, glow: null, muzzle: [0.1, 0.1, 0.3], parts: [{ geo: b, glow: bg, pos: [0.12, 0.1, 0], spin: 'x', idle: 3, fire: 22 }] };
-  },
-  // 충격 말뚝: 땅을 내리찍는 유압 해머
-  stomp: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry();
-    put(g, [[-0.16, 0.26, 0.28], [-0.06, 0.34, 0.36], [0.16, 0.34, 0.36], [0.26, 0.22, 0.24]], P.main);
-    for (const s of S2) { add(g, Geometry.cylinder(0.045, 0.045, 0.36, 6, GREY), [s * 0.13, -0.42, 0.04]); cbox(g, 0.05, 0.16, 0.2, P.sub, [s * 0.18, 0.06, 0]); }
-    cbox(g, 0.36, 0.06, 0.16, P.acc, [0, 0.18, 0]);
-    add(b, Geometry.cylinder(0.07, 0.07, 0.4, 8, GREY), [0, 0.06, 0]); put(b, [[-0.12, 0.3, 0.3, 0.5], [-0.04, 0.42, 0.42, 0.5], [0.06, 0.4, 0.4, 0.5], [0.12, 0.2, 0.2, 0.5]], DARK);
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.78; add(b, Geometry.cone(0.05, 0.12, 4, GREY), [Math.sin(a) * 0.13, -0.1, Math.cos(a) * 0.13], [Math.PI, 0, 0]); }
-    add(bg, Geometry.cylinder(0.215, 0.215, 0.03, 8, SIG.stomp), [0, -0.01, 0]); for (const s of S2) cbox(glow, 0.04, 0.12, 0.05, SIG.stomp, [s * 0.18, 0.06, 0.12]);
-    return { geo: g, glow, muzzle: [0, -0.6, 0.04], parts: [{ geo: b, glow: bg, pos: [0, -0.5, 0.04], bob: 0.03, drop: 0.16 }] };
-  },
-  // 중력장: 집게가 검은 구를 붙잡고, 고리 두 개가 엇갈려 돈다
-  gravity: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), r = new Geometry(), C = SIG.gravity;
-    put(g, [[0, 0.34, 0.2], [0.12, 0.46, 0.28], [0.26, 0.3, 0.2]], STEEL);
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + Math.PI; const q = new Geometry(); add(q, loft([[0, 0.1, 0.07], [0.3, 0.08, 0.06, 0.3, 0.15], [0.56, 0.03, 0.03, 0.3, 0.02]], P.sub), [0, 0.22, 0.12]); add(g, q, [0, 0, 0], [0, a, 0]); }
-    cbox(glow, 0.26, 0.05, 0.05, C, [0, 0.14, 0.14]);
-    add(b, Geometry.icosphere(0.12, 1, [0.05, 0.03, 0.1])); add(r, ring(0.25, 0.035, 0.03, 14, C), [0, -0.015, 0], [0.5, 0, 0.3]); add(r, ring(0.2, 0.03, 0.03, 12, lit(C, 1.4)), [0, -0.015, 0], [-0.7, 0, -0.5]);
-    return { geo: g, glow, muzzle: [0, 0.7, 0], parts: [{ geo: b, glow: r, pos: [0, 0.62, 0], spin: 'y', idle: 2.6, fire: 14, bob: 0.03 }] };
-  },
-  // 가우스: 길게 뻗은 두 줄 레일 + 전자석 마디, 탄심이 레일을 따라 밀린다
-  gauss: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.gauss;
-    zloft(g, [[-0.44, 0.18, 0.16], [-0.32, 0.32, 0.3], [0.06, 0.32, 0.3], [0.2, 0.24, 0.22]], P.sub, [0, 0.12, 0]);
-    for (const s of S2) zloft(g, [[0, 0.07, 0.14], [0.9, 0.06, 0.12], [1.14, 0.05, 0.03]], GREY, [s * 0.1, 0.13, 0.14]);
-    for (let i = 0; i < 4; i++) { cbox(g, 0.32, 0.05, 0.1, P.acc, [0, 0.22, 0.24 + i * 0.22]); cbox(g, 0.32, 0.05, 0.1, DARK, [0, 0.04, 0.24 + i * 0.22]); }
-    zcyl(g, 0.07, 0.26, BRASS, [0, 0.3, -0.34], 8); pipe(g, [[0, 0.3, -0.1], [0.12, 0.28, 0.02], [0.14, 0.2, 0.12]], 0.025, DARK);
-    cbox(glow, 0.05, 0.04, 0.98, C, [0, 0.13, 0.68]);
-    zloft(b, [[0, 0.1, 0.1], [0.16, 0.1, 0.1], [0.26, 0.02, 0.02]], GREY); cbox(bg, 0.12, 0.05, 0.05, C, [0, 0, 0.06]);
-    return { geo: g, glow, muzzle: [0, 0.14, 1.3], parts: [{ geo: b, glow: bg, pos: [0, 0.13, 0.86], slide: 0.66 }] };
-  },
-  // 자동 포탑: 받침 위에서 고개를 돌리는 쌍총 감시 포탑
-  turret: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.turret;
-    add(g, Geometry.cylinder(0.24, 0.32, 0.14, 10, STEEL), [0, 0.16, 0]); add(g, Geometry.cylinder(0.12, 0.16, 0.08, 8, GREY), [0, 0.3, 0]); add(glow, Geometry.cylinder(0.265, 0.265, 0.03, 10, C), [0, 0.22, 0]);
-    put(b, [[-0.12, 0.24, 0.3], [0, 0.36, 0.42], [0.12, 0.32, 0.36], [0.18, 0.16, 0.2]], P.main);
-    for (const s of S2) { zcyl(b, 0.04, 0.34, GREY, [s * 0.12, 0, 0.18], 6); zcyl(b, 0.058, 0.08, DARK, [s * 0.12, 0, 0.46], 6); cbox(b, 0.06, 0.16, 0.2, P.sub, [s * 0.2, 0, -0.02]); }
-    add(b, Geometry.cylinder(0.015, 0.02, 0.24, 4, GREY), [0.1, 0.16, -0.12]);
-    cbox(bg, 0.14, 0.06, 0.04, C, [0, 0.05, 0.2]); cbox(bg, 0.04, 0.04, 0.04, [1, 0.3, 0.3], [0.1, 0.41, -0.12]);
-    return { geo: g, glow, muzzle: [0, 0.48, 0.55], parts: [{ geo: b, glow: bg, pos: [0, 0.46, 0], scan: 0.5 }] };
-  },
-  // 확산탄: 하늘을 보고 선 굵은 박격포 세 문
-  cluster: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry();
-    put(g, [[-0.04, 0.38, 0.36], [0.06, 0.46, 0.44], [0.18, 0.4, 0.36]], P.sub); cbox(g, 0.48, 0.05, 0.14, P.acc, [0, 0.12, 0.12]);
-    for (const [x, z, h] of [[-0.13, 0.05, 0.5], [0.13, 0.05, 0.5], [0, -0.12, 0.6]]) {
-      add(b, Geometry.cylinder(0.105, 0.09, h, 8, DARK), [x, 0, z]); add(b, Geometry.cylinder(0.125, 0.125, 0.07, 8, GREY), [x, h - 0.07, z]); add(b, Geometry.cylinder(0.115, 0.115, 0.05, 8, P.trim), [x, h * 0.4, z]);
-      add(bg, Geometry.cylinder(0.08, 0.08, 0.02, 8, SIG.cluster), [x, h, z]);
-    }
-    cbox(glow, 0.34, 0.04, 0.04, SIG.cluster, [0, 0.02, 0.215]);
-    return { geo: g, glow, muzzle: [0, 0.76, 0.2], parts: [{ geo: b, glow: bg, pos: [0, 0.12, -0.02], rot: [0.35, 0, 0], recoilY: 0.14 }] };
-  },
-  // 도탄 리볼버: 큰 실린더가 한 칸씩 돈다
-  ricochet: (P) => {
-    const [g, glow] = G2(), b = new Geometry(), bg = new Geometry(), C = SIG.ricochet;
-    zloft(g, [[-0.22, 0.14, 0.2], [-0.12, 0.18, 0.28], [-0.04, 0.16, 0.12]], STEEL, [0, 0.04, 0]); cbox(g, 0.14, 0.06, 0.62, STEEL, [0, 0.19, 0.24]);
-    zloft(g, [[0.28, 0.14, 0.16], [0.36, 0.16, 0.2], [0.78, 0.13, 0.16], [0.84, 0.1, 0.12]], GREY, [0, 0.06, 0]); cbox(g, 0.05, 0.08, 0.05, P.acc, [0, 0.24, 0.5]);
-    put(g, [[-0.26, 0.1, 0.14, 0.3, -0.06], [0, 0.12, 0.14]], [0.5, 0.33, 0.22], [0, -0.04, -0.1]); fin(g, 0.14, 0.05, 0.05, P.trim, [0, 0.16, -0.16], [-0.7, 0, 0]);
-    zcyl(b, 0.14, 0.26, P.sub, [0, 0, -0.13], 12);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; zcyl(b, 0.045, 0.28, DARK, [Math.cos(a) * 0.1, Math.sin(a) * 0.1, -0.14], 6); zcyl(bg, 0.03, 0.3, C, [Math.cos(a) * 0.1, Math.sin(a) * 0.1, -0.15], 6); }
-    zcyl(glow, 0.045, 0.02, C, [0, 0.06, 0.84], 6);
-    return { geo: g, glow, muzzle: [0, 0.06, 0.88], parts: [{ geo: b, glow: bg, pos: [0, 0.04, 0.12], spin: 'z', idle: 0, fire: 12 }] };
-  },
-};
-
-return { SIG, sawBlade, WEAPON_MODELS };
-})();
-
 __m["game/parts.js"] = (() => {
 // 메카 부품 정의 + 조립 (엔진 기본 도형을 merge 해서 부품 하나 = 메시 하나)
 //
@@ -4822,6 +4937,8 @@ __m["game/weapons.js"] = (() => {
 //  starter: 격납고에서 고르는 시작 무기. 런 중 카드에는 내가 고른 시작 무기만 나온다 (강화/진화용)
 //  prefer: arm(직접 조작) / shoulder / hip / back (자동 사격)
 
+const { SHOT_GEO, missileGeo, harpoonGeo, drillGeo, linkGeo } = __m["game/vfxgeo.js"];
+const { sawBlade } = __m["game/weaponmodels.js"];
 const { Geometry, InstancedMesh, Material, Mesh, m4 } = __m["engine/index.js"];
 const { funnelBitGeo } = __m["game/parts.js"];
 
@@ -5019,6 +5136,39 @@ const WEAPONS = {
     ],
     range: 11,
   },
+  harpoon: {
+    color: [1, 0.45, 0.6], name: '작살포', tag: 'HARPOON', prefer: 'shoulder', desc: '사슬 달린 작살. 줄지은 적을 꿰고, 한꺼번에 끌고 돌아온다.',
+    levels: [
+      { dmg: 24, cd: 2.2, count: 1, reach: 9 },
+      { dmg: 30, cd: 2.0, count: 1, reach: 10, up: '피해 증가, 사슬 길이 +' },
+      { dmg: 34, cd: 1.9, count: 2, reach: 10, up: '작살 +1' },
+      { dmg: 42, cd: 1.7, count: 2, reach: 11.5, up: '피해, 사슬 길이 증가' },
+      { dmg: 50, cd: 1.5, count: 3, reach: 12.5, up: '작살 3발' },
+    ],
+    range: 11,
+  },
+  frost: {
+    color: [0.6, 0.9, 1], name: '빙결포', tag: 'FROST', prefer: 'back', desc: '터지면 주위를 얼린다. 언 적은 멈추고 피해를 40% 더 받는다.',
+    levels: [
+      { dmg: 16, cd: 2.8, count: 1, aoe: 2.2, dur: 1.2 },
+      { dmg: 20, cd: 2.6, count: 1, aoe: 2.5, dur: 1.4, up: '범위, 빙결 시간 증가' },
+      { dmg: 24, cd: 2.4, count: 2, aoe: 2.5, dur: 1.5, up: '얼음 포탄 +1' },
+      { dmg: 30, cd: 2.2, count: 2, aoe: 2.8, dur: 1.8, up: '피해, 범위 증가' },
+      { dmg: 38, cd: 1.9, count: 3, aoe: 3.1, dur: 2.0, up: '얼음 포탄 3발' },
+    ],
+    range: 12,
+  },
+  drill: {
+    color: [1, 0.7, 0.3], name: '드릴 토피도', tag: 'DRILL', prefer: 'hip', desc: '땅을 파고 달리는 드릴. 적을 파고들며 계속 갈아 댄다.',
+    levels: [
+      { dmg: 9, cd: 3.4, count: 1, size: 1, dur: 2.2 },
+      { dmg: 11, cd: 3.2, count: 1, size: 1.15, dur: 2.5, up: '피해, 크기 증가' },
+      { dmg: 13, cd: 3.0, count: 2, size: 1.15, dur: 2.5, up: '드릴 +1' },
+      { dmg: 16, cd: 2.7, count: 2, size: 1.3, dur: 2.9, up: '피해, 지속 시간 증가' },
+      { dmg: 20, cd: 2.4, count: 3, size: 1.45, dur: 3.2, up: '드릴 3기' },
+    ],
+    range: 13,
+  },
   // 노획 무기: 카드로는 안 나오고 적에게서 뜯어내야 얻는다
   cannon: {
     color: [1, 0.62, 0.25], name: '전차 포신', tag: 'CANNON', prefer: 'shoulder', salvage: true, desc: '경전차에서 뜯어낸 포. 어깨에서 자동으로 폭발탄을 쏜다.',
@@ -5064,6 +5214,9 @@ const EVOLUTIONS = {
   gauss:   { need: 'antenna', name: '초전자포', tag: 'RAILGUN', desc: '굵은 탄 3발을 부채꼴로. 치명타 확률 +40%.', stats: { dmg: 150, cd: 1.6, width: 1.2, crit: 0.4, fan: 3 } },
   turret:  { need: 'shield', name: '광자 등대', tag: 'LIGHTHOUSE', desc: '긴 빔 4줄이 빠르게 돈다.', stats: { dmg: 40, beams: 4, len: 9.5, spin: 4.2 } },
   cluster: { need: 'booster', name: '융단 폭격', tag: 'CARPET', desc: '포탄 3발, 자탄 14개가 방을 덮는다.', stats: { dmg: 62, cd: 1.3, bomblets: 14, aoe: 2.4, shells: 3 } },
+  harpoon: { need: 'booster', name: '포경 함대', tag: 'WHALER', desc: '작살 5발이 부채꼴로 꿰어 끌어온다.', stats: { dmg: 78, cd: 1.2, count: 5, reach: 15 } },
+  frost:   { need: 'antenna', name: '절대영도', tag: 'ZERO', desc: '방을 얼리는 눈보라 포탄 4발.', stats: { dmg: 60, cd: 1.5, count: 4, aoe: 3.8, dur: 2.6 } },
+  drill:   { need: 'armor', name: '지각 분쇄기', tag: 'CORE', desc: '거대한 드릴 4기가 방을 헤집는다.', stats: { dmg: 34, cd: 2.0, count: 4, size: 2, dur: 4 } },
   ricochet: { need: 'reactor', name: '무한 도탄', tag: 'PINBALL', desc: '탄 4발이 12번씩 튕겨 다닌다.', stats: { dmg: 34, cd: 0.45, count: 4, bounce: 12 } },
 };
 const lvOf = (w) => (w.evo ? EVOLUTIONS[w.id].stats : WEAPONS[w.id].levels[w.level - 1]);
@@ -5082,13 +5235,7 @@ function beamGeo() {
 }
 // ---- 필드 오브젝트 외형 (톱날, 지뢰, 원반, 중력 우물, 박격포탄) ----
 const ring = (g, n, r, fn) => { for (let i = 0; i < n; i++) fn((i / n) * Math.PI * 2, r); };
-function sawGeo() {
-  const g = new Geometry();
-  g.merge(Geometry.cylinder(0.42, 0.42, 0.06, 10, [0.75, 0.77, 0.8]));
-  ring(g, 8, 0.42, (a, r) => g.merge(Geometry.box(0.16, 0.06, 0.2, [0.9, 0.92, 0.95]), { position: [Math.sin(a) * r, 0, Math.cos(a) * r], rotation: [0, a + 0.5, 0] }));
-  g.merge(Geometry.cylinder(0.14, 0.14, 0.12, 6, [0.95, 0.6, 0.2]), { position: [0, -0.03, 0] });
-  return g;
-}
+const sawGeo = () => { const g = new Geometry(); g.merge(sawBlade(0.5, 10, [0.6, 0.63, 0.7], [1, 1, 1], 0.08)); g.merge(Geometry.cylinder(0.13, 0.13, 0.14, 6, [0.95, 0.6, 0.2]), { position: [0, -0.04, 0] }); return g; };
 function mineGeo() {
   const g = new Geometry();
   g.merge(Geometry.cylinder(0.3, 0.34, 0.12, 8, [0.32, 0.34, 0.3]));
@@ -5116,13 +5263,16 @@ class Shots {
     const sc = game.scene;
     this.list = [];
     this.enemyList = [];
-    this.bulletMesh = sc.add(new InstancedMesh(rodGeo(), new Material({ emissive: 1.4, castShadow: false }), 500));
-    const mg = new Geometry();
-    mg.merge(Geometry.cylinder(0.07, 0.07, 0.4, 5, [0.9, 0.9, 0.92]), { position: [0, 0, -0.2], rotation: [Math.PI / 2, 0, 0] });
-    mg.merge(Geometry.cone(0.07, 0.16, 5, [0.9, 0.25, 0.2]), { position: [0, 0, 0.2], rotation: [Math.PI / 2, 0, 0] });
-    this.missileMesh = sc.add(new InstancedMesh(mg, new Material({ castShadow: false, emissive: 0.3 }), 120));
+    // 탄: 무기마다 모양이 다르다 (vfxgeo.js SHOT_GEO)
+    this.shotMesh = {};
+    for (const k in SHOT_GEO) this.shotMesh[k] = sc.add(new InstancedMesh(SHOT_GEO[k](), new Material({ emissive: 1.4, castShadow: false }), k === 'tracer' ? 500 : 160));
+    this.harpoonMesh = sc.add(new InstancedMesh(harpoonGeo(), new Material({ emissive: 0.25 }), 12));
+    this.linkMesh = sc.add(new InstancedMesh(linkGeo(), new Material({ emissive: 0.2, castShadow: false }), 480));
+    this.drillMesh = sc.add(new InstancedMesh(drillGeo(), new Material({ emissive: 0.15 }), 12));
+    this.missileMesh = sc.add(new InstancedMesh(missileGeo(), new Material({ castShadow: false, emissive: 0.3 }), 120));
     // 적 탄: 흰 심 + 디더링된 색 껍질 + 바닥 그림자 (어디로 오는지 잘 보이게)
     this.enemyCore = sc.add(new InstancedMesh(Geometry.icosphere(0.17, 1), new Material({ emissive: 1, castShadow: false, outline: false }), 300));
+    this.enemyShell = sc.add(new InstancedMesh(SHOT_GEO.slug(), new Material({ emissive: 1, castShadow: false }), 300)); // 포탄류: 나아가는 쪽으로 뾰족
     this.enemyMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.32, 1), new Material({ emissive: 1, castShadow: false }), 300));
     const disc = new Geometry();
     for (let i = 0; i < 10; i++) { const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2; disc.quad([0, 0, 0], [0, 0, 0], [Math.cos(a1) * 0.3, 0, Math.sin(a1) * 0.3], [Math.cos(a0) * 0.3, 0, Math.sin(a0) * 0.3], [0, 0, 0], null, [0, 1, 0]); }
@@ -5137,7 +5287,7 @@ class Shots {
       this.beams.push({ m, core, t: 0, life: 0 });
     }
     // 필드 오브젝트: 지뢰 / 부메랑 원반 / 중력 우물 / 박격포탄 (방을 옮기면 clear 로 사라짐)
-    this.mines = []; this.discs = []; this.wells = []; this.lobs = [];
+    this.mines = []; this.discs = []; this.wells = []; this.lobs = []; this.harpoons = []; this.drills = [];
     this.mineMesh = sc.add(new InstancedMesh(mineGeo(), new Material(), 40));
     this.discMesh = sc.add(new InstancedMesh(discGeo(), new Material({ emissive: 0.6, castShadow: false }), 16));
     this.wellMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.5, 1, [1, 1, 1]), new Material({ emissive: 1, castShadow: false, rim: 0.8 }), 8));
@@ -5183,7 +5333,8 @@ class Shots {
 
   update(dt) {
     const g = this.game, en = g.enemies, fx = g.fx, p = g.player;
-    let nb = 0, nm = 0;
+    let nm = 0;
+    const nb = {}; for (const k in this.shotMesh) nb[k] = 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const s = this.list[i];
       g.dmgSrc = s.src;
@@ -5237,16 +5388,17 @@ class Shots {
       }
       else {
         const sc = s.scale || [0.16, 0.16, 0.8], vk = s.vk || (s.vk = g.weapons?.vk(s.src) || 1);
-        this.bulletMesh.setAt(nb++, m4.fromTRS([s.x, s.y, s.z], [0, yaw, 0], [sc[0] * 1.25 * vk, sc[1] * 1.25 * vk, sc[2] * 1.15 * Math.sqrt(vk)]), s.color, 1);
+        const kind = s.shape || 'tracer', M = this.shotMesh[kind], r = 1.9 * vk;
+        if (nb[kind] < M.capacity) M.setAt(nb[kind]++, m4.fromTRS([s.x, s.y, s.z], [0, yaw, kind === 'gem' ? (s.spin = (s.spin || 0) + dt * 26) : kind === 'shard' ? (s.spin = (s.spin || 0) + dt * 9) : 0], [sc[0] * r, sc[1] * r, sc[2] * 1.3 * Math.sqrt(vk)]), s.color, 1);
         // 꼬리: 지나간 자리에 탄 색 점이 잠깐 남는다 (내 탄이 어디로 가는지 또렷하게)
         if (dt > 0 && (s.trailK = (s.trailK || 0) + 1) % (this.list.length > 160 ? 3 : 1) === 0) g.fx.pxr.emit({ position: [s.x, s.y, s.z], velocity: [0, 0, 0], life: 0.08 + 0.03 * vk, size: Math.round((sc[0] > 0.22 ? 3 : 2) * Math.min(1.6, vk)), sizeEnd: 1, ramp: [s.color || [1, 0.85, 0.3], (s.color || [1, 0.85, 0.3]).map((v) => v * 0.55)], emissive: 0.5, hard: true });
       }
     }
-    this.bulletMesh.count = nb; this.missileMesh.count = nm;
-    this.bulletMesh.dirty = this.missileMesh.dirty = true;
+    for (const k in nb) { this.shotMesh[k].count = nb[k]; this.shotMesh[k].dirty = true; }
+    this.missileMesh.count = nm; this.missileMesh.dirty = true;
 
     // ---- 적 탄 ----
-    let ne = 0;
+    let ne = 0, nsh = 0, nor = 0;
     for (let i = this.enemyList.length - 1; i >= 0; i--) {
       const s = this.enemyList[i];
       s.life -= dt; s.t += dt;
@@ -5259,16 +5411,16 @@ class Shots {
         if (p.hurt(s.dmg, s.vx * 0.1, s.vz * 0.1)) { dead = true; fx.hitSpark([s.x, s.y, s.z], [1, 0.5, 0.3], 6); }
       }
       if (dead) { this.enemyList.splice(i, 1); continue; }
-      const pulse = 1 + Math.sin(s.t * 18) * 0.18;
-      const sc = (s.kind === 'orb' ? 1.15 : 1) * pulse;
-      const col = s.kind === 'orb' ? [1, 0.15, 0.6] : [1, 0.18, 0.22];
-      this.enemyMesh.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), col, 1);
-      this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, 0, 0], [1, 1, 1]), [1, 0.95, 0.9], 1);
+      // orb = 분홍 구슬(맥동), shell = 나아가는 쪽으로 뾰족한 붉은 포탄. 둘 다 흰 심
+      const orb = s.kind === 'orb', pulse = 1 + Math.sin(s.t * 18) * (orb ? 0.18 : 0.06), sc = (orb ? 1.15 : 1) * pulse;
+      if (orb) this.enemyMesh.setAt(nor++, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), [1, 0.15, 0.6], 1);
+      else this.enemyShell.setAt(nsh++, m4.fromTRS([s.x, s.y, s.z], [0, Math.atan2(s.vx, s.vz), s.t * 9], [0.6 * sc, 0.6 * sc, 1.05]), [1, 0.22, 0.16], 1);
+      this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y + (orb ? 0 : 0.12), s.z], [0, 0, 0], orb ? [1, 1, 1] : [0.8, 0.8, 0.8]), [1, 0.95, 0.9], 1);
       this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc * 0.7, 1, sc * 0.7]), [1, 1, 1], 0);
       ne++;
     }
-    this.enemyMesh.count = this.enemyCore.count = this.enemyShadow.count = ne;
-    this.enemyMesh.dirty = this.enemyCore.dirty = this.enemyShadow.dirty = true;
+    this.enemyMesh.count = nor; this.enemyShell.count = nsh; this.enemyCore.count = this.enemyShadow.count = ne;
+    this.enemyShell.dirty = this.enemyMesh.dirty = this.enemyCore.dirty = this.enemyShadow.dirty = true;
 
     for (const b of this.beams) {
       if (!b.m.visible) continue;
@@ -5277,6 +5429,7 @@ class Shots {
       this.updateBeam(b);
     }
     this.updateField(dt);
+    this.updateHeavy(dt);
   }
 
   // ---- 필드 오브젝트 ----
@@ -5391,6 +5544,7 @@ class Shots {
 
   explodeAt(s) {
     const g = this.game;
+    if (s.ice) return this.iceBurst(s);
     let n = 0;
     g.enemies.each(s.x, s.z, s.aoe, (e) => {
       const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1;
@@ -5404,7 +5558,55 @@ class Shots {
     g.fx.explosion(s.x, 0.6, s.z, 0.75 * (s.aoe / 2), { scorch: true });
   }
 
-  clear() { this.list = []; this.enemyList = []; this.mines = []; this.discs = []; this.wells = []; this.lobs = []; for (const b of this.beams) b.m.visible = b.core.visible = false; this.update(0); }
+  // 얼음 폭발: 바닥에 서리 고리 + 솟는 얼음 조각, 맞은 적은 얼어붙는다
+  iceBurst(s) {
+    const g = this.game, fx = g.fx, C = [0.6, 0.9, 1];
+    g.enemies.each(s.x, s.z, s.aoe, (e) => { const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1; g.enemies.hit(e, s.dmg, dx / d, dz / d, 2, { quiet: true, crit: s.crit }); g.enemies.freeze(e, s.ice); });
+    fx.shock(s.x, s.z, s.aoe, C, 0.3); fx.ring(s.x, 0.12, s.z, s.aoe, C, 0.3); fx.light([s.x, 1.4, s.z], C, s.aoe + 1.5, 1.2, 0.25);
+    fx.shrapnel([s.x, 0.6, s.z], 16, [[1, 1, 1], [0.8, 0.95, 1], [0.5, 0.75, 1], [0.3, 0.5, 0.8]], { speed: [3, 9], size: [2, 3.4], up: [3, 8], life: [0.3, 0.6] });
+    for (let i = 0; i < 14; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * s.aoe; fx.trail.emit({ position: [s.x + Math.sin(a) * r, 0.1, s.z + Math.cos(a) * r], velocity: [0, rr(0.6, 2), 0], life: rr(0.4, 0.8), size: 3, sizeEnd: 1, color: [0.95, 1, 1], colorEnd: [0.45, 0.7, 0.95], emissive: 0.6 }); }
+    g.sfx.play('tink', { pitch: 0.6 }); g.sfx.play('pop', { pitch: 1.6 });
+  }
+
+  // 작살: 끝까지 날아가며 꿰고, 돌아올 때 꿰인 적을 전부 끌고 온다. 드릴: 가까운 적을 쫓아 땅을 파며 지나간다
+  updateHeavy(dt) {
+    const g = this.game, en = g.enemies, fx = g.fx, p = g.player;
+    let n = 0, nl = 0;
+    for (let i = this.harpoons.length - 1; i >= 0; i--) {
+      const h = this.harpoons[i], mz = p.mech.muzzle(h.slot);
+      g.dmgSrc = h.src; h.t += dt;
+      const sx = Math.sin(h.yaw), sz = Math.cos(h.yaw);
+      if (!h.back) { h.x += sx * 34 * dt; h.z += sz * 34 * dt; if (Math.hypot(h.x - mz[0], h.z - mz[2]) > h.reach || Math.abs(h.x) > g.rooms.hx + 1 || Math.abs(h.z) > g.rooms.hz + 1) { h.back = true; g.sfx.play('clank', { pitch: 1.3, vol: 0.4 }); fx.starPx([h.x, h.y, h.z], 4, h.color, 0.8, 0.12, 0); } }
+      else {
+        const dx = mz[0] - h.x, dz = mz[2] - h.z, d = Math.hypot(dx, dz) || 1, sp = Math.min(d, 24 * dt);
+        h.x += (dx / d) * sp; h.z += (dz / d) * sp; h.yaw = Math.atan2(-dx, -dz);
+        for (const e of h.on) if (!e.dead && !e.boss && !e.guard && !e.ctrl && !e.T.anchor) { const ex = h.x - e.x, ez = h.z - e.z, k = Math.min(1, dt * 12 / Math.sqrt(e.mass || e.T.mass || 1)); e.x += ex * k; e.z += ez * k; e.stun = Math.max(e.stun || 0, 0.25); }
+        if (d < 1.4 || h.t > 2.5) { for (const e of h.on) if (!e.dead) en.hit(e, h.dmg * 0.5, 0, 0, 0, { quiet: true, stun: 0.5 }); this.harpoons.splice(i, 1); continue; }
+      }
+      en.each(h.x, h.z, 0.6, (e) => { if (h.on.has(e)) return; h.on.add(e); const c = R() < p.stats.crit; en.hit(e, c ? h.dmg * 2 : h.dmg, sx, sz, 1, { crit: c, stun: 0.4 }); fx.impact([e.x, 1, e.z], h.color, 0.7); });
+      // 사슬: 총구에서 작살까지 고리를 늘어놓는다 (살짝 늘어지게)
+      const L = Math.hypot(h.x - mz[0], h.z - mz[2]), m = Math.ceil(L / 0.27);
+      for (let k = 1; k < m && nl < this.linkMesh.capacity; k++) { const q = k / m; this.linkMesh.setAt(nl++, m4.fromTRS([mz[0] + (h.x - mz[0]) * q, mz[1] + (h.y - mz[1]) * q - Math.sin(q * Math.PI) * (h.back ? 0.05 : 0.3), mz[2] + (h.z - mz[2]) * q], [0, h.yaw, k % 2 ? 1.57 : 0], [1, 1, 1]), [1, 1, 1], 0.1); }
+      if (n < this.harpoonMesh.capacity) this.harpoonMesh.setAt(n++, m4.fromTRS([h.x, h.y, h.z], [0, h.yaw, h.t * 8], [1.5, 1.5, 1.5]), [1.1, 1.1, 1.1], 0.15);
+    }
+    this.harpoonMesh.count = n; this.harpoonMesh.dirty = true; this.linkMesh.count = nl; this.linkMesh.dirty = true;
+    n = 0;
+    for (let i = this.drills.length - 1; i >= 0; i--) {
+      const d = this.drills[i];
+      g.dmgSrc = d.src; d.t += dt; d.tick -= dt;
+      if (d.t > d.dur) { fx.explosion(d.x, 0.4, d.z, 0.5 * d.size, { scorch: false }); en.blast(d.x, d.z, 1.4 * d.size, d.dmg * 2, false, 0); this.drills.splice(i, 1); continue; }
+      const t = en.nearest(d.x, d.z, 12);
+      if (t && d.t > 0.15) { const a = Math.atan2(t.x - d.x, t.z - d.z), da = ((a - d.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; d.yaw += Math.max(-5 * dt, Math.min(5 * dt, da)); }
+      const hitting = d.hot > 0, sp = hitting ? 3.6 : 10; d.hot -= dt;
+      d.x = Math.max(-g.rooms.hx, Math.min(g.rooms.hx, d.x + Math.sin(d.yaw) * sp * dt)); d.z = Math.max(-g.rooms.hz, Math.min(g.rooms.hz, d.z + Math.cos(d.yaw) * sp * dt));
+      if (d.tick <= 0) { d.tick = 0.12; en.each(d.x, d.z, 0.6 * d.size, (e) => { d.hot = 0.2; const c = R() < p.stats.crit; en.hit(e, c ? d.dmg * 2 : d.dmg, Math.sin(d.yaw), Math.cos(d.yaw), 0.6, { crit: c, quiet: !c }); fx.streaks([d.x + Math.sin(d.yaw) * 0.5 * d.size, 0.6, d.z + Math.cos(d.yaw) * 0.5 * d.size], 2, d.color, { speed: [5, 11], up: 0.8 }); }); if (d.hot > 0.1) g.sfx.play('tink', { pitch: 0.6, vol: 0.3 }); }
+      if (dt > 0) { fx.dust(d.x - Math.sin(d.yaw) * 0.4, d.z - Math.cos(d.yaw) * 0.4, 1); if (R() < 0.5) fx.px.emit({ position: [d.x + rr(-0.3, 0.3), 0.1, d.z + rr(-0.3, 0.3)], velocity: [rr(-2, 2) - Math.sin(d.yaw) * 2, rr(3, 5), rr(-2, 2) - Math.cos(d.yaw) * 2], life: 0.4, size: 2, sizeEnd: 1, ramp: [[0.6, 0.48, 0.38], [0.4, 0.32, 0.27]], emissive: 0, gravity: 1, hard: true }); }
+      if (n < this.drillMesh.capacity) this.drillMesh.setAt(n++, m4.fromTRS([d.x, 0.35 * d.size + Math.sin(d.t * 40) * 0.03, d.z], [0, d.yaw, d.t * 22], [d.size, d.size, d.size]), [1.05, 1.05, 1.05], hitting ? 0.35 : 0.1);
+    }
+    this.drillMesh.count = n; this.drillMesh.dirty = true;
+  }
+
+  clear() { this.harpoons = []; this.drills = []; this.list = []; this.enemyList = []; this.mines = []; this.discs = []; this.wells = []; this.lobs = []; for (const b of this.beams) b.m.visible = b.core.visible = false; this.update(0); }
 }
 
 // ---- 베기 잔상 (초승달 모양 칼날 궤적) ----
@@ -5451,7 +5653,7 @@ const slotArc = () => 'any';
 // 방향 규칙이 안 맞는 무기 (제자리 범위, 흩뿌리기, 몰린 곳 자동 조준): 어디에 달든 자동
 const ARC_FREE = new Set(['stomp', 'mine', 'gravity', 'saw', 'turret', 'funnel']);
 // 쏘기 직전 모으는 동작이 있는 무기 (초): 예고 → 발사 → 사라짐 순서가 보이게
-const CHARGE = { gauss: 0.4, cannon: 0.25, cluster: 0.3, tesla: 0.3, missile: 0.2, gravity: 0.35 };
+const CHARGE = { gauss: 0.4, cannon: 0.25, cluster: 0.3, tesla: 0.3, missile: 0.2, gravity: 0.35, frost: 0.3, harpoon: 0.2 };
 
 class WeaponSystem {
   constructor(game) {
@@ -5612,7 +5814,7 @@ class WeaponSystem {
         const off = (k - (L.count - 1) / 2) * 0.3, a = yaw + rr(-0.04, 0.04) + (k - (L.count - 1) / 2) * 0.03, c = crit();
         g.shots.add({ x: mz[0] + Math.cos(yaw) * off, y: mz[1], z: mz[2] - Math.sin(yaw) * off, vx: Math.sin(a) * 32, vz: Math.cos(a) * 32, dmg: c ? D * 2 : D, crit: c, pierce: L.pierce + st.pierce + (SS.has('hive') ? 2 : 0), life: 0.5 * st.rangeMul, color: w.evo ? [1, 0.92, 0.4] : [1, 0.85, 0.3], scale: L.count > 2 ? [0.1, 0.1, 0.9] : [0.14, 0.14, 0.9], knock: 2.5, quiet: !c });
       }
-      fx.muzzle(mz, dir, [1, 0.8, 0.3], 1);
+      fx.flash(mz, yaw, 'cross', w.evo ? [1, 0.95, 0.5] : [1, 0.8, 0.3], 0.75 + rr(0, 0.35), 0.05);
       g.sfx.play('mg', { vol: w.slot.startsWith('arm') ? 1 : 0.6, pitch: w.evo ? 1.25 : 1 });
       if (w.slot.startsWith('arm')) p.recoil = Math.max(p.recoil || 0, 0.18);
       if (Math.random() < 0.35) this.casing(mz, yaw, w.slot === 'armL' ? -1 : 1);
@@ -5620,9 +5822,9 @@ class WeaponSystem {
     } else if (w.id === 'shotgun') {
       for (let k = 0; k < L.pellets; k++) {
         const a = yaw + rr(-0.38, 0.38), sp = rr(20, 27), c = crit();
-        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: c ? D * 2 : D, crit: c, pierce: st.pierce, life: 0.3 * st.rangeMul, color: L.boom ? [1, 0.4, 0.15] : [1, 0.6, 0.25], scale: L.boom ? [0.26, 0.26, 0.5] : [0.18, 0.18, 0.45], knock: 7, r: 0.3, quiet: !c, aoe: L.boom ? L.boom * st.areaMul : 0, small: !!L.boom });
+        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: c ? D * 2 : D, crit: c, pierce: st.pierce, life: 0.3 * st.rangeMul, color: L.boom ? [1, 0.4, 0.15] : [1, 0.6, 0.25], shape: 'pellet', scale: L.boom ? [0.2, 0.2, 0.5] : [0.13, 0.13, 0.42], knock: 7, r: 0.3, quiet: !c, aoe: L.boom ? L.boom * st.areaMul : 0, small: !!L.boom });
       }
-      fx.muzzle(mz, dir, [1, 0.6, 0.25], 3);
+      fx.flash(mz, yaw, 'fan', L.boom ? [1, 0.4, 0.15] : [1, 0.65, 0.25], 1.7, 0.09); fx.muzzle(mz, dir, [1, 0.6, 0.25], 1);
       g.sfx.play('shotgun', { pitch: L.boom ? 0.8 : 1 });
       p.recoil = Math.max(p.recoil || 0, 0.9); w.pump = 0.35;
       this.casing(mz, yaw, 1, true);
@@ -5637,12 +5839,12 @@ class WeaponSystem {
         g.shots.add({ x: mz[0], y: mz[1] + 0.2, z: mz[2], vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, maxSpeed: 17, homing: true, age: 0, target, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 2.6, r: 0.35, color: [1, 0.6, 0.3] });
         for (let j = 0; j < 3; j++) fx.smoke.emit({ position: mz, velocity: [rr(-1, 1), rr(1, 2), rr(-1, 1)], life: 0.5, size: 3, sizeEnd: 1, color: [0.6, 0.58, 0.6], colorEnd: [0.3, 0.3, 0.33] });
       }
-      fx.light(mz, [1, 0.6, 0.3], 3, 1, 0.1);
+      fx.flash(mz, yaw, 'vent', [1, 0.6, 0.3], 0.9, 0.1);
       g.sfx.play('missile');
     } else if (w.id === 'cannon') {
       const c = crit();
-      g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: dir[0] * 19, vz: dir[2] * 19, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 0.85 * st.rangeMul, r: 0.35, color: [1, 0.55, 0.2], scale: [0.3, 0.3, 0.7], knock: 8 });
-      fx.muzzle(mz, dir, [1, 0.6, 0.2], 3);
+      g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: dir[0] * 19, vz: dir[2] * 19, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 0.85 * st.rangeMul, r: 0.35, color: [1, 0.55, 0.2], shape: 'slug', scale: [0.24, 0.24, 0.62], knock: 8 });
+      fx.flash(mz, yaw, 'blast', [1, 0.6, 0.2], 1.9, 0.1); fx.shock(mz[0] + dir[0] * 0.4, mz[2] + dir[2] * 0.4, 1.3, [0.8, 0.7, 0.6], 0.2);
       fx.light(mz, [1, 0.6, 0.25], 4, 1.2, 0.1);
       for (let k = 0; k < 5; k++) fx.smoke.emit({ position: mz, velocity: [dir[0] * 2 + rr(-0.6, 0.6), rr(0.3, 1.2), dir[2] * 2 + rr(-0.6, 0.6)], life: 0.7, size: 3, sizeEnd: 5, color: [0.55, 0.52, 0.5], colorEnd: [0.3, 0.3, 0.32] });
       p.kick(-dir[0] * 2.5, -dir[2] * 2.5); w.kick = 0.6;
@@ -5661,7 +5863,7 @@ class WeaponSystem {
       const starts = [], R0 = W.range * st.rangeMul;
       for (let k = 0; k < (L.forks || 1); k++) { const t = en.nearest(mz[0], mz[2], R0, starts[0]); if (t && !starts.includes(t)) starts.push(t); }
       for (const t of starts) this.zap(mz, t, L, D);
-      fx.light(mz, [0.6, 0.85, 1], 4, 1.2, 0.12);
+      fx.flash(mz, yaw, 'star', [0.6, 0.85, 1], 1.1, 0.1); fx.light(mz, [0.6, 0.85, 1], 4, 1.2, 0.12);
       g.sfx.play('beam', { vol: 0.4, pitch: 1.7 });
     } else if (w.id === 'mine') {
       for (let k = 0; k < L.count; k++) {
@@ -5707,15 +5909,29 @@ class WeaponSystem {
         fx.ring(tx, 0.1, tz, L.aoe * 1.3 * st.areaMul, [1, 0.45, 0.25], 0.75 + k * 0.12);
       }
       for (let k = 0; k < 4; k++) fx.smoke.emit({ position: mz, velocity: [rr(-1, 1), rr(2, 3), rr(-1, 1)], life: 0.6, size: 3, sizeEnd: 5, color: [0.6, 0.58, 0.6], colorEnd: [0.3, 0.3, 0.33] });
-      fx.muzzle(mz, [0, 1, 0], [1, 0.6, 0.25], 2);
+      fx.flash(mz, yaw, 'vent', [1, 0.6, 0.25], 1.4, 0.1); fx.shock(p.x, p.z, 1.6, [0.7, 0.6, 0.5], 0.22);
       g.sfx.play('shotgun', { pitch: 0.5, vol: 0.6 });
     } else if (w.id === 'ricochet') {
       for (let k = 0; k < L.count; k++) {
         const a = yaw + (k - (L.count - 1) / 2) * 0.14, c = crit();
-        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * 28, vz: Math.cos(a) * 28, dmg: c ? D * 2 : D, crit: c, bounce: L.bounce, life: 0.6 * st.rangeMul, color: w.evo ? [1, 0.5, 1] : [0.75, 1, 0.45], scale: [0.2, 0.2, 0.75], knock: 2.5, quiet: !c });
+        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * 28, vz: Math.cos(a) * 28, dmg: c ? D * 2 : D, crit: c, bounce: L.bounce, life: 0.6 * st.rangeMul, color: w.evo ? [1, 0.5, 1] : [0.75, 1, 0.45], shape: 'gem', scale: [0.2, 0.2, 0.42], knock: 2.5, quiet: !c });
       }
-      fx.muzzle(mz, dir, [0.8, 1, 0.5], 1);
+      fx.flash(mz, yaw, 'star', [0.8, 1, 0.5], 0.8, 0.07);
       g.sfx.play('mg', { pitch: 0.8, vol: 0.5 });
+    } else if (w.id === 'harpoon') {
+      for (let k = 0; k < L.count; k++) if (g.shots.harpoons.length < 12) g.shots.harpoons.push({ x: mz[0], y: Math.min(1.2, mz[1]), z: mz[2], yaw: yaw + (k - (L.count - 1) / 2) * 0.3, slot: w.slot, reach: L.reach * st.rangeMul, dmg: D, on: new Set(), t: 0, back: false, color: W.color, src: g.dmgSrc });
+      fx.flash(mz, yaw, 'ring', W.color, 0.9, 0.09); w.kick = 0.6;
+      g.sfx.play('clank', { pitch: 0.7, vol: 0.6 }); g.sfx.play('swing', { pitch: 1.6, vol: 0.4 });
+    } else if (w.id === 'frost') {
+      for (let k = 0; k < L.count; k++) {
+        const a = yaw + (k - (L.count - 1) / 2) * 0.4, c = crit(), d = this.autoTarget ? Math.hypot(this.autoTarget.x - mz[0], this.autoTarget.z - mz[2]) : 8;
+        g.shots.add({ x: mz[0], y: Math.min(1.4, mz[1]), z: mz[2], vx: Math.sin(a) * 15, vz: Math.cos(a) * 15, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul, ice: L.dur, life: Math.min(1.1 * st.rangeMul, d / 15 + 0.05), r: 0.35, color: W.color, shape: 'shard', scale: [0.3, 0.3, 0.75] });
+      }
+      fx.flash(mz, yaw, 'star', W.color, 1.2, 0.1); fx.gather(mz, 0.8, W.color, 8, 0.1);
+      g.sfx.play('beam', { vol: 0.35, pitch: 1.9 });
+    } else if (w.id === 'drill') {
+      for (let k = 0; k < L.count; k++) if (g.shots.drills.length < 12) g.shots.drills.push({ x: mz[0], z: mz[2], yaw: yaw + (k - (L.count - 1) / 2) * 0.7, dmg: D, size: L.size * Math.sqrt(st.areaMul), dur: L.dur, t: 0, tick: 0, hot: 0, color: W.color, src: g.dmgSrc });
+      fx.dust(mz[0], mz[2], 6); fx.shock(mz[0], mz[2], 1.2, W.color, 0.2); g.sfx.play('clank', { pitch: 0.5, vol: 0.6 });
     }
   }
 
@@ -5817,7 +6033,7 @@ class WeaponSystem {
       const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 1, c = Math.random() < st.crit;
       en.hit(e, c ? D * 2 : D, dx / d, dz / d, 13, { crit: c, quiet: !c, launch: 5, stun: 0.4 });
     });
-    fx.ring(p.x, 0.12, p.z, r, [1, 0.8, 0.45], 0.4);
+    fx.shock(p.x, p.z, r, [1, 0.8, 0.45], 0.34); fx.after(0.07, () => fx.shock(p.x, p.z, r * 0.7, [1, 0.95, 0.8], 0.24)); fx.ring(p.x, 0.12, p.z, r, [1, 0.8, 0.45], 0.4);
     fx.ring(p.x, 0.14, p.z, r * 0.6, [1, 0.95, 0.8], 0.25);
     for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; fx.dust(p.x + Math.cos(a) * r * 0.8, p.z + Math.sin(a) * r * 0.8, 1); }
     fx.addTrauma(0.14);
@@ -5886,6 +6102,7 @@ class WeaponSystem {
     for (const e of hitList) { const c = Math.random() < st.crit + critAdd; en.hit(e, c ? D * 2 : D, dir[0], dir[2], 6 + launch, { crit: c, launch }); }
     g.shots.beam(mz, yaw, len, Math.min(width, 1.0), color);
     g.sfx.play('beam', { pitch: width > 2 ? 0.7 : 1 });
+    fx.flash(mz, yaw, 'ring', color, 0.8 + Math.min(1.2, width), 0.12); fx.shock(mz[0], mz[2], 1.4 + width, color, 0.2);
     fx.light(mz, color, 3.5, 0.9, 0.14);
     fx.light([mz[0] + dir[0] * len * 0.5, 1, mz[2] + dir[2] * len * 0.5], color, 4, 0.6, 0.14);
     for (let k = 0; k < 18; k++) {
@@ -6211,12 +6428,12 @@ const BESTIARY = {
   medic:    { name: '수리 드론', role: '수리', what: '다친 적을 수리 빔으로 고친다', how: '이놈부터 잡아라', drop: ['module', 'reactor'], tint: [0.8, 1.5, 0.9] },
   miner:    { name: '지뢰 부설기', role: '지뢰', what: '맴돌며 지뢰를 깐다', how: '지뢰는 쏘면 터진다. 적 근처에서 터뜨려라', drop: ['weapon', 'mine'], tint: [1.5, 1.4, 0.55] },
   charger:  { name: '돌격 기체', role: '돌격', what: '바닥에 경로를 그리고 직진 돌격', how: '옆으로 피하면 벽에 박혀 기절', drop: ['module', 'booster'], tint: [1.55, 0.75, 0.65] },
-  grappler: { name: '견인 기체', role: '견인', what: '노란 조준선 뒤 갈고리. 맞으면 끌려간다', how: '선이 깜빡이면 대시로 피하라', drop: ['weapon', 'rod'], tint: [1.1, 1.3, 0.9] },
+  grappler: { name: '견인 기체', role: '견인', what: '노란 조준선 뒤 갈고리. 맞으면 끌려간다', how: '선이 깜빡이면 대시로 피하라', drop: ['weapon', 'harpoon'], tint: [1.1, 1.3, 0.9] },
   leech:    { name: '흡착 드론', role: '흡착', what: '달라붙어 기동을 크게 떨어뜨린다', how: '대시하면 떨어져 나가 기절한다', drop: ['module', 'booster'], tint: [1.4, 0.8, 1.2] },
   amp:      { name: '증폭 탑', role: '증폭', what: '보라 고리 안의 적이 빨라지고 단단해진다', how: '탑부터 부숴라', drop: ['module', 'reactor'], tint: [1.4, 0.85, 0.85] },
   buzzer:   { name: '톱날 바퀴', role: '도탄', what: '벽에서 세 번 튕기며 질주한다', how: '튕김이 끝나면 기절한다', drop: ['weapon', 'saw'], tint: [1.2, 1.1, 1] },
   rocketeer: { name: '방사포차', role: '포격', what: '앞길에 로켓을 줄지어 떨어뜨린다', how: '방향을 바꿔 표식을 벗어나라', drop: ['weapon', 'missile'], tint: [1.1, 1.15, 1.25] },
-  roller:   { name: '갑주충', role: '장갑', what: '몸을 말면 공격이 튕긴다. 굴러와 들이받는다', how: '뒤집혔을 때 때려라', drop: ['module', 'armor'], tint: [1.1, 1.2, 1.25] },
+  roller:   { name: '갑주충', role: '장갑', what: '몸을 말면 공격이 튕긴다. 굴러와 들이받는다', how: '뒤집혔을 때 때려라', drop: ['weapon', 'drill'], tint: [1.1, 1.2, 1.25] },
   drone:    { name: '정찰 드론', role: '기본', what: '무리 지어 날아와 몸으로 부딪친다', how: '모아서 한 번에', drop: ['weapon', 'funnel'] },
   // ---- 중간 보스 ----
   warden: { name: '나선 포대', role: '중간 보스', what: '회전 나선과 고리 연사', how: '나선의 빈 줄을 타고 접근', drop: ['weapon', 'ricochet'] },
@@ -8788,6 +9005,7 @@ class Enemies {
       if (e.shield <= 0) { g.fx.ring(e.x, (e.y || 0) + 0.8, e.z, e.r * 2.4, [0.4, 0.85, 1], 0.35); g.fx.hitSpark([e.x, (e.y || 0) + 0.8, e.z], [0.5, 0.9, 1], 10); g.sfx.play('tink'); }
       if (dmg <= 0) { e.flash = 0.04; return; }
     }
+    if (e.ice > g.time) dmg *= 1.4;
     if (e.ampT > g.time) dmg *= 0.7;
     e.hp -= dmg;
     // 하얀 번쩍임은 0.18초에 한 번만 (지속 피해가 계속 들어와도 하얗게 덮이지 않게). 치명타와 큰 공격은 항상
@@ -8809,14 +9027,22 @@ class Enemies {
       if (stun) e.stun = Math.max(e.stun || 0, stun);
     }
     g.stats.dealt += dmg;
-    if (!noNum && (!quiet || crit)) g.fx.number([e.x, (e.y || 0) + (e.boss ? 4 : 1), e.z], dmg, { color: col, big: crit });
+    if (!noNum && (!quiet || crit)) g.fx.number([e.x, (e.y || 0) + (e.boss ? 4 : 1), e.z], dmg, { color: col, big: crit, key: e });
     if (e.boss) { g.ui.bossBar(Math.max(0, e.hp / e.maxHp)); if (crit) g.hitStop(0.03); }
     if (e.hp <= 0 && e.boss && !e.reborn) return this.rebirth(e);
     if (e.hp <= 0) this.kill(e);
   }
 
+  // 빙결: 잠깐 멈추고 피해를 더 받는다. 보스와 수호자는 얼지 않고, 풀린 직후에는 다시 얼지 않는다
+  freeze(e, t) {
+    const now = this.game.time;
+    if (e.dead || e.boss || e.guard || e.ctrl || e.T.anchor || (e.iceLock || 0) > now) return;
+    e.ice = now + t; e.iceLock = now + t + 1.2; e.stun = Math.max(e.stun || 0, t * (e.elite ? 0.5 : 1));
+  }
+
   kill(e) {
     const g = this.game, fx = g.fx;
+    if (e.ice > g.time && !e._killed) { fx.shrapnel([e.x, (e.y || 0) + 0.7, e.z], 10, [[1, 1, 1], [0.75, 0.93, 1], [0.45, 0.7, 1]], { speed: [4, 9], size: [2, 3.4], up: [2, 6], life: [0.3, 0.55] }); g.sfx.play('tink', { pitch: 1.7, vol: 0.4 }); }
     if (e._killed) return; // 같은 적이 한 프레임에 두 번 처치되지 않게 (보상 중복 방지)
     e._killed = true;
     e.dead = true;
@@ -9205,7 +9431,7 @@ class Enemies {
       if (e.type === 'roller' && e.rx) { const h = 0.46 * s; y += h - Math.cos(e.rx) * h; const b = -Math.sin(e.rx) * h; ox = Math.sin(e.yaw) * b; oz = Math.cos(e.yaw) * b; }  // 몸 가운데를 축으로 구른다
       const mat = m4.fromTRS([e.x + ox, y, e.z + oz], [(e.rx || 0) + lean, e.yaw, roll], [s * sq, s / sq, s * sq]);
       const wind = e.state === 'wind' && Math.sin(e.st * 28) > 0, f = e.flash > 0;
-      const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.12, 1.08, 1.12]);
+      const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : e.ice > time ? [0.75, 1.5, 2.3] : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.12, 1.08, 1.12]);
       const em = f ? 0.5 : wind ? 0.5 : 0.1;
       M.body.setAt(i, mat, tint, em);
       if (M.limbs.length) this.poseLimbs(M, i, mat, e, time, s, tint, em);

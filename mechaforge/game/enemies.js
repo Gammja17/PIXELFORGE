@@ -544,6 +544,7 @@ export class Enemies {
       if (e.shield <= 0) { g.fx.ring(e.x, (e.y || 0) + 0.8, e.z, e.r * 2.4, [0.4, 0.85, 1], 0.35); g.fx.hitSpark([e.x, (e.y || 0) + 0.8, e.z], [0.5, 0.9, 1], 10); g.sfx.play('tink'); }
       if (dmg <= 0) { e.flash = 0.04; return; }
     }
+    if (e.ice > g.time) dmg *= 1.4;
     if (e.ampT > g.time) dmg *= 0.7;
     e.hp -= dmg;
     // 하얀 번쩍임은 0.18초에 한 번만 (지속 피해가 계속 들어와도 하얗게 덮이지 않게). 치명타와 큰 공격은 항상
@@ -565,14 +566,22 @@ export class Enemies {
       if (stun) e.stun = Math.max(e.stun || 0, stun);
     }
     g.stats.dealt += dmg;
-    if (!noNum && (!quiet || crit)) g.fx.number([e.x, (e.y || 0) + (e.boss ? 4 : 1), e.z], dmg, { color: col, big: crit });
+    if (!noNum && (!quiet || crit)) g.fx.number([e.x, (e.y || 0) + (e.boss ? 4 : 1), e.z], dmg, { color: col, big: crit, key: e });
     if (e.boss) { g.ui.bossBar(Math.max(0, e.hp / e.maxHp)); if (crit) g.hitStop(0.03); }
     if (e.hp <= 0 && e.boss && !e.reborn) return this.rebirth(e);
     if (e.hp <= 0) this.kill(e);
   }
 
+  // 빙결: 잠깐 멈추고 피해를 더 받는다. 보스와 수호자는 얼지 않고, 풀린 직후에는 다시 얼지 않는다
+  freeze(e, t) {
+    const now = this.game.time;
+    if (e.dead || e.boss || e.guard || e.ctrl || e.T.anchor || (e.iceLock || 0) > now) return;
+    e.ice = now + t; e.iceLock = now + t + 1.2; e.stun = Math.max(e.stun || 0, t * (e.elite ? 0.5 : 1));
+  }
+
   kill(e) {
     const g = this.game, fx = g.fx;
+    if (e.ice > g.time && !e._killed) { fx.shrapnel([e.x, (e.y || 0) + 0.7, e.z], 10, [[1, 1, 1], [0.75, 0.93, 1], [0.45, 0.7, 1]], { speed: [4, 9], size: [2, 3.4], up: [2, 6], life: [0.3, 0.55] }); g.sfx.play('tink', { pitch: 1.7, vol: 0.4 }); }
     if (e._killed) return; // 같은 적이 한 프레임에 두 번 처치되지 않게 (보상 중복 방지)
     e._killed = true;
     e.dead = true;
@@ -961,7 +970,7 @@ export class Enemies {
       if (e.type === 'roller' && e.rx) { const h = 0.46 * s; y += h - Math.cos(e.rx) * h; const b = -Math.sin(e.rx) * h; ox = Math.sin(e.yaw) * b; oz = Math.cos(e.yaw) * b; }  // 몸 가운데를 축으로 구른다
       const mat = m4.fromTRS([e.x + ox, y, e.z + oz], [(e.rx || 0) + lean, e.yaw, roll], [s * sq, s / sq, s * sq]);
       const wind = e.state === 'wind' && Math.sin(e.st * 28) > 0, f = e.flash > 0;
-      const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.12, 1.08, 1.12]);
+      const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : e.ice > time ? [0.75, 1.5, 2.3] : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.12, 1.08, 1.12]);
       const em = f ? 0.5 : wind ? 0.5 : 0.1;
       M.body.setAt(i, mat, tint, em);
       if (M.limbs.length) this.poseLimbs(M, i, mat, e, time, s, tint, em);

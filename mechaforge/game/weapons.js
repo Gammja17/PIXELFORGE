@@ -7,6 +7,8 @@
 //  starter: 격납고에서 고르는 시작 무기. 런 중 카드에는 내가 고른 시작 무기만 나온다 (강화/진화용)
 //  prefer: arm(직접 조작) / shoulder / hip / back (자동 사격)
 
+import { SHOT_GEO, missileGeo, harpoonGeo, drillGeo, linkGeo } from './vfxgeo.js';
+import { sawBlade } from './weaponmodels.js';
 import { Geometry, InstancedMesh, Material, Mesh, m4 } from '../engine/index.js';
 import { funnelBitGeo } from './parts.js';
 
@@ -204,6 +206,39 @@ export const WEAPONS = {
     ],
     range: 11,
   },
+  harpoon: {
+    color: [1, 0.45, 0.6], name: '작살포', tag: 'HARPOON', prefer: 'shoulder', desc: '사슬 달린 작살. 줄지은 적을 꿰고, 한꺼번에 끌고 돌아온다.',
+    levels: [
+      { dmg: 24, cd: 2.2, count: 1, reach: 9 },
+      { dmg: 30, cd: 2.0, count: 1, reach: 10, up: '피해 증가, 사슬 길이 +' },
+      { dmg: 34, cd: 1.9, count: 2, reach: 10, up: '작살 +1' },
+      { dmg: 42, cd: 1.7, count: 2, reach: 11.5, up: '피해, 사슬 길이 증가' },
+      { dmg: 50, cd: 1.5, count: 3, reach: 12.5, up: '작살 3발' },
+    ],
+    range: 11,
+  },
+  frost: {
+    color: [0.6, 0.9, 1], name: '빙결포', tag: 'FROST', prefer: 'back', desc: '터지면 주위를 얼린다. 언 적은 멈추고 피해를 40% 더 받는다.',
+    levels: [
+      { dmg: 16, cd: 2.8, count: 1, aoe: 2.2, dur: 1.2 },
+      { dmg: 20, cd: 2.6, count: 1, aoe: 2.5, dur: 1.4, up: '범위, 빙결 시간 증가' },
+      { dmg: 24, cd: 2.4, count: 2, aoe: 2.5, dur: 1.5, up: '얼음 포탄 +1' },
+      { dmg: 30, cd: 2.2, count: 2, aoe: 2.8, dur: 1.8, up: '피해, 범위 증가' },
+      { dmg: 38, cd: 1.9, count: 3, aoe: 3.1, dur: 2.0, up: '얼음 포탄 3발' },
+    ],
+    range: 12,
+  },
+  drill: {
+    color: [1, 0.7, 0.3], name: '드릴 토피도', tag: 'DRILL', prefer: 'hip', desc: '땅을 파고 달리는 드릴. 적을 파고들며 계속 갈아 댄다.',
+    levels: [
+      { dmg: 9, cd: 3.4, count: 1, size: 1, dur: 2.2 },
+      { dmg: 11, cd: 3.2, count: 1, size: 1.15, dur: 2.5, up: '피해, 크기 증가' },
+      { dmg: 13, cd: 3.0, count: 2, size: 1.15, dur: 2.5, up: '드릴 +1' },
+      { dmg: 16, cd: 2.7, count: 2, size: 1.3, dur: 2.9, up: '피해, 지속 시간 증가' },
+      { dmg: 20, cd: 2.4, count: 3, size: 1.45, dur: 3.2, up: '드릴 3기' },
+    ],
+    range: 13,
+  },
   // 노획 무기: 카드로는 안 나오고 적에게서 뜯어내야 얻는다
   cannon: {
     color: [1, 0.62, 0.25], name: '전차 포신', tag: 'CANNON', prefer: 'shoulder', salvage: true, desc: '경전차에서 뜯어낸 포. 어깨에서 자동으로 폭발탄을 쏜다.',
@@ -249,6 +284,9 @@ export const EVOLUTIONS = {
   gauss:   { need: 'antenna', name: '초전자포', tag: 'RAILGUN', desc: '굵은 탄 3발을 부채꼴로. 치명타 확률 +40%.', stats: { dmg: 150, cd: 1.6, width: 1.2, crit: 0.4, fan: 3 } },
   turret:  { need: 'shield', name: '광자 등대', tag: 'LIGHTHOUSE', desc: '긴 빔 4줄이 빠르게 돈다.', stats: { dmg: 40, beams: 4, len: 9.5, spin: 4.2 } },
   cluster: { need: 'booster', name: '융단 폭격', tag: 'CARPET', desc: '포탄 3발, 자탄 14개가 방을 덮는다.', stats: { dmg: 62, cd: 1.3, bomblets: 14, aoe: 2.4, shells: 3 } },
+  harpoon: { need: 'booster', name: '포경 함대', tag: 'WHALER', desc: '작살 5발이 부채꼴로 꿰어 끌어온다.', stats: { dmg: 78, cd: 1.2, count: 5, reach: 15 } },
+  frost:   { need: 'antenna', name: '절대영도', tag: 'ZERO', desc: '방을 얼리는 눈보라 포탄 4발.', stats: { dmg: 60, cd: 1.5, count: 4, aoe: 3.8, dur: 2.6 } },
+  drill:   { need: 'armor', name: '지각 분쇄기', tag: 'CORE', desc: '거대한 드릴 4기가 방을 헤집는다.', stats: { dmg: 34, cd: 2.0, count: 4, size: 2, dur: 4 } },
   ricochet: { need: 'reactor', name: '무한 도탄', tag: 'PINBALL', desc: '탄 4발이 12번씩 튕겨 다닌다.', stats: { dmg: 34, cd: 0.45, count: 4, bounce: 12 } },
 };
 export const lvOf = (w) => (w.evo ? EVOLUTIONS[w.id].stats : WEAPONS[w.id].levels[w.level - 1]);
@@ -267,13 +305,7 @@ function beamGeo() {
 }
 // ---- 필드 오브젝트 외형 (톱날, 지뢰, 원반, 중력 우물, 박격포탄) ----
 const ring = (g, n, r, fn) => { for (let i = 0; i < n; i++) fn((i / n) * Math.PI * 2, r); };
-function sawGeo() {
-  const g = new Geometry();
-  g.merge(Geometry.cylinder(0.42, 0.42, 0.06, 10, [0.75, 0.77, 0.8]));
-  ring(g, 8, 0.42, (a, r) => g.merge(Geometry.box(0.16, 0.06, 0.2, [0.9, 0.92, 0.95]), { position: [Math.sin(a) * r, 0, Math.cos(a) * r], rotation: [0, a + 0.5, 0] }));
-  g.merge(Geometry.cylinder(0.14, 0.14, 0.12, 6, [0.95, 0.6, 0.2]), { position: [0, -0.03, 0] });
-  return g;
-}
+const sawGeo = () => { const g = new Geometry(); g.merge(sawBlade(0.5, 10, [0.6, 0.63, 0.7], [1, 1, 1], 0.08)); g.merge(Geometry.cylinder(0.13, 0.13, 0.14, 6, [0.95, 0.6, 0.2]), { position: [0, -0.04, 0] }); return g; };
 function mineGeo() {
   const g = new Geometry();
   g.merge(Geometry.cylinder(0.3, 0.34, 0.12, 8, [0.32, 0.34, 0.3]));
@@ -301,13 +333,16 @@ export class Shots {
     const sc = game.scene;
     this.list = [];
     this.enemyList = [];
-    this.bulletMesh = sc.add(new InstancedMesh(rodGeo(), new Material({ emissive: 1.4, castShadow: false }), 500));
-    const mg = new Geometry();
-    mg.merge(Geometry.cylinder(0.07, 0.07, 0.4, 5, [0.9, 0.9, 0.92]), { position: [0, 0, -0.2], rotation: [Math.PI / 2, 0, 0] });
-    mg.merge(Geometry.cone(0.07, 0.16, 5, [0.9, 0.25, 0.2]), { position: [0, 0, 0.2], rotation: [Math.PI / 2, 0, 0] });
-    this.missileMesh = sc.add(new InstancedMesh(mg, new Material({ castShadow: false, emissive: 0.3 }), 120));
+    // 탄: 무기마다 모양이 다르다 (vfxgeo.js SHOT_GEO)
+    this.shotMesh = {};
+    for (const k in SHOT_GEO) this.shotMesh[k] = sc.add(new InstancedMesh(SHOT_GEO[k](), new Material({ emissive: 1.4, castShadow: false }), k === 'tracer' ? 500 : 160));
+    this.harpoonMesh = sc.add(new InstancedMesh(harpoonGeo(), new Material({ emissive: 0.25 }), 12));
+    this.linkMesh = sc.add(new InstancedMesh(linkGeo(), new Material({ emissive: 0.2, castShadow: false }), 480));
+    this.drillMesh = sc.add(new InstancedMesh(drillGeo(), new Material({ emissive: 0.15 }), 12));
+    this.missileMesh = sc.add(new InstancedMesh(missileGeo(), new Material({ castShadow: false, emissive: 0.3 }), 120));
     // 적 탄: 흰 심 + 디더링된 색 껍질 + 바닥 그림자 (어디로 오는지 잘 보이게)
     this.enemyCore = sc.add(new InstancedMesh(Geometry.icosphere(0.17, 1), new Material({ emissive: 1, castShadow: false, outline: false }), 300));
+    this.enemyShell = sc.add(new InstancedMesh(SHOT_GEO.slug(), new Material({ emissive: 1, castShadow: false }), 300)); // 포탄류: 나아가는 쪽으로 뾰족
     this.enemyMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.32, 1), new Material({ emissive: 1, castShadow: false }), 300));
     const disc = new Geometry();
     for (let i = 0; i < 10; i++) { const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2; disc.quad([0, 0, 0], [0, 0, 0], [Math.cos(a1) * 0.3, 0, Math.sin(a1) * 0.3], [Math.cos(a0) * 0.3, 0, Math.sin(a0) * 0.3], [0, 0, 0], null, [0, 1, 0]); }
@@ -322,7 +357,7 @@ export class Shots {
       this.beams.push({ m, core, t: 0, life: 0 });
     }
     // 필드 오브젝트: 지뢰 / 부메랑 원반 / 중력 우물 / 박격포탄 (방을 옮기면 clear 로 사라짐)
-    this.mines = []; this.discs = []; this.wells = []; this.lobs = [];
+    this.mines = []; this.discs = []; this.wells = []; this.lobs = []; this.harpoons = []; this.drills = [];
     this.mineMesh = sc.add(new InstancedMesh(mineGeo(), new Material(), 40));
     this.discMesh = sc.add(new InstancedMesh(discGeo(), new Material({ emissive: 0.6, castShadow: false }), 16));
     this.wellMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.5, 1, [1, 1, 1]), new Material({ emissive: 1, castShadow: false, rim: 0.8 }), 8));
@@ -368,7 +403,8 @@ export class Shots {
 
   update(dt) {
     const g = this.game, en = g.enemies, fx = g.fx, p = g.player;
-    let nb = 0, nm = 0;
+    let nm = 0;
+    const nb = {}; for (const k in this.shotMesh) nb[k] = 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const s = this.list[i];
       g.dmgSrc = s.src;
@@ -422,16 +458,17 @@ export class Shots {
       }
       else {
         const sc = s.scale || [0.16, 0.16, 0.8], vk = s.vk || (s.vk = g.weapons?.vk(s.src) || 1);
-        this.bulletMesh.setAt(nb++, m4.fromTRS([s.x, s.y, s.z], [0, yaw, 0], [sc[0] * 1.25 * vk, sc[1] * 1.25 * vk, sc[2] * 1.15 * Math.sqrt(vk)]), s.color, 1);
+        const kind = s.shape || 'tracer', M = this.shotMesh[kind], r = 1.9 * vk;
+        if (nb[kind] < M.capacity) M.setAt(nb[kind]++, m4.fromTRS([s.x, s.y, s.z], [0, yaw, kind === 'gem' ? (s.spin = (s.spin || 0) + dt * 26) : kind === 'shard' ? (s.spin = (s.spin || 0) + dt * 9) : 0], [sc[0] * r, sc[1] * r, sc[2] * 1.3 * Math.sqrt(vk)]), s.color, 1);
         // 꼬리: 지나간 자리에 탄 색 점이 잠깐 남는다 (내 탄이 어디로 가는지 또렷하게)
         if (dt > 0 && (s.trailK = (s.trailK || 0) + 1) % (this.list.length > 160 ? 3 : 1) === 0) g.fx.pxr.emit({ position: [s.x, s.y, s.z], velocity: [0, 0, 0], life: 0.08 + 0.03 * vk, size: Math.round((sc[0] > 0.22 ? 3 : 2) * Math.min(1.6, vk)), sizeEnd: 1, ramp: [s.color || [1, 0.85, 0.3], (s.color || [1, 0.85, 0.3]).map((v) => v * 0.55)], emissive: 0.5, hard: true });
       }
     }
-    this.bulletMesh.count = nb; this.missileMesh.count = nm;
-    this.bulletMesh.dirty = this.missileMesh.dirty = true;
+    for (const k in nb) { this.shotMesh[k].count = nb[k]; this.shotMesh[k].dirty = true; }
+    this.missileMesh.count = nm; this.missileMesh.dirty = true;
 
     // ---- 적 탄 ----
-    let ne = 0;
+    let ne = 0, nsh = 0, nor = 0;
     for (let i = this.enemyList.length - 1; i >= 0; i--) {
       const s = this.enemyList[i];
       s.life -= dt; s.t += dt;
@@ -444,16 +481,16 @@ export class Shots {
         if (p.hurt(s.dmg, s.vx * 0.1, s.vz * 0.1)) { dead = true; fx.hitSpark([s.x, s.y, s.z], [1, 0.5, 0.3], 6); }
       }
       if (dead) { this.enemyList.splice(i, 1); continue; }
-      const pulse = 1 + Math.sin(s.t * 18) * 0.18;
-      const sc = (s.kind === 'orb' ? 1.15 : 1) * pulse;
-      const col = s.kind === 'orb' ? [1, 0.15, 0.6] : [1, 0.18, 0.22];
-      this.enemyMesh.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), col, 1);
-      this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, 0, 0], [1, 1, 1]), [1, 0.95, 0.9], 1);
+      // orb = 분홍 구슬(맥동), shell = 나아가는 쪽으로 뾰족한 붉은 포탄. 둘 다 흰 심
+      const orb = s.kind === 'orb', pulse = 1 + Math.sin(s.t * 18) * (orb ? 0.18 : 0.06), sc = (orb ? 1.15 : 1) * pulse;
+      if (orb) this.enemyMesh.setAt(nor++, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), [1, 0.15, 0.6], 1);
+      else this.enemyShell.setAt(nsh++, m4.fromTRS([s.x, s.y, s.z], [0, Math.atan2(s.vx, s.vz), s.t * 9], [0.6 * sc, 0.6 * sc, 1.05]), [1, 0.22, 0.16], 1);
+      this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y + (orb ? 0 : 0.12), s.z], [0, 0, 0], orb ? [1, 1, 1] : [0.8, 0.8, 0.8]), [1, 0.95, 0.9], 1);
       this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc * 0.7, 1, sc * 0.7]), [1, 1, 1], 0);
       ne++;
     }
-    this.enemyMesh.count = this.enemyCore.count = this.enemyShadow.count = ne;
-    this.enemyMesh.dirty = this.enemyCore.dirty = this.enemyShadow.dirty = true;
+    this.enemyMesh.count = nor; this.enemyShell.count = nsh; this.enemyCore.count = this.enemyShadow.count = ne;
+    this.enemyShell.dirty = this.enemyMesh.dirty = this.enemyCore.dirty = this.enemyShadow.dirty = true;
 
     for (const b of this.beams) {
       if (!b.m.visible) continue;
@@ -462,6 +499,7 @@ export class Shots {
       this.updateBeam(b);
     }
     this.updateField(dt);
+    this.updateHeavy(dt);
   }
 
   // ---- 필드 오브젝트 ----
@@ -576,6 +614,7 @@ export class Shots {
 
   explodeAt(s) {
     const g = this.game;
+    if (s.ice) return this.iceBurst(s);
     let n = 0;
     g.enemies.each(s.x, s.z, s.aoe, (e) => {
       const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1;
@@ -589,7 +628,55 @@ export class Shots {
     g.fx.explosion(s.x, 0.6, s.z, 0.75 * (s.aoe / 2), { scorch: true });
   }
 
-  clear() { this.list = []; this.enemyList = []; this.mines = []; this.discs = []; this.wells = []; this.lobs = []; for (const b of this.beams) b.m.visible = b.core.visible = false; this.update(0); }
+  // 얼음 폭발: 바닥에 서리 고리 + 솟는 얼음 조각, 맞은 적은 얼어붙는다
+  iceBurst(s) {
+    const g = this.game, fx = g.fx, C = [0.6, 0.9, 1];
+    g.enemies.each(s.x, s.z, s.aoe, (e) => { const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1; g.enemies.hit(e, s.dmg, dx / d, dz / d, 2, { quiet: true, crit: s.crit }); g.enemies.freeze(e, s.ice); });
+    fx.shock(s.x, s.z, s.aoe, C, 0.3); fx.ring(s.x, 0.12, s.z, s.aoe, C, 0.3); fx.light([s.x, 1.4, s.z], C, s.aoe + 1.5, 1.2, 0.25);
+    fx.shrapnel([s.x, 0.6, s.z], 16, [[1, 1, 1], [0.8, 0.95, 1], [0.5, 0.75, 1], [0.3, 0.5, 0.8]], { speed: [3, 9], size: [2, 3.4], up: [3, 8], life: [0.3, 0.6] });
+    for (let i = 0; i < 14; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * s.aoe; fx.trail.emit({ position: [s.x + Math.sin(a) * r, 0.1, s.z + Math.cos(a) * r], velocity: [0, rr(0.6, 2), 0], life: rr(0.4, 0.8), size: 3, sizeEnd: 1, color: [0.95, 1, 1], colorEnd: [0.45, 0.7, 0.95], emissive: 0.6 }); }
+    g.sfx.play('tink', { pitch: 0.6 }); g.sfx.play('pop', { pitch: 1.6 });
+  }
+
+  // 작살: 끝까지 날아가며 꿰고, 돌아올 때 꿰인 적을 전부 끌고 온다. 드릴: 가까운 적을 쫓아 땅을 파며 지나간다
+  updateHeavy(dt) {
+    const g = this.game, en = g.enemies, fx = g.fx, p = g.player;
+    let n = 0, nl = 0;
+    for (let i = this.harpoons.length - 1; i >= 0; i--) {
+      const h = this.harpoons[i], mz = p.mech.muzzle(h.slot);
+      g.dmgSrc = h.src; h.t += dt;
+      const sx = Math.sin(h.yaw), sz = Math.cos(h.yaw);
+      if (!h.back) { h.x += sx * 34 * dt; h.z += sz * 34 * dt; if (Math.hypot(h.x - mz[0], h.z - mz[2]) > h.reach || Math.abs(h.x) > g.rooms.hx + 1 || Math.abs(h.z) > g.rooms.hz + 1) { h.back = true; g.sfx.play('clank', { pitch: 1.3, vol: 0.4 }); fx.starPx([h.x, h.y, h.z], 4, h.color, 0.8, 0.12, 0); } }
+      else {
+        const dx = mz[0] - h.x, dz = mz[2] - h.z, d = Math.hypot(dx, dz) || 1, sp = Math.min(d, 24 * dt);
+        h.x += (dx / d) * sp; h.z += (dz / d) * sp; h.yaw = Math.atan2(-dx, -dz);
+        for (const e of h.on) if (!e.dead && !e.boss && !e.guard && !e.ctrl && !e.T.anchor) { const ex = h.x - e.x, ez = h.z - e.z, k = Math.min(1, dt * 12 / Math.sqrt(e.mass || e.T.mass || 1)); e.x += ex * k; e.z += ez * k; e.stun = Math.max(e.stun || 0, 0.25); }
+        if (d < 1.4 || h.t > 2.5) { for (const e of h.on) if (!e.dead) en.hit(e, h.dmg * 0.5, 0, 0, 0, { quiet: true, stun: 0.5 }); this.harpoons.splice(i, 1); continue; }
+      }
+      en.each(h.x, h.z, 0.6, (e) => { if (h.on.has(e)) return; h.on.add(e); const c = R() < p.stats.crit; en.hit(e, c ? h.dmg * 2 : h.dmg, sx, sz, 1, { crit: c, stun: 0.4 }); fx.impact([e.x, 1, e.z], h.color, 0.7); });
+      // 사슬: 총구에서 작살까지 고리를 늘어놓는다 (살짝 늘어지게)
+      const L = Math.hypot(h.x - mz[0], h.z - mz[2]), m = Math.ceil(L / 0.27);
+      for (let k = 1; k < m && nl < this.linkMesh.capacity; k++) { const q = k / m; this.linkMesh.setAt(nl++, m4.fromTRS([mz[0] + (h.x - mz[0]) * q, mz[1] + (h.y - mz[1]) * q - Math.sin(q * Math.PI) * (h.back ? 0.05 : 0.3), mz[2] + (h.z - mz[2]) * q], [0, h.yaw, k % 2 ? 1.57 : 0], [1, 1, 1]), [1, 1, 1], 0.1); }
+      if (n < this.harpoonMesh.capacity) this.harpoonMesh.setAt(n++, m4.fromTRS([h.x, h.y, h.z], [0, h.yaw, h.t * 8], [1.5, 1.5, 1.5]), [1.1, 1.1, 1.1], 0.15);
+    }
+    this.harpoonMesh.count = n; this.harpoonMesh.dirty = true; this.linkMesh.count = nl; this.linkMesh.dirty = true;
+    n = 0;
+    for (let i = this.drills.length - 1; i >= 0; i--) {
+      const d = this.drills[i];
+      g.dmgSrc = d.src; d.t += dt; d.tick -= dt;
+      if (d.t > d.dur) { fx.explosion(d.x, 0.4, d.z, 0.5 * d.size, { scorch: false }); en.blast(d.x, d.z, 1.4 * d.size, d.dmg * 2, false, 0); this.drills.splice(i, 1); continue; }
+      const t = en.nearest(d.x, d.z, 12);
+      if (t && d.t > 0.15) { const a = Math.atan2(t.x - d.x, t.z - d.z), da = ((a - d.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; d.yaw += Math.max(-5 * dt, Math.min(5 * dt, da)); }
+      const hitting = d.hot > 0, sp = hitting ? 3.6 : 10; d.hot -= dt;
+      d.x = Math.max(-g.rooms.hx, Math.min(g.rooms.hx, d.x + Math.sin(d.yaw) * sp * dt)); d.z = Math.max(-g.rooms.hz, Math.min(g.rooms.hz, d.z + Math.cos(d.yaw) * sp * dt));
+      if (d.tick <= 0) { d.tick = 0.12; en.each(d.x, d.z, 0.6 * d.size, (e) => { d.hot = 0.2; const c = R() < p.stats.crit; en.hit(e, c ? d.dmg * 2 : d.dmg, Math.sin(d.yaw), Math.cos(d.yaw), 0.6, { crit: c, quiet: !c }); fx.streaks([d.x + Math.sin(d.yaw) * 0.5 * d.size, 0.6, d.z + Math.cos(d.yaw) * 0.5 * d.size], 2, d.color, { speed: [5, 11], up: 0.8 }); }); if (d.hot > 0.1) g.sfx.play('tink', { pitch: 0.6, vol: 0.3 }); }
+      if (dt > 0) { fx.dust(d.x - Math.sin(d.yaw) * 0.4, d.z - Math.cos(d.yaw) * 0.4, 1); if (R() < 0.5) fx.px.emit({ position: [d.x + rr(-0.3, 0.3), 0.1, d.z + rr(-0.3, 0.3)], velocity: [rr(-2, 2) - Math.sin(d.yaw) * 2, rr(3, 5), rr(-2, 2) - Math.cos(d.yaw) * 2], life: 0.4, size: 2, sizeEnd: 1, ramp: [[0.6, 0.48, 0.38], [0.4, 0.32, 0.27]], emissive: 0, gravity: 1, hard: true }); }
+      if (n < this.drillMesh.capacity) this.drillMesh.setAt(n++, m4.fromTRS([d.x, 0.35 * d.size + Math.sin(d.t * 40) * 0.03, d.z], [0, d.yaw, d.t * 22], [d.size, d.size, d.size]), [1.05, 1.05, 1.05], hitting ? 0.35 : 0.1);
+    }
+    this.drillMesh.count = n; this.drillMesh.dirty = true;
+  }
+
+  clear() { this.harpoons = []; this.drills = []; this.list = []; this.enemyList = []; this.mines = []; this.discs = []; this.wells = []; this.lobs = []; for (const b of this.beams) b.m.visible = b.core.visible = false; this.update(0); }
 }
 
 // ---- 베기 잔상 (초승달 모양 칼날 궤적) ----
@@ -636,7 +723,7 @@ export const slotArc = () => 'any';
 // 방향 규칙이 안 맞는 무기 (제자리 범위, 흩뿌리기, 몰린 곳 자동 조준): 어디에 달든 자동
 export const ARC_FREE = new Set(['stomp', 'mine', 'gravity', 'saw', 'turret', 'funnel']);
 // 쏘기 직전 모으는 동작이 있는 무기 (초): 예고 → 발사 → 사라짐 순서가 보이게
-const CHARGE = { gauss: 0.4, cannon: 0.25, cluster: 0.3, tesla: 0.3, missile: 0.2, gravity: 0.35 };
+const CHARGE = { gauss: 0.4, cannon: 0.25, cluster: 0.3, tesla: 0.3, missile: 0.2, gravity: 0.35, frost: 0.3, harpoon: 0.2 };
 
 export class WeaponSystem {
   constructor(game) {
@@ -797,7 +884,7 @@ export class WeaponSystem {
         const off = (k - (L.count - 1) / 2) * 0.3, a = yaw + rr(-0.04, 0.04) + (k - (L.count - 1) / 2) * 0.03, c = crit();
         g.shots.add({ x: mz[0] + Math.cos(yaw) * off, y: mz[1], z: mz[2] - Math.sin(yaw) * off, vx: Math.sin(a) * 32, vz: Math.cos(a) * 32, dmg: c ? D * 2 : D, crit: c, pierce: L.pierce + st.pierce + (SS.has('hive') ? 2 : 0), life: 0.5 * st.rangeMul, color: w.evo ? [1, 0.92, 0.4] : [1, 0.85, 0.3], scale: L.count > 2 ? [0.1, 0.1, 0.9] : [0.14, 0.14, 0.9], knock: 2.5, quiet: !c });
       }
-      fx.muzzle(mz, dir, [1, 0.8, 0.3], 1);
+      fx.flash(mz, yaw, 'cross', w.evo ? [1, 0.95, 0.5] : [1, 0.8, 0.3], 0.75 + rr(0, 0.35), 0.05);
       g.sfx.play('mg', { vol: w.slot.startsWith('arm') ? 1 : 0.6, pitch: w.evo ? 1.25 : 1 });
       if (w.slot.startsWith('arm')) p.recoil = Math.max(p.recoil || 0, 0.18);
       if (Math.random() < 0.35) this.casing(mz, yaw, w.slot === 'armL' ? -1 : 1);
@@ -805,9 +892,9 @@ export class WeaponSystem {
     } else if (w.id === 'shotgun') {
       for (let k = 0; k < L.pellets; k++) {
         const a = yaw + rr(-0.38, 0.38), sp = rr(20, 27), c = crit();
-        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: c ? D * 2 : D, crit: c, pierce: st.pierce, life: 0.3 * st.rangeMul, color: L.boom ? [1, 0.4, 0.15] : [1, 0.6, 0.25], scale: L.boom ? [0.26, 0.26, 0.5] : [0.18, 0.18, 0.45], knock: 7, r: 0.3, quiet: !c, aoe: L.boom ? L.boom * st.areaMul : 0, small: !!L.boom });
+        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: c ? D * 2 : D, crit: c, pierce: st.pierce, life: 0.3 * st.rangeMul, color: L.boom ? [1, 0.4, 0.15] : [1, 0.6, 0.25], shape: 'pellet', scale: L.boom ? [0.2, 0.2, 0.5] : [0.13, 0.13, 0.42], knock: 7, r: 0.3, quiet: !c, aoe: L.boom ? L.boom * st.areaMul : 0, small: !!L.boom });
       }
-      fx.muzzle(mz, dir, [1, 0.6, 0.25], 3);
+      fx.flash(mz, yaw, 'fan', L.boom ? [1, 0.4, 0.15] : [1, 0.65, 0.25], 1.7, 0.09); fx.muzzle(mz, dir, [1, 0.6, 0.25], 1);
       g.sfx.play('shotgun', { pitch: L.boom ? 0.8 : 1 });
       p.recoil = Math.max(p.recoil || 0, 0.9); w.pump = 0.35;
       this.casing(mz, yaw, 1, true);
@@ -822,12 +909,12 @@ export class WeaponSystem {
         g.shots.add({ x: mz[0], y: mz[1] + 0.2, z: mz[2], vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, maxSpeed: 17, homing: true, age: 0, target, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 2.6, r: 0.35, color: [1, 0.6, 0.3] });
         for (let j = 0; j < 3; j++) fx.smoke.emit({ position: mz, velocity: [rr(-1, 1), rr(1, 2), rr(-1, 1)], life: 0.5, size: 3, sizeEnd: 1, color: [0.6, 0.58, 0.6], colorEnd: [0.3, 0.3, 0.33] });
       }
-      fx.light(mz, [1, 0.6, 0.3], 3, 1, 0.1);
+      fx.flash(mz, yaw, 'vent', [1, 0.6, 0.3], 0.9, 0.1);
       g.sfx.play('missile');
     } else if (w.id === 'cannon') {
       const c = crit();
-      g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: dir[0] * 19, vz: dir[2] * 19, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 0.85 * st.rangeMul, r: 0.35, color: [1, 0.55, 0.2], scale: [0.3, 0.3, 0.7], knock: 8 });
-      fx.muzzle(mz, dir, [1, 0.6, 0.2], 3);
+      g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: dir[0] * 19, vz: dir[2] * 19, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 0.85 * st.rangeMul, r: 0.35, color: [1, 0.55, 0.2], shape: 'slug', scale: [0.24, 0.24, 0.62], knock: 8 });
+      fx.flash(mz, yaw, 'blast', [1, 0.6, 0.2], 1.9, 0.1); fx.shock(mz[0] + dir[0] * 0.4, mz[2] + dir[2] * 0.4, 1.3, [0.8, 0.7, 0.6], 0.2);
       fx.light(mz, [1, 0.6, 0.25], 4, 1.2, 0.1);
       for (let k = 0; k < 5; k++) fx.smoke.emit({ position: mz, velocity: [dir[0] * 2 + rr(-0.6, 0.6), rr(0.3, 1.2), dir[2] * 2 + rr(-0.6, 0.6)], life: 0.7, size: 3, sizeEnd: 5, color: [0.55, 0.52, 0.5], colorEnd: [0.3, 0.3, 0.32] });
       p.kick(-dir[0] * 2.5, -dir[2] * 2.5); w.kick = 0.6;
@@ -846,7 +933,7 @@ export class WeaponSystem {
       const starts = [], R0 = W.range * st.rangeMul;
       for (let k = 0; k < (L.forks || 1); k++) { const t = en.nearest(mz[0], mz[2], R0, starts[0]); if (t && !starts.includes(t)) starts.push(t); }
       for (const t of starts) this.zap(mz, t, L, D);
-      fx.light(mz, [0.6, 0.85, 1], 4, 1.2, 0.12);
+      fx.flash(mz, yaw, 'star', [0.6, 0.85, 1], 1.1, 0.1); fx.light(mz, [0.6, 0.85, 1], 4, 1.2, 0.12);
       g.sfx.play('beam', { vol: 0.4, pitch: 1.7 });
     } else if (w.id === 'mine') {
       for (let k = 0; k < L.count; k++) {
@@ -892,15 +979,29 @@ export class WeaponSystem {
         fx.ring(tx, 0.1, tz, L.aoe * 1.3 * st.areaMul, [1, 0.45, 0.25], 0.75 + k * 0.12);
       }
       for (let k = 0; k < 4; k++) fx.smoke.emit({ position: mz, velocity: [rr(-1, 1), rr(2, 3), rr(-1, 1)], life: 0.6, size: 3, sizeEnd: 5, color: [0.6, 0.58, 0.6], colorEnd: [0.3, 0.3, 0.33] });
-      fx.muzzle(mz, [0, 1, 0], [1, 0.6, 0.25], 2);
+      fx.flash(mz, yaw, 'vent', [1, 0.6, 0.25], 1.4, 0.1); fx.shock(p.x, p.z, 1.6, [0.7, 0.6, 0.5], 0.22);
       g.sfx.play('shotgun', { pitch: 0.5, vol: 0.6 });
     } else if (w.id === 'ricochet') {
       for (let k = 0; k < L.count; k++) {
         const a = yaw + (k - (L.count - 1) / 2) * 0.14, c = crit();
-        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * 28, vz: Math.cos(a) * 28, dmg: c ? D * 2 : D, crit: c, bounce: L.bounce, life: 0.6 * st.rangeMul, color: w.evo ? [1, 0.5, 1] : [0.75, 1, 0.45], scale: [0.2, 0.2, 0.75], knock: 2.5, quiet: !c });
+        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * 28, vz: Math.cos(a) * 28, dmg: c ? D * 2 : D, crit: c, bounce: L.bounce, life: 0.6 * st.rangeMul, color: w.evo ? [1, 0.5, 1] : [0.75, 1, 0.45], shape: 'gem', scale: [0.2, 0.2, 0.42], knock: 2.5, quiet: !c });
       }
-      fx.muzzle(mz, dir, [0.8, 1, 0.5], 1);
+      fx.flash(mz, yaw, 'star', [0.8, 1, 0.5], 0.8, 0.07);
       g.sfx.play('mg', { pitch: 0.8, vol: 0.5 });
+    } else if (w.id === 'harpoon') {
+      for (let k = 0; k < L.count; k++) if (g.shots.harpoons.length < 12) g.shots.harpoons.push({ x: mz[0], y: Math.min(1.2, mz[1]), z: mz[2], yaw: yaw + (k - (L.count - 1) / 2) * 0.3, slot: w.slot, reach: L.reach * st.rangeMul, dmg: D, on: new Set(), t: 0, back: false, color: W.color, src: g.dmgSrc });
+      fx.flash(mz, yaw, 'ring', W.color, 0.9, 0.09); w.kick = 0.6;
+      g.sfx.play('clank', { pitch: 0.7, vol: 0.6 }); g.sfx.play('swing', { pitch: 1.6, vol: 0.4 });
+    } else if (w.id === 'frost') {
+      for (let k = 0; k < L.count; k++) {
+        const a = yaw + (k - (L.count - 1) / 2) * 0.4, c = crit(), d = this.autoTarget ? Math.hypot(this.autoTarget.x - mz[0], this.autoTarget.z - mz[2]) : 8;
+        g.shots.add({ x: mz[0], y: Math.min(1.4, mz[1]), z: mz[2], vx: Math.sin(a) * 15, vz: Math.cos(a) * 15, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul, ice: L.dur, life: Math.min(1.1 * st.rangeMul, d / 15 + 0.05), r: 0.35, color: W.color, shape: 'shard', scale: [0.3, 0.3, 0.75] });
+      }
+      fx.flash(mz, yaw, 'star', W.color, 1.2, 0.1); fx.gather(mz, 0.8, W.color, 8, 0.1);
+      g.sfx.play('beam', { vol: 0.35, pitch: 1.9 });
+    } else if (w.id === 'drill') {
+      for (let k = 0; k < L.count; k++) if (g.shots.drills.length < 12) g.shots.drills.push({ x: mz[0], z: mz[2], yaw: yaw + (k - (L.count - 1) / 2) * 0.7, dmg: D, size: L.size * Math.sqrt(st.areaMul), dur: L.dur, t: 0, tick: 0, hot: 0, color: W.color, src: g.dmgSrc });
+      fx.dust(mz[0], mz[2], 6); fx.shock(mz[0], mz[2], 1.2, W.color, 0.2); g.sfx.play('clank', { pitch: 0.5, vol: 0.6 });
     }
   }
 
@@ -1002,7 +1103,7 @@ export class WeaponSystem {
       const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 1, c = Math.random() < st.crit;
       en.hit(e, c ? D * 2 : D, dx / d, dz / d, 13, { crit: c, quiet: !c, launch: 5, stun: 0.4 });
     });
-    fx.ring(p.x, 0.12, p.z, r, [1, 0.8, 0.45], 0.4);
+    fx.shock(p.x, p.z, r, [1, 0.8, 0.45], 0.34); fx.after(0.07, () => fx.shock(p.x, p.z, r * 0.7, [1, 0.95, 0.8], 0.24)); fx.ring(p.x, 0.12, p.z, r, [1, 0.8, 0.45], 0.4);
     fx.ring(p.x, 0.14, p.z, r * 0.6, [1, 0.95, 0.8], 0.25);
     for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2; fx.dust(p.x + Math.cos(a) * r * 0.8, p.z + Math.sin(a) * r * 0.8, 1); }
     fx.addTrauma(0.14);
@@ -1071,6 +1172,7 @@ export class WeaponSystem {
     for (const e of hitList) { const c = Math.random() < st.crit + critAdd; en.hit(e, c ? D * 2 : D, dir[0], dir[2], 6 + launch, { crit: c, launch }); }
     g.shots.beam(mz, yaw, len, Math.min(width, 1.0), color);
     g.sfx.play('beam', { pitch: width > 2 ? 0.7 : 1 });
+    fx.flash(mz, yaw, 'ring', color, 0.8 + Math.min(1.2, width), 0.12); fx.shock(mz[0], mz[2], 1.4 + width, color, 0.2);
     fx.light(mz, color, 3.5, 0.9, 0.14);
     fx.light([mz[0] + dir[0] * len * 0.5, 1, mz[2] + dir[2] * len * 0.5], color, 4, 0.6, 0.14);
     for (let k = 0; k < 18; k++) {

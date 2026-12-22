@@ -11,6 +11,7 @@ export const SIG = {
   mg: [1, 0.85, 0.3], shotgun: [1, 0.55, 0.2], missile: [1, 0.42, 0.25], laser: [0.45, 1, 1], saber: [0.5, 0.72, 1], flamer: [1, 0.5, 0.12], rod: [1, 0.65, 0.2],
   saw: [0.85, 0.9, 1], tesla: [0.55, 0.85, 1], mine: [1, 0.72, 0.25], disc: [0.4, 1, 0.9], stomp: [1, 0.8, 0.45], gravity: [0.75, 0.45, 1], gauss: [1, 0.88, 0.35],
   turret: [0.4, 1, 0.55], cluster: [1, 0.5, 0.3], ricochet: [0.75, 1, 0.45], cannon: [1, 0.62, 0.25], funnel: [0.45, 1, 0.95],
+  harpoon: [1, 0.45, 0.6], frost: [0.6, 0.9, 1], drill: [1, 0.7, 0.3],
 };
 const G2 = () => [new Geometry(), new Geometry()];
 // 뾰족한 육각 톱니 원판 (XZ 평면)
@@ -27,6 +28,35 @@ export function sawBlade(r, n, c, edge, t = 0.05) {
 }
 
 export const WEAPON_MODELS = {
+  // 작살포: 활처럼 벌어진 팔 + 뒤에 감긴 사슬 통, 쏘면 작살이 튀어 나간다
+  harpoon: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), d = new Geometry(), C = SIG.harpoon;
+    zloft(g, [[-0.42, 0.18, 0.2], [-0.28, 0.32, 0.3], [0.2, 0.3, 0.26], [0.42, 0.2, 0.18]], P.sub, [0, 0.16, 0]);
+    for (const s of S2) { pipe(g, [[s * 0.1, 0.18, 0.3], [s * 0.36, 0.2, 0.2], [s * 0.5, 0.22, -0.08]], 0.045, STEEL); pipe(g, [[s * 0.5, 0.22, -0.08], [s * 0.2, 0.2, -0.2], [0, 0.2, -0.16]], 0.016, WHITE); cbox(glow, 0.07, 0.07, 0.07, C, [s * 0.5, 0.23, -0.08]); }
+    cbox(g, 0.12, 0.05, 0.5, P.acc, [0, 0.33, -0.02]);
+    xcyl(d, 0.19, 0.2, GREY, [0, 0, 0], 10); for (const s of S2) xcyl(d, 0.23, 0.03, DARK, [s * 0.12, 0, 0], 10); for (let i = 0; i < 3; i++) cbox(d, 0.3, 0.05, 0.36, P.acc, [0, 0, 0], [(i * Math.PI) / 3, 0, 0]);
+    zcyl(b, 0.035, 0.8, GREY, [0, 0, -0.3], 6); add(b, Geometry.cone(0.11, 0.32, 4, WHITE), [0, 0, 0.48], [Math.PI / 2, 0, 0]); for (const s of S2) fin(b, 0.22, 0.1, 0.03, WHITE, [s * 0.05, 0, 0.56], [-Math.PI / 2, 0, s * 0.5], 0.1);
+    return { geo: g, glow, muzzle: [0, 0.24, 0.9], parts: [{ geo: b, pos: [0, 0.27, 0.3], slide: 0.7 }, { geo: d, pos: [0, 0.12, -0.5], spin: 'x', idle: 0.3, fire: 16 }] };
+  },
+  // 빙결포: 서리 낀 냉각 탱크 + 얼음 결정이 자란 포구
+  frost: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), C = SIG.frost, ICE = [0.75, 0.93, 1];
+    zloft(g, [[-0.3, 0.24, 0.22], [-0.18, 0.38, 0.34], [0.16, 0.36, 0.32], [0.3, 0.24, 0.22]], P.main, [0, 0.18, 0]);
+    for (const s of S2) { zloft(g, [[-0.34, 0.1, 0.1, 0.5], [-0.26, 0.2, 0.2, 0.5], [0.08, 0.2, 0.2, 0.5], [0.16, 0.1, 0.1, 0.5]], P.sub, [s * 0.28, 0.2, -0.08]); cbox(glow, 0.05, 0.05, 0.28, C, [s * 0.385, 0.2, -0.1]); pipe(g, [[s * 0.28, 0.24, 0.08], [s * 0.2, 0.28, 0.24], [s * 0.08, 0.2, 0.34]], 0.03, GREY); }
+    zcyl(g, 0.12, 0.34, GREY, [0, 0.18, 0.26], 8); zcyl(g, 0.17, 0.08, P.acc, [0, 0.18, 0.34], 8);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, r = 0.13; add(b, Geometry.cone(0.055, 0.34 - (i % 2) * 0.1, 4, ICE), [Math.cos(a) * r, Math.sin(a) * r, 0], [Math.PI / 2 - Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]); }
+    for (const [x, z, h] of [[0, -0.05, 0.3], [0.1, 0.06, 0.2], [-0.1, 0, 0.22]]) add(glow, Geometry.cone(0.06, h, 4, ICE), [x, 0.34, z], [0, 0, -x * 2]);
+    return { geo: g, glow, muzzle: [0, 0.18, 0.9], parts: [{ geo: b, pos: [0, 0.18, 0.58], spin: 'z', idle: 0.6, fire: 10 }] };
+  },
+  // 드릴 토피도: 발사 레일에 얹힌 큰 드릴
+  drill: (P) => {
+    const [g, glow] = G2(), b = new Geometry(), C = SIG.drill;
+    zloft(g, [[-0.34, 0.2, 0.14], [-0.2, 0.32, 0.2], [0.26, 0.3, 0.18], [0.44, 0.2, 0.06]], P.sub, [0, 0.02, 0]); for (const s of S2) { zloft(g, [[-0.26, 0.05, 0.2], [0.4, 0.05, 0.12]], P.acc, [s * 0.19, 0.08, 0]); xcyl(g, 0.07, 0.06, STEEL, [s * 0.22, 0.02, -0.16], 8); }
+    for (let i = 0; i < 4; i++) add(b, Geometry.cone(0.2 - i * 0.045, 0.18, 8, i % 2 ? C : [0.88, 0.88, 0.92]), [0, 0, 0.02 + i * 0.12], [Math.PI / 2, 0, 0]);
+    zcyl(b, 0.17, 0.26, P.acc, [0, 0, -0.24], 8); zcyl(b, 0.19, 0.06, DARK, [0, 0, -0.04], 8); for (let i = 0; i < 3; i++) cbox(b, 0.04, 0.42, 0.12, STEEL, [0, 0, -0.18], [0, 0, (i * Math.PI) / 3]);
+    cbox(glow, 0.22, 0.04, 0.05, C, [0, 0.03, 0.4]);
+    return { geo: g, glow, muzzle: [0, 0.1, 0.8], parts: [{ geo: b, pos: [0, 0.26, 0.08], spin: 'z', idle: 1.4, fire: 26, slide: -0.3 }] };
+  },
   // 경전차 포탑을 뜯어 붙인 장포신: 쏘면 포신이 뒤로 밀린다
   cannon: (P) => {
     const [g, glow] = G2(), b = new Geometry(), OL = [0.5, 0.42, 0.3];
