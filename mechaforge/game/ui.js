@@ -768,7 +768,7 @@ function start() {
     const b = game.best, M = game.meta;
     const best = M.bestThreat > 0 ? `최고 위협 ${M.bestThreat}점 격파. ` : b.win ? '타이탄 격파 기록 있음. ' : b.depth ? `최고 기록: 방 ${b.depth}개 돌파. ` : '';
     $('besttext').textContent = `${best}${coarse ? '폰을 가로로 들고: 왼쪽 드래그로 이동, 오른쪽 버튼으로 공격, 특수기, 대시' : 'Enter 키로 출격, 마우스로 조준'}`;
-    $('achbtn').textContent = `업적 ${M.achCount}/${ACHIEVEMENTS.length}`;
+    $('achbtn').innerHTML = `${icon('trophy', 2)}<span>${M.achCount}/${ACHIEVEMENTS.length}</span>`; $('achbtn').title = '업적'; $('achbtn').setAttribute('aria-label', `업적 ${M.achCount}/${ACHIEVEMENTS.length}`); $('achbtn').classList.add('icb');
     $('launch').innerHTML = M.threat ? `출격 ▶<small>위협 ${M.threat}</small>` : '출격 ▶';
   }
   // ---- 업적 목록 ----
@@ -847,14 +847,20 @@ function start() {
   $('launch').addEventListener('click', () => game.startRun());
 
   // ---- 소리 ----
-  const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) $(id).textContent = game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'; };
+  // 메뉴 버튼은 그림으로: 이름은 말풍선(title)과 화면 읽기 이름으로만
+  const iconBtn = (id, ic, label, text = '') => { const b = $(id); b.innerHTML = `${icon(ic, 2)}${text ? `<span>${text}</span>` : ''}`; b.title = label; b.setAttribute('aria-label', label); b.classList.add('icb'); };
+  for (const id of ['credhangar', 'credpause']) iconBtn(id, 'i_info', '크레딧');
+  iconBtn('savehangar', 'i_save', '저장 관리');
+  iconBtn('quit', 'i_home', '격납고로', '격납고');
+  $('dots').querySelector('.dots-label').innerHTML = icon('i_dots', 2); $('dots').title = '도트 크기';
+  const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) iconBtn(id, game.sfx.muted ? 'i_mute' : 'i_snd', game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'); };
   for (const id of ['sndhangar', 'sndpause']) $(id).addEventListener('click', () => { game.sfx.setMuted(!game.sfx.muted); sndLabel(); });
   sndLabel();
   // 화면 흔들림 설정: 약하게(기본) → 끔 → 강하게
-  const SHAKE = [['약하게', 0.45], ['끔', 0], ['강하게', 1]];
+  const SHAKE = [['약하게', 0.45, 'i_shake1'], ['끔', 0, 'i_shake0'], ['강하게', 1, 'i_shake2']];
   let shakeI = 0;
   try { shakeI = Math.max(0, SHAKE.findIndex((s) => s[0] === localStorage.getItem('mf-shake'))); } catch { /* 무시 */ }
-  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; for (const id of ['shakehangar', 'shakepause']) $(id).textContent = `흔들림 ${SHAKE[shakeI][0]}`; try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
+  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; for (const id of ['shakehangar', 'shakepause']) iconBtn(id, SHAKE[shakeI][2], `화면 흔들림 ${SHAKE[shakeI][0]}`); try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
   for (const id of ['shakehangar', 'shakepause']) $(id).addEventListener('click', () => { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); });
   applyShake();
   let lastHover = null;
@@ -862,6 +868,7 @@ function start() {
   document.addEventListener('pointerover', (e) => { const b = e.target.closest?.('.opt, .tab, .card'); if (b && e.pointerType === 'mouse' && b !== lastHover) { lastHover = b; game.sfx.play('hover'); } });
 
   // ---- 버튼 ----
+  $('strepair').innerHTML = `<span>수리</span>${icon('i_hp', 2)}<span>+40%</span>${icon('i_gear', 2)}<span>−1</span>`; $('strepair').classList.add('icb');
   $('strepair').addEventListener('click', () => { game.stationAct('repair'); renderStation(); });
   $('stleave').addEventListener('click', () => game.closeStation());
   $('pausebtn').addEventListener('click', () => game.pause(true));

@@ -269,6 +269,10 @@
   #scrapline { font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap; padding: 4px 8px 5px; background: rgba(255, 201, 61, .1); box-shadow: inset 0 0 0 1px rgba(255, 201, 61, .45); }
   /* 설정 (소리/흔들림): 판 밖, 화면 오른쪽 위 */
   #hangtools { position: fixed; top: calc(var(--sat) + 10px); right: calc(var(--sar) + 10px); display: flex; gap: 4px; zoom: var(--uiz); pointer-events: auto; }
+  .icb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; } .ui-tiny .icb { gap: 3px; padding-left: 4px; padding-right: 4px; } .icb img { width: 20px; height: 20px; flex: none; }
+  #hangtools .mini.icb { width: 36px; height: 32px !important; padding: 0; }
+  #paused .btns .icb.sndbtn { min-width: 52px; }
+  .dots-label { display: inline-grid; place-items: center; } .dots-label img { width: 20px; height: 20px; }
   #hangar .mini { height: 28px; background: rgba(9, 11, 17, .82); box-shadow: inset 0 0 0 1px #3a4158; color: #d8dae6; }
   #hangar .mini:hover { box-shadow: inset 0 0 0 1px #6a7392; color: #fff; filter: none; }
   /* 탭: 윗줄 = 기체 부위 6칸, 아랫줄 = 출격 설정 3칸 (넓게, 그림 옆에 이름) */
@@ -10378,6 +10382,17 @@ const PIX = {
   xp:      ['....g.....', '...ggg....', '..ggggg...', '.ggg#ggg..', '..ggggg...', '...ggg....', '....g.....', '..........', '..........', '..........'],
   heart:   ['.rr...rr..', 'r#rr.rrrr.', 'r#rrrrrrr.', 'rrrrrrrrr.', '.rrrrrrr..', '..rrrrr...', '...rrr....', '....r.....', '..........', '..........'],
   // ---- UI 기호 (알림, 작전, 능력치, 공략 힌트): 글보다 그림으로 알려 준다 ----
+  // 설정/메뉴 버튼
+  i_snd:    ['....#.....', '...##..c..', '####.c..c.', '####..c.c.', '####..c.c.', '####..c.c.', '####.c..c.', '...##..c..', '....#.....', '..........'],
+  i_mute:   ['....#.....', '...##.....', '####.r...r', '####..r.r.', '####...r..', '####..r.r.', '####.r...r', '...##.....', '....#.....', '..........'],
+  i_shake0: ['..........', '...####...', '...#bb#...', '...#bb#...', '...#bb#...', '...#bb#...', '...#bb#...', '...####...', '..........', '..........'],
+  i_shake1: ['..........', '...####...', '.y.#bb#.y.', 'y..#bb#..y', 'y..#bb#..y', 'y..#bb#..y', '.y.#bb#.y.', '...####...', '..........', '..........'],
+  i_shake2: ['r........r', 'r..####..r', '.r.#bb#.r.', 'r..#bb#..r', '.r.#bb#.r.', 'r..#bb#..r', '.r.#bb#.r.', 'r..####..r', 'r........r', '..........'],
+  i_save:   ['bbbbbbbb..', 'bb####bbb.', 'bb##b#bbb.', 'bb####bbb.', 'bbbbbbbbb.', 'b#######b.', 'b#wwwww#b.', 'b#######b.', 'bbbbbbbbb.', '..........'],
+  i_info:   ['..cccccc..', '.cc....cc.', 'cc..##..cc', 'c........c', 'c..###...c', 'c...##...c', 'cc.####.cc', '.cc....cc.', '..cccccc..', '..........'],
+  i_help:   ['..yyyyyy..', '.yy....yy.', '.yy....yy.', '.......yy.', '.....yyy..', '....yy....', '....yy....', '..........', '....yy....', '....yy....'],
+  i_dots:   ['yyyy.yyyy.', 'yyyy.yyyy.', 'yyyy.yyyy.', 'yyyy.yyyy.', '..........', 'yyyy.yy.yy', 'yyyy.yy.yy', 'yyyy......', 'yyyy.yy.yy', '.....yy.yy'],
+  i_home:   ['....yy....', '...yyyy...', '..yyyyyy..', '.yyyyyyyy.', 'yyyyyyyyyy', '.#dddddd#.', '.#d####d#.', '.#d####d#.', '.#d####d#.', '..........'],
   i_dash: ['..........', 'c...c.....', 'cc..cc....', 'ccc.ccc...', 'cccccccc..', 'ccc.ccc...', 'cc..cc....', 'c...c.....', '..........', '..........'],
   i_side: ['..........', '..y....y..', '.yy....yy.', 'yyyyyyyyyy', 'yyyyyyyyyy', '.yy....yy.', '..y....y..', '..........', '..........', '..........'],
   i_flank: ['..yyyyy...', '.yy...yy..', '.y.....y..', '.y.....y..', '...www.y..', '...www.yyy', '...www.yy.', '.......y..', '..........', '..........'],
@@ -13837,7 +13852,7 @@ function installTutorial(game, store) {
 
   // 격납고: 출격 버튼 줄에 '튜토리얼' 버튼 (없으면 격납고 화면 아래에)
   const replayBtn = document.createElement('button');
-  replayBtn.type = 'button'; replayBtn.className = 'btn'; replayBtn.id = 'tutbtn'; replayBtn.textContent = '튜토리얼';
+  replayBtn.type = 'button'; replayBtn.className = 'btn'; replayBtn.id = 'tutbtn'; replayBtn.innerHTML = `<img class="px-img" alt="" src="${pixURL('i_help', 2)}">`; replayBtn.title = '튜토리얼'; replayBtn.setAttribute('aria-label', '튜토리얼'); replayBtn.classList.add('icb');
   replayBtn.addEventListener('click', () => { if (g.state === 'hangar') { replay = true; g.startRun(); } });
   const ach = $('achbtn');
   if (ach) ach.before(replayBtn);
@@ -16301,7 +16316,7 @@ function start() {
     const b = game.best, M = game.meta;
     const best = M.bestThreat > 0 ? `최고 위협 ${M.bestThreat}점 격파. ` : b.win ? '타이탄 격파 기록 있음. ' : b.depth ? `최고 기록: 방 ${b.depth}개 돌파. ` : '';
     $('besttext').textContent = `${best}${coarse ? '폰을 가로로 들고: 왼쪽 드래그로 이동, 오른쪽 버튼으로 공격, 특수기, 대시' : 'Enter 키로 출격, 마우스로 조준'}`;
-    $('achbtn').textContent = `업적 ${M.achCount}/${ACHIEVEMENTS.length}`;
+    $('achbtn').innerHTML = `${icon('trophy', 2)}<span>${M.achCount}/${ACHIEVEMENTS.length}</span>`; $('achbtn').title = '업적'; $('achbtn').setAttribute('aria-label', `업적 ${M.achCount}/${ACHIEVEMENTS.length}`); $('achbtn').classList.add('icb');
     $('launch').innerHTML = M.threat ? `출격 ▶<small>위협 ${M.threat}</small>` : '출격 ▶';
   }
   // ---- 업적 목록 ----
@@ -16380,14 +16395,20 @@ function start() {
   $('launch').addEventListener('click', () => game.startRun());
 
   // ---- 소리 ----
-  const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) $(id).textContent = game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'; };
+  // 메뉴 버튼은 그림으로: 이름은 말풍선(title)과 화면 읽기 이름으로만
+  const iconBtn = (id, ic, label, text = '') => { const b = $(id); b.innerHTML = `${icon(ic, 2)}${text ? `<span>${text}</span>` : ''}`; b.title = label; b.setAttribute('aria-label', label); b.classList.add('icb'); };
+  for (const id of ['credhangar', 'credpause']) iconBtn(id, 'i_info', '크레딧');
+  iconBtn('savehangar', 'i_save', '저장 관리');
+  iconBtn('quit', 'i_home', '격납고로', '격납고');
+  $('dots').querySelector('.dots-label').innerHTML = icon('i_dots', 2); $('dots').title = '도트 크기';
+  const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) iconBtn(id, game.sfx.muted ? 'i_mute' : 'i_snd', game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'); };
   for (const id of ['sndhangar', 'sndpause']) $(id).addEventListener('click', () => { game.sfx.setMuted(!game.sfx.muted); sndLabel(); });
   sndLabel();
   // 화면 흔들림 설정: 약하게(기본) → 끔 → 강하게
-  const SHAKE = [['약하게', 0.45], ['끔', 0], ['강하게', 1]];
+  const SHAKE = [['약하게', 0.45, 'i_shake1'], ['끔', 0, 'i_shake0'], ['강하게', 1, 'i_shake2']];
   let shakeI = 0;
   try { shakeI = Math.max(0, SHAKE.findIndex((s) => s[0] === localStorage.getItem('mf-shake'))); } catch { /* 무시 */ }
-  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; for (const id of ['shakehangar', 'shakepause']) $(id).textContent = `흔들림 ${SHAKE[shakeI][0]}`; try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
+  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; for (const id of ['shakehangar', 'shakepause']) iconBtn(id, SHAKE[shakeI][2], `화면 흔들림 ${SHAKE[shakeI][0]}`); try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
   for (const id of ['shakehangar', 'shakepause']) $(id).addEventListener('click', () => { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); });
   applyShake();
   let lastHover = null;
@@ -16395,6 +16416,7 @@ function start() {
   document.addEventListener('pointerover', (e) => { const b = e.target.closest?.('.opt, .tab, .card'); if (b && e.pointerType === 'mouse' && b !== lastHover) { lastHover = b; game.sfx.play('hover'); } });
 
   // ---- 버튼 ----
+  $('strepair').innerHTML = `<span>수리</span>${icon('i_hp', 2)}<span>+40%</span>${icon('i_gear', 2)}<span>−1</span>`; $('strepair').classList.add('icb');
   $('strepair').addEventListener('click', () => { game.stationAct('repair'); renderStation(); });
   $('stleave').addEventListener('click', () => game.closeStation());
   $('pausebtn').addEventListener('click', () => game.pause(true));

@@ -140,7 +140,7 @@ export function installTutorial(game, store) {
 
   // 격납고: 출격 버튼 줄에 '튜토리얼' 버튼 (없으면 격납고 화면 아래에)
   const replayBtn = document.createElement('button');
-  replayBtn.type = 'button'; replayBtn.className = 'btn'; replayBtn.id = 'tutbtn'; replayBtn.textContent = '튜토리얼';
+  replayBtn.type = 'button'; replayBtn.className = 'btn'; replayBtn.id = 'tutbtn'; replayBtn.innerHTML = `<img class="px-img" alt="" src="${pixURL('i_help', 2)}">`; replayBtn.title = '튜토리얼'; replayBtn.setAttribute('aria-label', '튜토리얼'); replayBtn.classList.add('icb');
   replayBtn.addEventListener('click', () => { if (g.state === 'hangar') { replay = true; g.startRun(); } });
   const ach = $('achbtn');
   if (ach) ach.before(replayBtn);
