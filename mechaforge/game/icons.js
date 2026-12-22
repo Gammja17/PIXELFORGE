@@ -11,8 +11,8 @@ export class Thumbs {
     this.cache = new Map();
     this.scene = new Scene();
     const s = this.scene;
-    s.sun.direction = [0.4, 0.8, 0.6]; s.sun.intensity = 0.85; s.sun.color = [1, 0.96, 0.9];
-    s.ambientSky = [0.5, 0.52, 0.66]; s.ambientGround = [0.3, 0.27, 0.3];
+    s.sun.direction = [0.4, 0.8, 0.6]; s.sun.intensity = 0.92; s.sun.color = [1, 0.96, 0.9];
+    s.ambientSky = [0.6, 0.62, 0.77]; s.ambientGround = [0.4, 0.37, 0.41];
     s.fog = { color: [0.13, 0.12, 0.18], near: 500, far: 600 };
     this.cam = new PixelCamera({ yaw: Math.PI / 4 + 0.5, pitch: 0.42, distance: 30 });
   }

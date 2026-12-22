@@ -198,7 +198,7 @@ export class Player {
       const L = w ? lvOf(w) : null, W = w ? WEAPONS[w.id] : null;
       const yaw = this.attackYaw(W ? W.range * st.rangeMul : 4);
       const firing = g.ctl?.attack || g.weapons.swingLock > 0;
-      const col = this.mouseActive ? [1, 0.6, 0.15] : [0.5, 0.9, 1], op = firing ? 1.1 : 0.6;
+      const col = this.mouseActive ? [1, 0.6, 0.15] : [0.5, 0.9, 1], op = firing ? 0.7 : 0.45;
       const x = this.x, z = this.z, r0 = this.r + 0.3;
       let reach, half;
       if (!w) { reach = 1.9 * st.areaMul; half = 0.95; }                                       // 주먹
@@ -207,9 +207,9 @@ export class Player {
       else if (L.arc) { reach = L.radius * st.areaMul; half = Math.min(3.1, L.arc / 2); }      // 사벨
       if (reach) {
         const pt = (a, r) => [x + Math.sin(a) * r, z + Math.cos(a) * r];
-        for (const s of [-1, 1]) { const a = pt(yaw + s * half, r0), b = pt(yaw + s * half, reach); bar(a[0], a[1], b[0], b[1], 0.16, col, op); }
+        for (const s of [-1, 1]) { const a = pt(yaw + s * half, Math.max(r0, reach * 0.78)), b = pt(yaw + s * half, reach); bar(a[0], a[1], b[0], b[1], 0.1, col, op); } // 끝 모서리만
         const seg = Math.max(3, Math.min(10, Math.round(half * 4)));
-        for (let i = 0; i < seg; i++) { const a = pt(yaw - half + (2 * half * i) / seg, reach), b = pt(yaw - half + (2 * half * (i + 1)) / seg, reach); bar(a[0], a[1], b[0], b[1], 0.16, col, op); }
+        for (let i = 0; i < seg; i++) { const a = pt(yaw - half + (2 * half * (i + 0.2)) / seg, reach), b = pt(yaw - half + (2 * half * (i + 0.8)) / seg, reach); bar(a[0], a[1], b[0], b[1], 0.1, col, op); } // 끊어진 호: 닿는 거리만 알려 주고 전투를 가리지 않는다
       } else {
         // 총/빔: 6칸까지 가는 화살표
         const len = Math.min(6, W.range * st.rangeMul), [ex, ez] = [x + Math.sin(yaw) * len, z + Math.cos(yaw) * len];

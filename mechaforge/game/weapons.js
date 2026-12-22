@@ -321,6 +321,17 @@ function discGeo() {
   g.merge(Geometry.cylinder(0.16, 0.16, 0.08, 6, [0.25, 0.3, 0.4]), { position: [0, -0.015, 0] });
   return g;
 }
+// 광륜 (원반 진화): 가운데가 빈 금빛 고리 두 겹 + 바깥으로 뻗은 살
+function haloGeo() {
+  const g = new Geometry(), N = 16;
+  const band = (r, w, h, col) => { for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2; g.merge(Geometry.box((r * 2 * Math.PI) / N + 0.02, h, w, col), { position: [Math.sin(a) * r, -h / 2, Math.cos(a) * r], rotation: [0, a, 0] }); } };
+  band(0.4, 0.07, 0.07, [0.95, 0.66, 0.2]);
+  band(0.47, 0.025, 0.05, [1, 0.93, 0.7]);
+  band(0.2, 0.035, 0.05, [0.8, 0.5, 0.16]);
+  ring(g, 8, 0.54, (a, r) => g.merge(Geometry.box(0.05, 0.05, a % 1.5 < 0.7 ? 0.2 : 0.13, [1, 0.8, 0.35]), { position: [Math.sin(a) * r, -0.02, Math.cos(a) * r], rotation: [0, a + 0.5, 0] }));
+  ring(g, 4, 0.3, (a, r) => g.merge(Geometry.box(0.03, 0.04, 0.18, [0.85, 0.6, 0.25]), { position: [Math.sin(a) * r, -0.02, Math.cos(a) * r], rotation: [0, a, 0] }));
+  return g;
+}
 function shellGeo() {
   const g = new Geometry();
   g.merge(Geometry.icosphere(0.22, 1, [0.35, 0.36, 0.32], { squashY: 1.3 }));
@@ -360,7 +371,8 @@ export class Shots {
     // 필드 오브젝트: 지뢰 / 부메랑 원반 / 중력 우물 / 박격포탄 (방을 옮기면 clear 로 사라짐)
     this.mines = []; this.discs = []; this.wells = []; this.lobs = []; this.harpoons = []; this.drills = [];
     this.mineMesh = sc.add(new InstancedMesh(mineGeo(), new Material(), 40));
-    this.discMesh = sc.add(new InstancedMesh(discGeo(), new Material({ emissive: 0.6, castShadow: false }), 16));
+    this.haloMesh = sc.add(new InstancedMesh(haloGeo(), new Material({ emissive: 0.4, castShadow: false }), 16));
+    this.discMesh = sc.add(new InstancedMesh(discGeo(), new Material({ emissive: 0.35, castShadow: false }), 16));
     this.wellMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.5, 1, [1, 1, 1]), new Material({ emissive: 1, castShadow: false, rim: 0.8 }), 8));
     this.wellCore = sc.add(new InstancedMesh(Geometry.icosphere(0.32, 1, [0.04, 0.02, 0.08]), new Material({ castShadow: false, outline: false }), 8));
     this.lobMesh = sc.add(new InstancedMesh(shellGeo(), new Material({ castShadow: false }), 16));
@@ -530,7 +542,7 @@ export class Shots {
     this.mineMesh.count = n; this.mineMesh.dirty = true;
 
     // 부메랑 원반: 감속하며 날아갔다가 기체로 돌아온다. 같은 적은 0.3초에 한 번만
-    n = 0;
+    n = 0; let nh = 0;
     for (let i = this.discs.length - 1; i >= 0; i--) {
       const d = this.discs[i];
       g.dmgSrc = d.src;
@@ -552,10 +564,11 @@ export class Shots {
       });
       if (Math.random() < 0.5) fx.trail.emit({ position: [d.x + rr(-0.3, 0.3) * d.size, 1, d.z + rr(-0.3, 0.3) * d.size], velocity: [0, 0, 0], life: 0.15, size: 2, sizeEnd: 1, color: [0.8, 1, 1], colorEnd: [0.3, 0.7, 1], emissive: 1, gravity: 0 });
       const ds = d.size * 1.3;
-      this.discMesh.setAt(n++, m4.fromTRS([d.x, 1, d.z], [0, d.t * 22, 0], [ds, 1, ds]), d.evo ? [1.15, 0.95, 0.55] : [1.05, 1.05, 1.08], 0.35);
+      const tm = m4.fromTRS([d.x, 1, d.z], [0, d.t * (d.evo ? 12 : 22), 0], [ds, 1, ds]);
+      if (d.evo) this.haloMesh.setAt(nh++, tm, [1, 1, 1], 0.1); else this.discMesh.setAt(n++, tm, [0.95, 0.95, 1], 0.1);
       if (dt > 0) for (const s of [-1, 1]) fx.pxr.emit({ position: [d.x + Math.sin(d.t * 22) * 0.45 * ds * s, 1, d.z + Math.cos(d.t * 22) * 0.45 * ds * s], velocity: [0, 0, 0], life: 0.14, size: 2, sizeEnd: 1, ramp: d.evo ? [[1, 0.9, 0.5], [0.7, 0.5, 0.2]] : [[0.6, 1, 0.95], [0.25, 0.6, 0.55]], emissive: 0.6, hard: true });
     }
-    this.discMesh.count = n; this.discMesh.dirty = true;
+    this.discMesh.count = n; this.discMesh.dirty = true; this.haloMesh.count = nh; this.haloMesh.dirty = true;
 
     // 중력 우물: 반경 안의 적을 끌어당기고 0.25초마다 피해. pop 이 있으면 끝에 폭발
     n = 0;
@@ -1418,12 +1431,12 @@ export class WeaponSystem {
         const on = i < nb;
         b.m.visible = b.core.visible = on;
         if (!on) return;
-        const a = tur.ang + (i / nb) * Math.PI * 2, w = (0.24 + Math.sin(now * 40 + i) * 0.03) * vk, sa = Math.sin(a), ca = Math.cos(a), col = tur.evo ? [0.3, 1, 0.85] : [0.4, 1, 0.55];
+        const a = tur.ang + (i / nb) * Math.PI * 2, w = (0.2 + Math.sin(now * 40 + i) * 0.03) * Math.sqrt(vk), sa = Math.sin(a), ca = Math.cos(a), col = tur.evo ? [0.3, 1, 0.85] : [0.4, 1, 0.55];
         const o = [mz[0] + sa * 0.6, mz[1], mz[2] + ca * 0.6];
-        b.m.position = b.core.position = o;
+        b.m.position = o; b.core.position = [o[0], o[1] + w * 0.75, o[2]]; // 흰 심은 위로 띄워야 겉 빔에 안 묻힌다
         b.m.rotation = b.core.rotation = [0, a, 0];
-        b.m.scale = [w, w, len]; b.core.scale = [w * 0.45, w * 0.45, len];
-        b.m.material.color = col;
+        b.m.scale = [w, w, len]; b.core.scale = [w * 0.4, w * 0.4, len];
+        b.m.material.color = col.map((v) => v * 0.75);
         if (live && dt > 0) {
           // 빔이 지나간 바닥에 그을린 불씨, 끝에서 튀는 불꽃, 줄기를 따라 반짝이는 점
           const ramp = [[1, 1, 1], col, col.map((v) => v * 0.55), [0.3, 0.12, 0.18]];

@@ -106,9 +106,10 @@ export class Fx {
   }
 
   scorchMark(x, z, size) {
+    for (const o of this.marks || []) if (o && o.t < 8 && (o.x - x) ** 2 + (o.z - z) ** 2 < (o.s * 0.55) ** 2) { o.t = Math.min(o.t, 2); return; } // 같은 자리에는 겹쳐 찍지 않는다
     const i = this.scorchN++ % this.scorch.capacity;
     const s = size * rr(0.9, 1.2);
-    const k = rr(0.5, 0.62), f = this.floor || [0.4, 0.38, 0.4]; // 그 구역 바닥색을 어둡게 한 자국
+    const k = rr(0.66, 0.76), f = this.floor || [0.4, 0.38, 0.4]; // 그 구역 바닥색을 어둡게 한 자국
     const q = (this.marks ||= [])[i] = { x, y: 0.015 + (i % 7) * 0.002, z, r: R() * 6, s, t: 0, c: [f[0] * k, f[1] * k, f[2] * k] };
     this.scorch.setAt(i, m4.fromTRS([x, q.y, z], [0, q.r, 0], [s, 1, s]), q.c, 0);
     this.scorch.count = Math.min(this.scorchN, this.scorch.capacity);
