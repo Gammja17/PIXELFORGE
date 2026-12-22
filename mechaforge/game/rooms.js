@@ -9,7 +9,7 @@
 
 import { Geometry, Mesh, Material, fbm, rng } from '../engine/index.js';
 import { MIDBOSS_KINDS } from './midbosses.js';
-import { buildLayout, pickLayout, Flow } from './world.js';
+import { buildLayout, pickLayout, Flow, ensurePaths, BODY } from './world.js';
 import { RoomHazards } from './hazards.js';
 import { pickGuardian } from './guardians.js';
 import { OPS, pickOp } from './ops.js';
@@ -359,6 +359,7 @@ export class Rooms {
     H.begin(ctx);
     buildLayout(layout, ctx);
     H.populate(ctx);
+    this.pathCuts = ensurePaths(hx, hz, this.colliders, this.entry || { x: 0, z: 0 }, this.doors);
     // 바닥 잔돌
     for (let i = 0; i < 40; i++) { const x = R.range(-hx, hx), z = R.range(-hz, hz); if (Z.edge === 'rock') rock(x, z, R.range(0.1, 0.2), zoneId === 'tundra' ? [0.86, 0.9, 0.95] : null); }
     if (Z.shards) for (let i = 0; i < 10; i++) glow.merge(Geometry.cone(0.08, 0.35, 4, pick(Z.stone)), { position: [R.range(-hx, hx), 0, R.range(-hz, hz)], rotation: [R.range(-0.5, 0.5), 0, R.range(-0.5, 0.5)] });
@@ -685,6 +686,7 @@ export class Rooms {
   // 방 경계 + 장애물 충돌. 열린 출구 문 앞에서는 벽 밖으로 나갈 수 있다
   //  적은 장애물에 밀리면 흐름장 방향으로 벽을 따라 미끄러져서 틈으로 돌아 나온다
   clamp(o, r, isPlayer = false) {
+    if (isPlayer) r = Math.min(r, BODY); // 기체가 커져도 벽 사이 틈은 지나갈 수 있게
     let px = 0, pz = 0;
     for (const c of this.colliders) {
       const dx = o.x - c.x, dz = o.z - c.z, rr = r + c.r;

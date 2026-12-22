@@ -14,6 +14,7 @@
 //  main.js 생성자에서 installTelemetry(game, store) 한 줄로 건다. 다른 파일은 고치지 않고 인스턴스 메서드를 감싸기만 한다 (runhooks.js 와 같은 방식)
 //  콘솔: game.telemetry.summary(), game.telemetry.db, game.telemetry.clear()
 
+import { Flow } from './world.js';
 import { WEAPONS } from './weapons.js';
 
 export const PLAYTEST = true; // 결과 화면의 '테스트 기록 복사' 버튼. 정식 출시 때 false 로
@@ -299,6 +300,10 @@ export function installTelemetry(game, store) {
     if (R.phase === 'exits' && R.doors.length) {
       bot.door ||= R.doors[(Math.random() * R.doors.length) | 0];
       tx = bot.door.x * 1.4; tz = bot.door.z * 1.4; // 문 너머까지
+      // 나선, 갈림길 방은 직선으로 못 간다: 문에서 퍼뜨린 길찾기를 따라간다
+      if (bot.flowRoom !== R.depth) { bot.flowRoom = R.depth; bot.flow = new Flow(); bot.flow.build(R.hx, R.hz, R.colliders); }
+      const D = bot.door, L = (v, h) => Math.max(-h + 0.7, Math.min(h - 0.7, v));
+      if (Math.hypot(p.x - D.x, p.z - D.z) > 3.5) { bot.flow.update(dt, L(D.x, R.hx), L(D.z, R.hz)); const f = bot.flow.dir(p.x, p.z); if (f) { tx = p.x + (f.x ?? f[0]) * 3; tz = p.z + (f.z ?? f[1]) * 3; } }
     } else if (P && !P.taken && P.y === 0) { tx = P.x; tz = P.z; }
     else if (R.phase === 'fight' && R.op === 'control' && R.points?.[R.cp]) { tx = R.points[R.cp].x; tz = R.points[R.cp].z; }
     else {

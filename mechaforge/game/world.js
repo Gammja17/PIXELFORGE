@@ -55,7 +55,7 @@ export function buildLayout(kind, ctx) {
     }
   };
   const pillar = (x, z) => { if (!ok(x, z, 0.9)) return; st.pillar(x, z, R.range(2.2, 3)); colliders.push({ x, z, r: 0.8, block: true }); };
-  const covers = (n) => { for (let i = 0; i < n; i++) { const p = spot(ctx, ok, 2.2); if (p) ctx.cover(p[0], p[1]); } };
+  const covers = (n) => { for (let i = 0; i < n; i++) { const p = spot(ctx, ok, 3.0); if (p) ctx.cover(p[0], p[1]); } };
 
   if (kind === 'pillars') {
     // 바둑판 열주: 축(문으로 가는 길)은 비워 둔다
@@ -126,7 +126,8 @@ export function buildLayout(kind, ctx) {
   } else if (kind === 'zigzag') {
     // 짧은 벽이 좌우로 엇갈려 S자 길을 만든다
     const alongX = R() < 0.5, L = alongX ? hx : hz, W2 = alongX ? hz : hx;
-    [-0.62, -0.3, 0.3, 0.62].forEach((k, i) => { const s = i % 2 ? 1 : -1, c = k * L; if (alongX) wall(c, s * (W2 - 2), c, -s * W2 * 0.12); else wall(s * (W2 - 2), c, -s * W2 * 0.12, c); });
+    // 벽 셋, 사이는 8칸 이상 (랜드마크가 끼어도 커진 기체가 지나간다)
+    [-0.58, 0, 0.58].forEach((k, i) => { const s = i % 2 ? 1 : -1, c = k * L; if (alongX) wall(c, s * (W2 - 2), c, -s * W2 * 0.12); else wall(s * (W2 - 2), c, -s * W2 * 0.12, c); });
     covers(3);
   } else if (kind === 'spiral') {
     // 두 팔이 가운데서 감아 나가는 소용돌이
@@ -152,14 +153,15 @@ export function buildLayout(kind, ctx) {
   }
   // 구역 소품 (개활지는 많이, 구조물이 있는 방은 조금). 종류는 겹치지 않게 돌아가며
   const nProps = ctx.nProps ?? (kind === 'open' ? 6 + ((R() * 4) | 0) : 2 + ((R() * 3) | 0));
-  for (let i = 0, j = (R() * 9) | 0; i < nProps; i++, j++) { const p = spot(ctx, ok, 2.6); if (p) st.props[j % st.props.length](p[0], p[1]); }
+  for (let i = 0, j = (R() * 9) | 0; i < nProps; i++, j++) { const p = spot(ctx, ok, 3.1); if (p) st.props[j % st.props.length](p[0], p[1]); }
   st.decals();
   ctx.ok = ok;
   return st;
 }
 
 // 비어 있는 자리 하나 (다른 충돌체와 d 이상 떨어진 곳)
-export function spot(ctx, ok, d = 2.5) {
+//  d = 다른 물체 겉면에서 새 물체 중심까지. 커진 기체(반지름 0.95)가 지나갈 틈이 남도록 물체 반지름 + 2 이상으로
+export function spot(ctx, ok, d = 3) {
   const { R, hx, hz, colliders } = ctx;
   for (let k = 0; k < 40; k++) {
     const x = R.range(-hx + 2, hx - 2), z = R.range(-hz + 2, hz - 2);
@@ -240,4 +242,40 @@ export class Flow {
     const l = Math.hypot(bx, bz);
     return [bx / l, bz / l];
   }
+}
+
+// ---- 길 보장 ----
+//  가장 커진 기체(반지름 BODY)가 입구에서 모든 문까지 갈 수 있는지 0.5칸 격자로 확인하고,
+//  막혀 있으면 가장 짧은 길에 걸치는 충돌체를 뺀다 (모양은 남고 그 자리만 지나갈 수 있게 된다). 뺀 개수를 돌려준다
+export const BODY = 0.95;
+export function ensurePaths(hx, hz, colliders, from, doors) {
+  const S = 0.5, nx = Math.floor((hx * 2) / S), nz = Math.floor((hz * 2) / S), N = nx * nz, solid = new Uint8Array(N);
+  const X = (i) => (i + 0.5) * S - hx, Z = (j) => (j + 0.5) * S - hz, lx = hx - 0.3 - BODY, lz = hz - 0.3 - BODY;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (Math.abs(X(i)) > lx || Math.abs(Z(j)) > lz) solid[i + j * nx] = 2; // 방 밖
+  for (const c of colliders) {
+    if (c.prop || c.prize) continue; // 부술 수 있는 것은 길을 막아도 된다
+    const r = c.r + BODY;
+    for (let j = Math.max(0, Math.floor((c.z - r + hz) / S)); j <= Math.min(nz - 1, (c.z + r + hz) / S); j++) for (let i = Math.max(0, Math.floor((c.x - r + hx) / S)); i <= Math.min(nx - 1, (c.x + r + hx) / S); i++) {
+      const k = i + j * nx; if (!solid[k] && (X(i) - c.x) ** 2 + (Z(j) - c.z) ** 2 < r * r) solid[k] = 1;
+    }
+  }
+  const cell = (p) => { const x = Math.max(-lx, Math.min(lx, p.x)), z = Math.max(-lz, Math.min(lz, p.z)); return Math.max(0, Math.min(nx - 1, Math.floor((x + hx) / S))) + Math.max(0, Math.min(nz - 1, Math.floor((z + hz) / S))) * nx; };
+  // 막힌 칸은 40배 비싼 길로 치고 양동이 다익스트라 (거리는 정수)
+  const dist = new Int32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), Q = [[cell(from)]]; dist[Q[0][0]] = 0;
+  for (let d = 0; d < Q.length; d++) for (const k of Q[d] || []) {
+    if (dist[k] !== d) continue;
+    const i = k % nx;
+    for (const q of [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, k - nx, k + nx]) {
+      if (q < 0 || q >= N || solid[q] === 2) continue;
+      const nd = d + (solid[q] ? 40 : 1);
+      if (nd < dist[q]) { dist[q] = nd; prev[q] = k; (Q[nd] ||= []).push(q); }
+    }
+  }
+  let cut = 0;
+  for (const D of doors) for (let k = cell(D); k >= 0; k = prev[k]) {
+    if (solid[k] !== 1) continue;
+    const x = X(k % nx), z = Z((k / nx) | 0);
+    for (let c = colliders.length - 1; c >= 0; c--) { const o = colliders[c]; if (!o.prop && !o.prize && Math.hypot(o.x - x, o.z - z) < o.r + BODY) { colliders.splice(c, 1); cut++; } }
+  }
+  return cut;
 }

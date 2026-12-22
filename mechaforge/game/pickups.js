@@ -12,8 +12,6 @@ const GEM_TIERS = [ // 값이 클수록 큰 결정
   { min: 0, color: [0.4, 1, 0.5], s: 1 },
 ];
 const ITEM_COLORS = { kit: [0.4, 1, 0.45], magnet: [1, 0.85, 0.25], core: [1, 0.4, 0.9], crate: [1, 0.7, 0.2] };
-const ITEM_NAMES = { kit: '수리 키트', magnet: '자석', core: '보스 코어', crate: '부품 상자' };
-const ITEM_ICONS = { kit: 'heal', magnet: 'magnet', core: 'boss', crate: 'part' };
 const PART_COLORS = { weapon: [1, 0.55, 0.2], module: [0.4, 0.9, 1] };
 const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(',')},${a})`;
 
@@ -65,7 +63,7 @@ export class Pickups {
     this.parts.push({ kind, id, x, z, y: 1.2, vx: Math.cos(a) * 3, vz: Math.sin(a) * 3, vy: 7, t: 0, node, beam, spin: (Math.random() - 0.5) * 14 });
     const name = kind === 'weapon' ? WEAPONS[id].name : MODULES[id].name;
     const owned = kind === 'weapon' ? !!g.weapons.get(id) : !!g.player.loadout.modules?.[id];
-    this.parts.at(-1).label = src ? `${src}의 ${name}` : `${kind === 'weapon' ? '무기' : '모듈'}: ${name}`;
+    this.parts.at(-1).label = name;
     this.parts.at(-1).badge = owned ? '강화' : 'NEW';
     if (big) {
       // 뜯어내는 순간: 잠깐 느려지고 금빛 섬광, 노획 알림
@@ -217,11 +215,7 @@ export class Pickups {
       ctx.fillStyle = css(color); ctx.fillRect(Math.round(s[0] - px), y + h, px * 2, px * 2);
     };
     for (const q of this.parts) { const s = project([q.x, q.y + 0.3, q.z]); if (s) tag(s, box(s, PART_COLORS[q.kind], true), q.label, PART_COLORS[q.kind], q.badge, 'part'); }
-    for (const it of this.items) {
-      if (it.t > 25 && Math.sin(it.t * 20) < 0) continue;
-      const s = project([it.x, it.y + 0.1, it.z]), big = it.kind === 'crate' || it.kind === 'core';
-      if (s) tag(s, box(s, ITEM_COLORS[it.kind], big), ITEM_NAMES[it.kind], ITEM_COLORS[it.kind], null, ITEM_ICONS[it.kind]);
-    }
+    // 수리 키트, 자석, 코어, 상자는 모양과 바닥 테두리 색으로 알아본다 (이름표 없음)
   }
 
   clear() { for (const q of this.parts || []) { this.game.scene.remove(q.node); this.game.scene.remove(q.beam); } this.parts = []; this.gems = []; this.items = []; this.gemMesh.count = 0; for (const k in this.itemMesh) this.itemMesh[k].count = 0; this.frameMesh.count = 0; }

@@ -547,12 +547,17 @@
   #pausebuild { white-space: pre-line; }
   #chipline { display: none; }
   /* 보스 체력: 판넬 없이 얇은 줄. 보스전엔 방 정보 자리를 대신 쓴다 */
-  #boss { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 26px); width: min(460px, 52vw); border-image: none !important; border-width: 0; background: none; padding: 0; gap: 2px; }
+  #boss { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 22px); width: min(400px, calc(38vw / var(--uiz))); border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; padding: 0 !important; gap: 3px; }
+  #boss::before, #boss::after { display: none !important; }
   #bossname { font-size: 12px; letter-spacing: .06em; }
-  #bossbar { height: 9px; }
+  #bossbar { height: 16px; box-sizing: border-box; border: 2px solid #000 !important; border-image: none !important; background: #2a0f1f; box-shadow: 0 0 0 1px #7a2c56; overflow: hidden; }
+  #bossfill { background: linear-gradient(180deg, #ffd1ee 0 2px, var(--pink) 2px 7px, #a8246f 7px) !important; }
+  /* 네 칸 눈금 */
+  #bossbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), #000a calc(25% - 2px) 25%); }
   #hud.bossing #mid { visibility: hidden; }
-  .ui-tiny #boss { top: calc(var(--sat) + 62px); width: 76vw; }
-  @media (pointer: coarse) { body.bossing #tut, body.bossing #tuttip { top: calc(var(--sat) + 96px) !important; } .ui-tiny #tut, .ui-tiny #tuttip { top: calc(var(--sat) + 148px) !important; } }
+  .ui-tiny.bossing #rack, .ui-tiny .bossing #rack { top: calc(var(--sat) + 164px) !important; }
+  .ui-tiny #boss { top: calc(var(--sat) + 112px); width: 72vw; }
+  @media (pointer: coarse) { body.bossing #tut, body.bossing #tuttip { top: calc(var(--sat) + 96px) !important; } .ui-tiny #tut, .ui-tiny #tuttip { top: calc(var(--sat) + 158px) !important; } }
   /* 배너: 작게, 위쪽으로 */
   #banner { top: calc(19% / var(--uiz)); font-size: 12px; padding: 2px 22px; max-width: min(560px, 84vw); white-space: normal; }
   .ui-short #banner, .ui-narrow #banner { top: calc(17% / var(--uiz)); font-size: 12px; padding: 1px 16px; }
@@ -761,7 +766,7 @@
     #hpbar { height: 22px; }
     #hptext { font-size: 12px; }
     #rack { top: calc(var(--sat) + 84px); }
-    body #tut, body #tuttip { top: calc(var(--sat) + 148px) !important; }
+    body #tut, body #tuttip { top: calc(var(--sat) + 158px) !important; }
   }
 
   /* ==== 화면 정리 (v10): 글보다 그림. 가운데는 비우고 알림 자리는 셋뿐

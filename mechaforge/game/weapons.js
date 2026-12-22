@@ -425,7 +425,7 @@ export class Shots {
       }
       s.x += s.vx * dt; s.z += s.vz * dt;
       const RM = g.rooms;
-      let dead = s.life <= 0 || Math.abs(s.x) > RM.hx + 4 || Math.abs(s.z) > RM.hz + 4;
+      let dead = s.life <= 0 || Math.abs(s.x) > RM.hx + 1.2 || Math.abs(s.z) > RM.hz + 1.2;
       if (!dead) {
         let bounced = false;
         en.each(s.x, s.z, s.r, (e) => {
@@ -475,7 +475,8 @@ export class Shots {
       s.life -= dt; s.t += dt;
       s.x += s.vx * dt; s.z += s.vz * dt;
       const dx = p.x - s.x, dz = p.z - s.z;
-      let dead = s.life <= 0;
+      // 방 벽에 닿으면 사라진다 (밖에서 안으로 들어오는 탄은 그대로)
+      let dead = s.life <= 0 || (Math.abs(s.x) > g.rooms.hx + 0.6 && s.x * s.vx > 0) || (Math.abs(s.z) > g.rooms.hz + 0.6 && s.z * s.vz > 0);
       const d2 = dx * dx + dz * dz;
       if (d2 < 16) this.danger = Math.max(this.danger || 0, 1 - Math.sqrt(d2) / 4); // 근처에 적 탄: 판정 코어 표시
       if (d2 < ((p.hit || 0.3) + 0.22) ** 2) {
