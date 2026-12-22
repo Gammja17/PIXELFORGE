@@ -11,7 +11,7 @@ export class Thumbs {
     this.cache = new Map();
     this.scene = new Scene();
     const s = this.scene;
-    s.sun.direction = [0.4, 0.8, 0.6]; s.sun.intensity = 1.0; s.sun.color = [1, 0.96, 0.9];
+    s.sun.direction = [0.4, 0.8, 0.6]; s.sun.intensity = 0.85; s.sun.color = [1, 0.96, 0.9];
     s.ambientSky = [0.5, 0.52, 0.66]; s.ambientGround = [0.3, 0.27, 0.3];
     s.fog = { color: [0.13, 0.12, 0.18], near: 500, far: 600 };
     this.cam = new PixelCamera({ yaw: Math.PI / 4 + 0.5, pitch: 0.42, distance: 30 });
@@ -34,7 +34,7 @@ export class Thumbs {
     node.updateWorld();
     // 화면에 보이는 모양 기준으로 꽉 차게 맞춘다 (길쭉한 총도 작게 남지 않게)
     const cam = this.cam;
-    cam.yaw = yaw ?? Math.PI / 4 + 0.5;
+    cam.yaw = yaw ?? node.previewYaw ?? Math.PI / 4 + 0.5;
     const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     const fwd = [-Math.sin(cam.yaw) * cp, -sp, -Math.cos(cam.yaw) * cp];
     const rl = Math.hypot(fwd[2], fwd[0]) || 1, right = [-fwd[2] / rl, 0, fwd[0] / rl];

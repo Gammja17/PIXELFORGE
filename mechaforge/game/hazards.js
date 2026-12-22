@@ -340,7 +340,7 @@ export class RoomHazards {
     const g = this.game, sc = g.scene, R = this.rooms;
     if (kind === 'dark') {
       this.base = { sun: sc.sun.intensity, sky: [...sc.ambientSky], gnd: [...sc.ambientGround], fog: [...sc.skyColor] };
-      sc.sun.intensity *= 0.1; sc.ambientSky = sc.ambientSky.map((v) => v * 0.22); sc.ambientGround = sc.ambientGround.map((v) => v * 0.22);
+      sc.sun.intensity *= 0.3; sc.ambientSky = sc.ambientSky.map((v) => v * 0.5); sc.ambientGround = sc.ambientGround.map((v) => v * 0.5);
       sc.skyColor = sc.fog.color = sc.skyColor.map((v) => v * 0.4);
       this.lamp = { position: [0, 2.5, 0], color: [1, 0.92, 0.8], radius: 8.5, intensity: 1.5 };
       R.lights.push(this.lamp);
@@ -513,8 +513,8 @@ export class RoomHazards {
       // 제압하면 불이 다시 들어온다
       if (!fight) this.dark = Math.max(0, this.dark - dt * 0.8);
       const B = this.base, k = this.dark, mix = (lo, hi) => hi * (1 - k) + lo * k;
-      sc.sun.intensity = mix(B.sun * 0.1, B.sun);
-      sc.ambientSky = B.sky.map((v) => mix(v * 0.22, v)); sc.ambientGround = B.gnd.map((v) => mix(v * 0.22, v));
+      sc.sun.intensity = mix(B.sun * 0.3, B.sun);
+      sc.ambientSky = B.sky.map((v) => mix(v * 0.5, v)); sc.ambientGround = B.gnd.map((v) => mix(v * 0.5, v));
       sc.skyColor = sc.fog.color = B.fog.map((v) => mix(v * 0.4, v));
       this.lamp.position = [p.x, 2.6 * (p.size || 1), p.z];
       this.lamp.intensity = 1.5 * k + 0.2;

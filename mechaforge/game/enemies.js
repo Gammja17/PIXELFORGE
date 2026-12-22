@@ -7,11 +7,12 @@ import { Geometry, InstancedMesh, Material, Mesh, m4 } from '../engine/index.js'
 import { buildMech, animateMech } from './parts.js';
 import { GUARDIAN_PARTS, Guardian } from './guardians.js';
 import { MIDBOSS_TYPES, MidBoss, Hazards, laserHits } from './midbosses.js';
+import { ENEMY_MODELS } from './enemymodels.js';
 import { TROOP_TYPES } from './troops.js';
 import { OP_TYPES } from './ops.js';
 import { BESTIARY } from './bestiary.js';
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, tmpM = new Float32Array(16);
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
 const cbox = (g, w, h, d, c, p, r) => add(g, Geometry.box(w, h, d, c), [p[0], p[1] - h / 2, p[2]], r);
 
@@ -168,10 +169,11 @@ export class Enemies {
     this.grid = new Grid();
     this.meshes = {};
     for (const [id, T] of Object.entries(ENEMY_TYPES)) {
-      const { g, glow } = T.model();
+      const { g, glow, limbs = [], bob = null } = (ENEMY_MODELS[id] || T.model)();
       this.meshes[id] = {
-        body: game.scene.add(new InstancedMesh(g, new Material(), T.cap)),
+        body: game.scene.add(new InstancedMesh(g, new Material({ gloss: 0.4 }), T.cap)),
         glow: game.scene.add(new InstancedMesh(glow, new Material({ emissive: 1, castShadow: false }), T.cap)),
+        limbs: limbs.map((q) => ({ ...q, mesh: game.scene.add(new InstancedMesh(q.geo, new Material({ gloss: 0.4 }), T.cap * q.at.length)) })), bob,
       };
     }
     this.boss = null;
@@ -934,6 +936,33 @@ export class Enemies {
     this.render(g.time);
   }
 
+  // 다리, 날개, 회전날, 팔: 몸통 행렬에 부위별 회전을 얹는다 (enemymodels.js 의 limbs)
+  poseLimbs(M, i, mat, e, time, scale, tint, em) {
+    const busy = e.charging || e.state === 'wind';
+    e.wk = (e.wk || 0) + ((busy ? 1 : 0) - (e.wk || 0)) * 0.25;   // 예비 동작 정도 (팔 치켜들기, 포신 당기기)
+    const mv = e.mv || 0;
+    for (const L of M.limbs) {
+      const n = L.at.length, amp = L.amp || 0;
+      for (let k = 0; k < n; k++) {
+        const a = L.at[k], ph = (e.gait || 0) * (L.rate || 0) / scale + (a.ph || 0), s = a.s || 1;
+        let x = 0, y = a.yaw || 0, z = 0, px = a.p[0], py = a.p[1], pz = a.p[2];
+        switch (L.kind) {
+          case 'leg': { const w = Math.sin(ph) * amp * mv; if (y) { x = w * Math.cos(y); } else x = w; py += Math.max(0, -Math.cos(ph)) * (L.lift || 0) * mv; break; }
+          case 'crawl': y += Math.sin(ph) * amp * mv * s; z = Math.max(0, -Math.cos(ph)) * (L.lift || 0) * mv; break;
+          case 'flapleg': y += Math.sin(time * L.rate + (a.ph || 0) + k) * amp * 0.4 * s; z = Math.sin(time * L.rate * 0.7 + k * 1.7) * amp; break;
+          case 'roll': x = ((e.gait || 0) * L.rate / scale + (L.idle ? time * L.idle : 0)) % TAU; break;
+          case 'rotor': y = ((time * L.rate * s) + (e.seed || 0)) % TAU; break;
+          case 'drill': z = (time * L.rate * (busy ? 3 : 1)) % TAU; break;
+          case 'flap': z = Math.sin(time * L.rate + (a.ph || 0)) * amp * s; break;
+          case 'arm': x = Math.sin(ph) * amp * mv * (1 - e.wk) + (L.idle ? Math.sin(time * 2.4 + (e.seed || 0)) * L.idle : 0) + (L.wind || 0) * e.wk; z = -s * 0.12 * e.wk; break;
+          case 'gun': pz -= amp * e.wk; if (busy) px += Math.sin(time * 70) * 0.012; break;
+        }
+        const lm = m4.fromTRS([px, py, pz], [x, y, z], L.mirror && s < 0 ? [-1, 1, 1] : [1, 1, 1]);
+        L.mesh.setAt(i * n + k, m4.multiply(mat, lm, tmpM), tint, em);
+      }
+    }
+  }
+
   render(time) {
     const counts = {};
     for (const id in this.meshes) counts[id] = 0;
@@ -981,15 +1010,23 @@ export class Enemies {
       if (e.type === 'brute' && e.state === 'wind') y += Math.abs(Math.sin(e.st * 30)) * 0.05;
       // 맞으면 0.09초 동안 새하얀 실루엣 + 옆으로 퍼졌다 돌아오는 찌그러짐
       const hk = Math.max(0, e.flash) / 0.09, sq = 1 + hk * 0.28;
-      const mat = m4.fromTRS([e.x, y, e.z], [e.rx || 0, e.yaw, roll], [s * sq, s / sq, s * sq]);
+      // 이동 거리로 걸음을 센다: 실제로 움직인 만큼만 다리가 움직여서 발이 미끄러져 보이지 않는다
+      const gd = Math.min(0.6, Math.hypot(e.x - (e.gx ?? e.x), e.z - (e.gz ?? e.z)));
+      e.gx = e.x; e.gz = e.z; e.gait = (e.gait ?? e.seed ?? 0) + gd; e.mv = (e.mv || 0) + (Math.min(1, gd * 34) - (e.mv || 0)) * 0.2;
+      let lean = 0;
+      if (M.bob) { const b = e.gait * M.bob[0] / s; y += Math.abs(Math.sin(b)) * M.bob[1] * e.mv * s; roll += Math.sin(b) * M.bob[2] * e.mv; }
+      else if (e.T.fly) lean = e.mv * 0.22;                       // 날것은 나아가는 쪽으로 숙인다
+      const mat = m4.fromTRS([e.x, y, e.z], [(e.rx || 0) + lean, e.yaw, roll], [s * sq, s / sq, s * sq]);
       const wind = e.state === 'wind' && Math.sin(e.st * 28) > 0, f = e.flash > 0;
       const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.3, 1.22, 1.28]);
-      M.body.setAt(i, mat, tint, f ? 0.5 : wind ? 0.5 : 0.1);
+      const em = f ? 0.5 : wind ? 0.5 : 0.1;
+      M.body.setAt(i, mat, tint, em);
+      if (M.limbs.length) this.poseLimbs(M, i, mat, e, time, s, tint, em);
       const glowK = e.charging || e.state === 'wind' ? 2.2 : 1;
       const gk = e.exposed ? 1.6 + Math.sin(time * 14) * 0.6 : glowK;
       M.glow.setAt(i, mat, e.elite ? [1.6 * glowK, 1.3 * glowK, 0.4] : [gk, gk, gk], 1);
     }
-    for (const id in this.meshes) { this.meshes[id].body.count = counts[id]; this.meshes[id].glow.count = counts[id]; }
+    for (const id in this.meshes) { this.meshes[id].body.count = counts[id]; this.meshes[id].glow.count = counts[id]; for (const q of this.meshes[id].limbs) q.mesh.count = counts[id] * q.at.length; }
     this.aura.count = na; this.bubble.count = nb;
     this.marker.count = nm; this.tele.count = nt; this.teleDisc.count = nd; this.teleLane.count = nl;
     this.marker.dirty = this.tele.dirty = this.teleDisc.dirty = this.teleLane.dirty = true;

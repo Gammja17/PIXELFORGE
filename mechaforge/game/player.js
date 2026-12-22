@@ -1,7 +1,7 @@
 // 플레이어 메카: 능력치 계산, 이동/대시(무적), 조준 보조, 피격, 외형 재조립, 대시 잔상
 
 import { Mesh, Material, Geometry, dampAngle } from '../engine/index.js';
-import { LEGS, FRAMES, HEADS, buildMech, animateMech } from './parts.js';
+import { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } from './parts.js';
 import { WEAPONS, lvOf } from './weapons.js';
 
 // 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
@@ -156,12 +156,9 @@ export class Player {
     // 비행: 떠오르고 다리를 접는다, 아래로 추진 화염
     if (F > 0.01) {
       m.body.position[1] += F * (1.1 + Math.sin(g.time * 3) * 0.08);
-      for (const n of m.legNodes) n.rotation[0] = n.rotation[0] * (1 - F) - 0.85 * F;
       if (F > 0.5 && Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.4, (0.9 + F * 0.3) * this.size, this.z + (Math.random() - 0.5) * 0.4], velocity: [0, -5, 0], life: 0.15, size: 3, sizeEnd: 1, color: [0.8, 1, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
     }
     // 저격: 자세를 낮추고 다리를 벌림 + 조준선
-    m.legNodes.forEach((n, i) => { n.rotation[2] = (i % 2 ? -1 : 1) * 0.25 * S; });
-    if (S > 0.01) m.body.position[1] -= S * 0.16;
     if (!this.sight) {
       this.sight = g.scene.add(new Mesh(Geometry.box(1, 1, 1, [1, 0.25, 0.25]), new Material({ emissive: 1, outline: false, castShadow: false, opacity: 0.6 })));
       this.sight.visible = false;
@@ -418,7 +415,8 @@ export class Player {
     this.place();
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     const fwd = (this.vx * s + this.vz * c) / 10, side = (this.vx * c - this.vz * s) / 10;
-    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.aimYaw - this.yaw, lean: [fwd * 0.25, side * 0.25] });
+    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.aimYaw - this.yaw, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0), crouch: this.mk?.snipe || 0, back: fwd < -0.05 ? -1 : 1 });
+    animateWeapons(m, g.time, dt, (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w && w.fireT !== undefined ? g.time - w.fireT : 9; });
     // 대시: 앞으로 확 숙였다가 복귀 / 사격 반동: 상체가 뒤로 젖혀짐
     this.dashLean = Math.max(0, (this.dashLean || 0) - dt * 4);
     this.recoil = Math.max(0, (this.recoil || 0) - dt * 5);

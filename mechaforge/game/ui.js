@@ -60,6 +60,8 @@ function start() {
     return game.thumbs.get('en-' + type, () => {
       const n = new Node();
       n.add(new Mesh(M.body.geometry, new Material({ color: BESTIARY[type]?.tint || [1.1, 1.05, 1.1] })), new Mesh(M.glow.geometry, new Material({ emissive: 1 })));
+      for (const q of M.limbs) for (const a of q.at) { const c = n.add(new Mesh(q.geo, new Material({ color: BESTIARY[type]?.tint || [1.1, 1.05, 1.1] }))); c.position = [...a.p]; c.rotation = [0, a.yaw || 0, 0]; if (q.mirror && a.s < 0) c.scale = [-1, 1, 1]; }
+      n.previewYaw = 0.6;
       return n;
     }, { size: 56, dots: 56 });
   };

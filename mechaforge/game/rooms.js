@@ -260,7 +260,7 @@ export class Rooms {
     const hx = this.hx, hz = this.hz;
     // 특수 방 (연속으로는 안 나온다). 수축 방어막은 막힌 구조물이 없는 방에서만
     let special = this.force.special ?? null; // force.special: undefined = 무작위, null = 없음
-    if (this.force.special === undefined && this.op === 'survive' && depth >= 4 && !this.lastSpecial && R() < 0.45) special = R() < 0.5 ? 'dark' : 'storm';
+    if (this.force.special === undefined && this.op === 'survive' && depth >= 4 && !this.lastSpecial && R() < 0.3) special = R() < 0.5 ? 'dark' : 'storm';
     // 구역 기믹: 전투 방이면 구역마다 한 번은 꼭 (구역 둘째 방), 그 밖에도 가끔
     else if (this.force.special === undefined && combat && depth >= 1 && !this.lastSpecial && ZONE_GIMMICK[zoneId] && this.op !== 'duel' && (depth >= 3 && depth % 3 === 1 || R() < 0.25)) special = ZONE_GIMMICK[zoneId].id;
     this.special = special; this.lastSpecial = special;
