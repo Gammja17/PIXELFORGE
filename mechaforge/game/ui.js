@@ -1,7 +1,7 @@
 // UI 연결: HUD, 방 정보/문 표지, 격납고(부품 썸네일), 업그레이드 카드(그림), 결과 화면, 터치 버튼 (진입점)
 
 import { boot } from './main.js';
-import { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, MODULES, partPreview } from './parts.js';
+import { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, MODULES, partPreview, buildMech } from './parts.js';
 import { WEAPONS, weaponName, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } from './weapons.js';
 import { computeStats, MODES, STAT_UPS } from './player.js';
 import { ZONES, REWARDS, FACTIONS, ZONE_GIMMICK } from './rooms.js';
@@ -58,6 +58,10 @@ function start() {
   const chipRow = (chips, u = 2) => (chips?.length ? `<span class="chips">${chips.map(([ic, v, cls]) => `<span class="ch2 ${cls || ''}">${icon(ic, u)}${v}</span>`).join('')}</span>` : '');
   // 적 모습 썸네일: 게임 속 모델을 그대로 그린다
   const enemyThumb = (type) => {
+    // 수호자는 몸통 부위로, 최종 보스는 조립된 기체로 그린다
+    type = { worm: 'wormHead', crane: 'craneCore', spider: 'spiderBody', hydra: 'hydraHead' }[type] || type;
+    const boss = FINAL_BOSSES[type];
+    if (boss) return game.thumbs.get('boss-' + type, () => { const n = buildMech(boss.build).root; n.previewYaw = 0.6; return n; }, { size: 56, dots: 56 });
     const M = game?.enemies.meshes[type];
     if (!M) return pixURL('boss', 5);
     return game.thumbs.get('en-' + type, () => {

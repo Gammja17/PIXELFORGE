@@ -303,6 +303,9 @@ export class Rooms {
     // 바닥
     const S = Math.max(hx, hz) * 2 + 34;
     const floor = Geometry.grid(S, S, 48, 48, () => 0, (c) => this.floorColor(Z, c, depth, S / 48));
+    // 방 경계에 가장 가까운 격자선을 경계에 딱 맞춘다 (가장자리가 톱니처럼 깨지지 않게)
+    const cs = S / 48, line = (h) => Math.round((h + S / 2) / cs) * cs - S / 2, lx = line(hx), lz = line(hz);
+    for (let i = 0; i < floor.pos.length; i += 3) for (const [k, l, h] of [[i, lx, hx], [i + 2, lz, hz]]) if (Math.abs(Math.abs(floor.pos[k]) - l) < 1e-3) floor.pos[k] = Math.sign(floor.pos[k]) * h;
     this.addMesh(floor, new Material());
 
     const geo = new Geometry(), glow = new Geometry();
@@ -412,7 +415,7 @@ export class Rooms {
     // 무늬 바닥은 칸(삼각형 둘) 단위로 칠해서 삼각형 얼룩이 생기지 않게
     const snap = (v) => (Z.pattern === 'plates' || Z.pattern === 'checker' ? (Math.floor(v / cs + 24) - 23.5) * cs : v);
     const hx = this.hx, hz = this.hz, x = snap(c[0]), z = snap(c[2]);
-    const inside = Math.abs(x) < hx && Math.abs(z) < hz, border = inside && (Math.abs(x) > hx - 1.2 || Math.abs(z) > hz - 1.2);
+    const mid = (v) => Math.abs((Math.floor(v / cs + 24) - 23.5) * cs), inside = mid(c[0]) < hx && mid(c[2]) < hz, border = inside && (Math.abs(x) > hx - 1.2 || Math.abs(z) > hz - 1.2);
     const n = fbm(x * 0.09 + depth * 3.1, z * 0.09, 3);
     const tone = (n > 0.56 ? Z.floor[2] : n > 0.44 ? Z.floor[1] : Z.floor[0]).slice();
     let col = tone;

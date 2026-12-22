@@ -4,6 +4,7 @@
 //   index.html                — 로컬 개발용 (모듈 그대로 로드)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { Script } from 'node:vm';
 
 function bundle(entry) {
   const mods = new Map(), order = [], wants = [], gives = new Map();
@@ -40,6 +41,7 @@ function bundle(entry) {
 function emit({ entry, page, out, dev }) {
   const html = readFileSync(page, 'utf8');
   const js = bundle(entry);
+  new Script(js, { filename: `${out}.js` }); // 문법 검사 (같은 이름을 두 번 가져오는 실수 등). 실행하지는 않는다
   const head = html.match(/^[\s\S]*?<\/style>/)[0];
   const body = html.slice(head.length);
   const doc = (script) => `<!doctype html>

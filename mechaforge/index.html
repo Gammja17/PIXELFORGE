@@ -834,6 +834,10 @@
   .ch2 { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #fff; white-space: nowrap; }
   .ch2.bad { color: #ff8f8f; } .ch2 img { display: block; }
   .ch2.text { font-weight: 600; white-space: normal; color: #c9cddb; }
+  /* 설명 칸의 줄 자르기는 바깥 span 하나에만 (안쪽 칩까지 걸리면 세로로 쌓인다) */
+  .ui-short #tabdesc > span { display: block; -webkit-line-clamp: none; overflow: visible; }
+  #tabdesc .chips .ch2 span, .ui-short #tabdesc .chips .ch2 span { display: inline; overflow: visible; line-height: 1.2; }
+  .ui-short #tabdesc .chips, .ui-vshort #tabdesc .chips { display: flex; flex-wrap: wrap; } #tabdesc .ch2, .ui-short #tabdesc .ch2 { display: inline-flex; line-height: 1.3; }
   #tabdesc .chips { font-size: 12px; } #tabdesc { min-height: 56px; }
   #scrapline, #stchips { display: inline-flex; align-items: center; gap: 6px; }
   .card .art { height: 128px; } .card .art > img.px-img { max-height: 112px; }

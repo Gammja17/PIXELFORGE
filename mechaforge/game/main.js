@@ -3,6 +3,7 @@
 //  hangar → play ⇄ (levelup → install) → transition(다음 방) … → boss → victory
 //                      ↘ dying → over
 
+import { buildHangar } from './hangar.js';
 import { Engine, Geometry, Mesh, Material, clamp, damp, v3 } from '../engine/index.js';
 import { Fx } from './fx.js';
 import { Shots, WeaponSystem, WEAPONS, weaponName, ARCS, ARC_FREE, slotArc } from './weapons.js';
@@ -86,27 +87,7 @@ export class Game {
   }
 
   // ---- 격납고 ----
-  buildHangarProps() {
-    const g = new Geometry();
-    g.merge(Geometry.grid(40, 40, 20, 20, () => -0.02, (c) => ((Math.floor(c[0] / 2) + Math.floor(c[2] / 2)) & 1 ? [0.2, 0.2, 0.25] : [0.17, 0.17, 0.21])));
-    g.merge(Geometry.cylinder(1.9, 2.1, 0.16, 8, [0.3, 0.31, 0.36]));
-    g.merge(Geometry.cylinder(1.65, 1.65, 0.03, 8, [0.4, 0.42, 0.48]), { position: [0, 0.16, 0] });
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2; // 카메라 쪽 정면을 비워 둬서 기둥이 기체를 가리지 않게
-      g.merge(Geometry.box(0.24, 2.6, 0.24, [0.36, 0.36, 0.42]), { position: [Math.cos(a) * 3.2, 0, Math.sin(a) * 3.2] });
-      g.merge(Geometry.box(0.3, 0.12, 0.3, [0.95, 0.75, 0.2]), { position: [Math.cos(a) * 3.2, 2.6, Math.sin(a) * 3.2] });
-      g.merge(Geometry.box(1.2, 0.1, 0.1, [0.4, 0.4, 0.46]), { position: [Math.cos(a) * 2.6, 2.4, Math.sin(a) * 2.6], rotation: [0, -a, 0] });
-    }
-    for (let i = 0; i < 6; i++) g.merge(Geometry.box(1, 0.7, 0.8, [0.75, 0.55, 0.2]), { position: [-6 + (i % 3) * 1.1, 0, -5 - Math.floor(i / 3) * 0.9] });
-    this.hangar = this.scene.add(new Mesh(g, new Material()));
-    const ring = new Geometry();
-    ring.merge(Geometry.cylinder(2.02, 2.02, 0.05, 8, [0.4, 0.9, 1], { caps: false }), { position: [0, 0.07, 0] });
-    this.hangarGlow = this.scene.add(new Mesh(ring, new Material({ emissive: 1, outline: false, castShadow: false })));
-    this.hangarLights = [
-      { position: [2.5, 3.5, 2.5], color: [1, 0.85, 0.65], radius: 7, intensity: 0.7 },
-      { position: [-2.5, 2, -1], color: [0.4, 0.7, 1], radius: 6, intensity: 0.6 },
-    ];
-  }
+  buildHangarProps() { this.hangar = buildHangar(this.scene); this.hangarLights = this.hangar.lights; }
   hangarLighting() {
     const sc = this.scene;
     sc.sun.direction = [0.4, 0.8, 0.5]; sc.sun.color = [1, 0.92, 0.85]; sc.sun.intensity = 0.65;
@@ -142,7 +123,7 @@ export class Game {
     this.combo = 0; this.comboT = 0;
     this.level = 1; this.xp = 0; this.xpNeed = xpNeedFor(1); this.pendingLevels = 0; this.pendingCrates = 0; this.cardT = -99; this.chips = 1 + this.mods.chips;
     this.enemies.clear(); this.shots.clear(); this.pickups.clear();
-    this.hangar.visible = this.hangarGlow.visible = false;
+    this.hangar.show(false);
     this.player.mech.root.visible = true;
     this.rooms.newRun();
     this.rooms.enter('start', 'E');
@@ -161,7 +142,7 @@ export class Game {
     this.mods = NO_MODS;
     this.escorts = []; this.archUpdate?.(0);
     this.fx.extraLights = this.hangarLights;
-    this.hangar.visible = this.hangarGlow.visible = true;
+    this.hangar.show(true);
     this.hangarLighting();
     this.player.mech.root.visible = true;
     this.setSelection(this.selection);
@@ -490,7 +471,7 @@ export class Game {
       p.buildFlash = Math.max(0, p.buildFlash - dt);
       p.animate(dt, 0);
       this.fx.extraLights = this.hangarLights;
-      this.hangarGlow.material.color = [1, 1, 1].map((v) => v * (0.75 + 0.25 * Math.sin(this.engine.time * 3)));
+      this.hangar.update(this.engine.time, dt, this.fx);
     }
     this.fx.update(simDt, dt);
     this.updateCamera(dt);
@@ -504,7 +485,7 @@ export class Game {
     const hangar = this.state === 'hangar';
     const install = this.state === 'install';
     // 줌: 장착 연출이나 오버드라이브로는 바뀌지 않고, 레벨 성장에 따라 아주 천천히만 물러난다
-    const worldShort = hangar ? (h > w ? 4.6 : 5.6) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35);
+    const worldShort = hangar ? (h > w ? 4.8 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35);
     const goal = worldShort * (h / short);
     cam.viewHeight = Math.abs(cam.viewHeight - goal) < 0.01 ? goal : damp(cam.viewHeight, goal, hangar ? 5 : 1.2, dt);
     const sinP = Math.sin(cam.pitch);
