@@ -10,6 +10,7 @@ import { setGeo, transcendGeo } from './sets.js';
 import { DARK, GREY, STEEL, add, box, cbox, zcyl, zloft, put, fin, ring, loft, ik2 } from './shapes.js';
 import { LEG_RIG, ARM_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, armGeo, frameGeo, headGeo, fistGeo } from './mechgeo.js';
 import { WEAPON_MODELS } from './weaponmodels.js';
+import { evoModel } from './evomodels.js';
 export { WEAPON_MODELS } from './weaponmodels.js';
 
 // ---- 도색 ----
@@ -250,14 +251,14 @@ export function buildMech(loadout) {
   for (const s of SLOT_IDS) { const n = upper.add(new Node(s)); n.position = [...slotPos(F, s)]; slotNodes[s] = n; }
   const used = new Set();
   for (const w of loadout.weapons || []) {
-    const model = cached(key('w-' + w.id), () => WEAPON_MODELS[w.id](P));
+    const model = cached(key((w.evo ? 'e-' : 'w-') + w.id), () => w.evo ? evoModel(w.id, P) : WEAPON_MODELS[w.id](P));
     const n = slotNodes[w.slot];
     if (!n) continue;
     used.add(w.slot);
     const inner = n.add(new Node('weapon'));
     if (w.slot.startsWith('sh') && w.id !== 'missile') inner.position = [0, 0.16, 0];
     // 무기는 기체보다 눈에 띄게 크게 (팔 1.15, 어깨/등/허리 1.3, 진화하면 더)
-    const base = (w.evo ? 1.45 : 1) * (w.slot.startsWith('arm') ? 1.15 : 1.3);
+    const base = (w.evo ? 1.3 : 1) * (w.slot.startsWith('arm') ? 1.15 : 1.3);
     inner.scale = [base, base, base];
     mk(inner, model.geo, 0, 'w:' + w.slot);
     const blade = model.glow ? mk(inner, model.glow, 0.9, 'w:' + w.slot) : null;
@@ -321,12 +322,12 @@ export function partPreview(kind, id, paint = 'rx') {
     const m = buildMech({ legs: id, paint, frame: 'standard', weapons: [], modules: {} });
     m.upper.visible = false; animateMech(m, {}, { move: 0, dt: 1e-4, t: 0, legs: id }); m.root.previewYaw = 0.7;
     return m.root;
-  } else if (kind === 'weapon') { const w = WEAPON_MODELS[id](P); show(w.geo); show(w.glow, 0.9); for (const q of w.parts || []) for (const [geo, e] of [[q.geo, 0], [q.glow, 0.9]]) if (geo) { const m = root.add(new Mesh(geo, new Material({ emissive: e, gloss: e ? 0 : 0.5 }))); m.position = [...q.pos]; if (q.rot) m.rotation = [...q.rot]; } }
+  } else if (kind === 'weapon' || kind === 'evolve') { const w = kind === 'evolve' ? evoModel(id, P) : WEAPON_MODELS[id](P); show(w.geo); show(w.glow, 0.9); for (const q of w.parts || []) for (const [geo, e] of [[q.geo, 0], [q.glow, 0.9]]) if (geo) { const m = root.add(new Mesh(geo, new Material({ emissive: e, gloss: e ? 0 : 0.5 }))); m.position = [...q.pos]; if (q.rot) m.rotation = [...q.rot]; } }
   else if (kind === 'module') { const m = moduleGeo(id, Math.min(2, MODULES[id].max), P); show(m.geo); show(m.glow, 0.95); if (id === 'reactor' || id === 'antenna' || id === 'armor') show(frameGeo('standard', P)); }
   // 납작한 칼날은 넓은 면이 보이게 돌리고, 긴 무기는 비스듬히 들어 그림 칸을 채운다
   const LONG = { saber: [-0.75, 0, 1.45], rod: [-0.6, 0, 0], laser: [-0.35, 0, 0], gauss: [-0.35, 0, 0], harpoon: [-0.35, 0, 0], mg: [-0.25, 0, 0] };
-  if (kind === 'weapon' && LONG[id]) { const tilt = new Node('tilt'); for (const c of [...root.children]) { root.remove(c); tilt.add(c); } tilt.rotation = LONG[id]; root.add(tilt); }
-  root.previewYaw = kind === 'weapon' ? null : id === 'booster' ? 2.5 : id === 'shield' ? -0.9 : 0.6;
+  if ((kind === 'weapon' || kind === 'evolve') && LONG[id]) { const tilt = new Node('tilt'); for (const c of [...root.children]) { root.remove(c); tilt.add(c); } tilt.rotation = LONG[id]; root.add(tilt); }
+  root.previewYaw = kind === 'weapon' || kind === 'evolve' ? null : id === 'booster' ? 2.5 : id === 'shield' ? -0.9 : 0.6;
   return root;
 }
 

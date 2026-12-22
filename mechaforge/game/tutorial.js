@@ -23,7 +23,7 @@ const STEPS = [
   { id: 'move', title: '이동', text: '움직여 보기', keys: ['W', 'A', 'S', 'D'], touch: '왼쪽 화면 드래그', need: 8 },
   { id: 'attack', title: '공격', text: '벌레 5마리 처치', keys: ['J'], mouse: '마우스로 조준 + 왼쪽 클릭', touch: '공격 버튼 (자동 조준)', btn: 'atkbtn', need: 5 },
   { id: 'dash', title: '대시', text: '대시 중엔 무적. 2번!', keys: ['Space', 'Shift'], touch: '대시 버튼', btn: 'dashbtn', need: 2 },
-  { id: 'grow', title: '성장', text: '초록 결정을 모아 카드 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치', need: 5 },
+  { id: 'grow', title: '성장', text: '결정을 모아 카드 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치', need: 5 },
   { id: 'special', title: '특수기', text: '큰 한 방!', keys: ['K'], mouse: '오른쪽 클릭', touch: '특수 버튼', btn: 'spbtn' },
   { id: 'mode', feat: 'mode', title: '변형', text: '모드 바꾸기', keys: ['E', 'Tab'], touch: '초록 변형 버튼', btn: 'modebtn' },
   { id: 'od', feat: 'od', title: '오버드라이브', text: '8초간 거대화!', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn' },

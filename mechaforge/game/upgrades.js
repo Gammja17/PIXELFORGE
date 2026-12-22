@@ -84,7 +84,7 @@ export function cardImage(game, c) {
   const paint = game.player.loadout.paint;
   // 무기는 옆모습 (총 모양이 한눈에)
   const side = Math.PI / 2 + 0.4;
-  if (c.kind === 'evolve') return game.thumbs.get(`e2-${c.id}-${paint}`, () => partPreview('weapon', c.id, paint), { size: 104, dots: 34, yaw: side });
+  if (c.kind === 'evolve') return game.thumbs.get(`e2-${c.id}-${paint}`, () => partPreview('evolve', c.id, paint), { size: 104, dots: 34, yaw: side });
   if (c.kind === 'weapon') return game.thumbs.get(`w2-${c.id}-${paint}`, () => partPreview('weapon', c.id, paint), { size: 104, dots: 34, yaw: side });
   if (c.kind === 'module') return game.thumbs.get(`m2-${c.id}-${paint}`, () => partPreview('module', c.id, paint), { size: 104, dots: 34 });
   if (c.kind === 'stat') return pixURL(c.id, 6);

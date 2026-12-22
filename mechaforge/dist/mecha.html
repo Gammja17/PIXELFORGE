@@ -4960,6 +4960,178 @@ const face2 = [0.82, 0.84, 0.88];
 return { LEG_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, ARM_RIG, armGeo, frameGeo, headGeo, fistGeo };
 })();
 
+__m["game/evomodels.js"] = (() => {
+// 진화 무기 외형: 검은 강철 + 금장으로 다시 칠하고, 무기마다 고유한 장치를 덧붙인다
+//  add(g, gl, ex, C): g = 쇠 부분, gl = 빛나는 부분, ex(geo, glow, 옵션) = 따로 도는 부분, C = 무기 대표 색
+const { Geometry } = __m["engine/index.js"];
+const { SIG, WEAPON_MODELS, sawBlade } = __m["game/weaponmodels.js"];
+const { GREY, BONE, lit, add, cbox, zcyl, xcyl, zloft, put, pipe, fin, ring } = __m["game/shapes.js"];
+
+const S2 = [-1, 1], TAU = Math.PI * 2, GOLD = [1, 0.8, 0.32], INK = [0.31, 0.31, 0.42], HOT = [1, 0.95, 0.7];
+const zring = (g, r, t, h, n, c, p) => add(g, ring(r, t, h, n, c), p, [Math.PI / 2, 0, 0]);
+const claw = (g, len, w, c, p, r) => put(g, [[0, w, w, 0.3], [len * 0.55, w * 0.7, w * 0.7, 0.3, w * 0.5], [len, w * 0.1, w * 0.1, 0.3, w * 0.1]], c, p, r);
+
+const EVO_ADD = {
+  // 위아래로 총열 뭉치 둘을 더 달고 큰 탄통을 문다
+  mg(g, gl, ex, C) {
+    for (const s of S2) {
+      const b = new Geometry(), f = new Geometry();
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; zcyl(b, 0.026, 0.6, GREY, [Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0], 5); }
+      zcyl(b, 0.1, 0.06, GOLD, [0, 0, 0.44], 8); zcyl(f, 0.07, 0.02, C, [0, 0, 0.6], 6);
+      ex(b, f, { pos: [s * 0.24, 0.12, 0.2], spin: 'z', idle: -1.2, fire: -40 });
+      zloft(g, [[-0.2, 0.12, 0.14], [0.02, 0.2, 0.2], [0.22, 0.18, 0.18]], INK, [s * 0.24, 0.12, 0]);
+    }
+    zcyl(g, 0.17, 0.22, INK, [0, 0.24, -0.34], 10); zcyl(gl, 0.1, 0.24, C, [0, 0.24, -0.35], 8);
+  },
+  // 용머리: 벌린 턱, 뿔, 목구멍의 불빛
+  shotgun(g, gl, ex, C) {
+    zloft(g, [[0.34, 0.42, 0.08], [0.6, 0.46, 0.14], [0.92, 0.2, 0.06, 0.3, 0.04]], INK, [0, 0.2, 0]); zloft(g, [[0.34, 0.34, 0.06], [0.62, 0.36, 0.08], [0.84, 0.16, 0.04, 0.3, -0.06]], GOLD, [0, -0.1, 0]);
+    for (const s of S2) {
+      for (let i = 0; i < 3; i++) add(g, Geometry.cone(0.03, 0.12, 4, BONE), [s * (0.17 - i * 0.03), 0.16, 0.64 + i * 0.1], [Math.PI, 0, 0]);
+      fin(g, 0.42, 0.13, 0.08, GOLD, [s * 0.16, 0.26, 0.42], [-1.15, 0, -s * 0.4], 0.1); cbox(gl, 0.05, 0.05, 0.1, [1, 0.25, 0.1], [s * 0.2, 0.25, 0.66]);
+    }
+    zcyl(gl, 0.12, 0.03, C, [0, 0.05, 0.78], 8);
+  },
+  // 양옆에 접히는 날개 포드를 달아 발사관이 두 배
+  missile(g, gl, ex, C) {
+    for (const s of S2) {
+      zloft(g, [[-0.26, 0.2, 0.3], [-0.18, 0.28, 0.42], [0.18, 0.28, 0.44], [0.24, 0.22, 0.38]], INK, [s * 0.47, 0.3, 0], [0, s * 0.12, 0]);
+      for (let i = 0; i < 4; i++) { const x = s * 0.5 + (i % 2 ? 0.065 : -0.065), y = 0.21 + (i > 1 ? 0.17 : 0); zcyl(g, 0.062, 0.05, GOLD, [x, y, 0.22], 7); add(gl, Geometry.cone(0.045, 0.14, 6, C), [x, y, 0.26], [Math.PI / 2, 0, 0]); }
+      fin(g, 0.4, 0.26, 0.05, GOLD, [s * 0.52, 0.5, -0.14], [-0.5, 0, -s * 0.35], 0.3);
+    }
+    put(g, [[0, 0.3, 0.2, 0.3], [0.1, 0.2, 0.12, 0.3]], GOLD, [0, 0.5, -0.16]); add(gl, Geometry.icosphere(0.06, 0, C), [0, 0.64, -0.16]);
+  },
+  // 세 갈래 집속기와 큰 집광 고리
+  laser(g, gl, ex, C) {
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + Math.PI / 2, x = Math.cos(a) * 0.27, y = Math.sin(a) * 0.27; zloft(g, [[0, 0.06, 0.06], [0.3, 0.12, 0.12], [0.86, 0.03, 0.03, 0.3, -y * 0.5, -x * 0.5]], INK, [x, y, 0.2]); zcyl(gl, 0.03, 0.34, C, [x * 1.12, y * 1.12, 0.34], 5); }
+    const r = new Geometry(), f = new Geometry(); zring(r, 0.36, 0.06, 0.06, 12, GOLD, [0, 0, 0]); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; cbox(f, 0.08, 0.08, 0.09, C, [Math.cos(a) * 0.35, Math.sin(a) * 0.35, -0.03]); }
+    ex(r, f, { pos: [0, 0, 0.34], spin: 'z', idle: -1, fire: -14 });
+  },
+  // 광자 대검: 두꺼운 이중 날과 날개꼴 코등이
+  saber(g, gl) {
+    for (const s of S2) {
+      zloft(gl, [[0.6, 0.05, 0.05, 0.1], [0.72, 0.2, 0.05, 0.1], [1.72, 0.16, 0.045, 0.1, 0, -s * 0.03], [2.2, 0.01, 0.02, 0.1, 0, -s * 0.12]], [0.55, 0.78, 1], [s * 0.2, 0.04, 0]);
+      fin(g, 0.5, 0.18, 0.07, GOLD, [s * 0.1, 0.04, 0.42], [Math.PI / 2 - 0.55, 0, -s * 0.95], 0.1);
+      zloft(g, [[0.44, 0.05, 0.09], [0.7, 0.09, 0.1], [1.05, 0.02, 0.05]], INK, [s * 0.15, 0.04, 0]);
+    }
+    zloft(gl, [[1.6, 0.16, 0.07], [2.1, 0.1, 0.06], [2.5, 0.01, 0.03]], HOT, [0, 0.04, 0]);
+    add(gl, Geometry.icosphere(0.08, 0, [0.8, 0.95, 1]), [0, 0.12, 0.4]);
+  },
+  // 부채꼴로 펼친 비행 포대 네 장 추가
+  funnel(g, gl, ex, C) {
+    for (const s of S2) for (let i = 0; i < 2; i++) { const r = [-0.25, 0, -s * (1.15 + i * 0.4)], p = [s * 0.3, 0.12 - i * 0.05, -0.08]; fin(g, 0.82 - i * 0.16, 0.2, 0.08, i ? GOLD : INK, p, r, 0.12); fin(gl, 0.56 - i * 0.1, 0.05, 0.1, C, [p[0], p[1] + 0.03, p[2] + 0.02], r, 0.3); }
+    add(g, ring(0.24, 0.05, 0.06, 10, GOLD), [0, 0.2, 0.1], [Math.PI / 2, 0, 0]); add(gl, Geometry.icosphere(0.1, 1, HOT), [0, 0.2, 0.14]);
+  },
+  // 푸른 지옥불: 악마 뿔 화구와 푸른 불꽃
+  flamer(g, gl) {
+    const B = [0.35, 0.6, 1];
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + Math.PI / 2; claw(g, 0.34, 0.09, i ? INK : GOLD, [Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.7], [Math.PI / 2, 0, 0]); }
+    add(gl, Geometry.cone(0.1, 0.42, 7, B), [0, 0, 0.8], [Math.PI / 2, 0, 0]); add(gl, Geometry.cone(0.05, 0.3, 6, [0.85, 0.95, 1]), [0, 0.01, 0.8], [Math.PI / 2, 0, 0]);
+    for (const s of S2) { fin(g, 0.44, 0.13, 0.08, GOLD, [s * 0.2, 0.32, 0.0], [-0.7, 0, -s * 0.5], 0.1); zcyl(gl, 0.05, 0.36, B, [s * 0.25, 0.26, -0.28], 6); }
+    zcyl(g, 0.12, 0.46, INK, [0, 0.42, -0.34], 10); zcyl(gl, 0.125, 0.08, B, [0, 0.42, -0.14], 10);
+  },
+  // 뇌룡: 끝이 용 발톱이 되고 등줄기를 따라 번개 가시
+  rod(g, gl) {
+    const E = [0.6, 0.85, 1];
+    for (let i = 0; i < 6; i++) { const z = 0.36 + i * 0.165; fin(gl, 0.2 - i * 0.014, 0.1, 0.04, E, [0, 0.06, z], [-0.6, 0, 0], 0.05); for (const s of S2) fin(g, 0.12, 0.07, 0.04, GOLD, [s * 0.05, 0.02, z], [-0.5, 0, -s * 1.3], 0.05); }
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + Math.PI / 2; claw(g, 0.3, 0.07, GOLD, [Math.cos(a) * 0.05, Math.sin(a) * 0.05, 1.26], [Math.PI / 2 + Math.sin(a) * -0.4, 0, -Math.cos(a) * 0.5]); }
+    add(gl, Geometry.icosphere(0.09, 0, E), [0, 0.02, 1.36]);
+  },
+  // 두 겹 대형 톱날이 반대로 돈다
+  saw(g, gl, ex, C) {
+    ex(sawBlade(0.43, 10, INK, GOLD, 0.06), null, { pos: [0, 0.04, 0.34], spin: 'y', idle: -4, fire: -24 });
+    const f = new Geometry(); add(f, ring(0.3, 0.05, 0.02, 14, C), [0, 0.02, 0]); ex(null, f, { pos: [0, 0.06, 0.34], spin: 'y', idle: -4, fire: -24 });
+    for (const s of S2) fin(g, 0.36, 0.14, 0.06, GOLD, [s * 0.14, 0.12, -0.06], [-0.9, 0, -s * 0.5], 0.1);
+  },
+  // 쌍둥이 탑과 번개 왕관
+  tesla(g, gl, ex, C) {
+    for (const s of S2) {
+      add(g, Geometry.cylinder(0.04, 0.08, 0.46, 7, INK), [s * 0.28, 0.08, 0]); for (let i = 0; i < 4; i++) add(g, ring(0.12 - i * 0.012, 0.05, 0.04, 8, GOLD), [s * 0.28, 0.14 + i * 0.09, 0]);
+      add(gl, Geometry.icosphere(0.08, 1, C), [s * 0.28, 0.6, 0]); pipe(gl, [[s * 0.28, 0.6, 0], [s * 0.2, 0.72, 0.04], [s * 0.15, 0.66, 0], [s * 0.06, 0.76, 0]], 0.014, HOT);
+    }
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; fin(g, 0.24, 0.09, 0.04, GOLD, [Math.sin(a) * 0.12, 0.8, Math.cos(a) * 0.12], [Math.cos(a) * 0.5, a, -Math.sin(a) * 0.5], 0.1); }
+  },
+  // 드럼 양옆에 살포 날개, 붉은 경고등 줄
+  mine(g, gl, ex, C) {
+    for (const s of S2) { xcyl(g, 0.24, 0.07, INK, [s * 0.27, 0.18, 0], 12); xcyl(gl, 0.13, 0.09, [1, 0.35, 0.2], [s * 0.27, 0.18, 0], 8); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; cbox(g, 0.06, 0.08, 0.08, GOLD, [s * 0.28, 0.18 + Math.sin(a) * 0.25, Math.cos(a) * 0.25], [a, 0, 0]); } }
+    zloft(g, [[0, 0.5, 0.05], [0.3, 0.62, 0.07, 0.3, -0.12]], INK, [0, -0.12, 0.12]); for (let i = 0; i < 4; i++) cbox(gl, 0.07, 0.05, 0.05, C, [-0.2 + i * 0.133, -0.2, 0.42]);
+  },
+  // 광륜: 두 배로 큰 금빛 원반이 하나 더, 햇살 돌기
+  disc(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry(); add(b, ring(0.52, 0.06, 0.05, 18, GOLD), [0.025, 0, 0], [0, 0, Math.PI / 2]); add(f, ring(0.45, 0.03, 0.07, 18, C), [0.035, 0, 0], [0, 0, Math.PI / 2]);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; put(f, [[0, 0.03, 0.1, 0], [i % 2 ? 0.14 : 0.24, 0.02, 0.01, 0]], HOT, [0, Math.cos(a) * 0.5, Math.sin(a) * 0.5], [a, 0, 0]); }
+    ex(b, f, { pos: [0.12, 0.1, 0], spin: 'x', idle: -2, fire: -18 });
+  },
+  // 지진 발생기: 넓은 톱니 머리와 옆 배기통
+  stomp(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry(); put(b, [[-0.1, 0.4, 0.4, 0.6], [0, 0.6, 0.6, 0.6], [0.08, 0.5, 0.5, 0.6]], INK);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; add(b, Geometry.cone(0.06, 0.18, 4, GOLD), [Math.sin(a) * 0.25, -0.02, Math.cos(a) * 0.25], [Math.PI, 0, 0]); } add(f, ring(0.32, 0.05, 0.04, 10, C), [0, 0.0, 0]);
+    ex(b, f, { pos: [0, -0.52, 0.04], bob: 0.03, drop: 0.16 });
+    for (const s of S2) { add(g, Geometry.cylinder(0.05, 0.06, 0.4, 7, GREY), [s * 0.24, 0.08, -0.1], [-0.3, 0, -s * 0.25]); cbox(gl, 0.06, 0.22, 0.05, [1, 0.45, 0.15], [s * 0.2, 0.04, 0.13]); }
+    put(g, [[0, 0.3, 0.3, 0.4], [0.12, 0.14, 0.14, 0.4]], GOLD, [0, 0.24, 0]);
+  },
+  // 블랙홀: 검은 구가 커지고 넓은 강착 원반이 돈다
+  gravity(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry(); add(b, Geometry.icosphere(0.21, 1, [0.02, 0.01, 0.05]));
+    add(f, ring(0.5, 0.1, 0.015, 20, [1, 0.6, 0.35]), [0, 0, 0]); add(f, ring(0.39, 0.09, 0.02, 18, [1, 0.85, 0.6]), [0, 0, 0]); add(f, ring(0.56, 0.03, 0.02, 20, C), [0, 0, 0], [0.12, 0, 0]);
+    ex(b, f, { pos: [0, 0.64, 0], rot: [0.35, 0, 0.2], spin: 'y', idle: 1.4, fire: 9, bob: 0.03 });
+    for (const s of S2) claw(g, 0.5, 0.12, GOLD, [s * 0.26, 0.2, 0], [0, -s * Math.PI / 2, -s * 0.3]);
+  },
+  // 초전자포: 레일 길이 연장, 감은 코일 넷, 뒤 방열 날개
+  gauss(g, gl, ex, C) {
+    for (let i = 0; i < 4; i++) zring(g, 0.24 - i * 0.02, 0.06, 0.07, 10, i % 2 ? INK : GOLD, [0, 0.13, 0.42 + i * 0.22]);
+    for (const s of S2) { zloft(g, [[1.0, 0.09, 0.18], [1.4, 0.06, 0.12], [1.62, 0.02, 0.02]], INK, [s * 0.13, 0.13, 0]); fin(g, 0.44, 0.2, 0.05, GOLD, [s * 0.14, 0.24, -0.3], [-0.9, 0, -s * 0.45], 0.15); }
+    cbox(gl, 0.09, 0.07, 1.2, C, [0, 0.13, 0.9]); zcyl(gl, 0.09, 0.05, HOT, [0, 0.12, -0.46], 8);
+  },
+  // 등대: 돔 위에 도는 렌즈 네 개
+  turret(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry(); put(b, [[0, 0.3, 0.3, 0.5], [0.08, 0.38, 0.38, 0.5], [0.16, 0.2, 0.2, 0.5]], GOLD); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; cbox(b, 0.1, 0.12, 0.1, INK, [Math.sin(a) * 0.2, 0.06, Math.cos(a) * 0.2], [0, a, 0]); cbox(f, 0.07, 0.08, 0.04, C, [Math.sin(a) * 0.26, 0.06, Math.cos(a) * 0.26], [0, a, 0]); }
+    add(f, Geometry.icosphere(0.09, 1, HOT), [0, 0.22, 0]); ex(b, f, { pos: [0, 0.64, 0], spin: 'y', idle: 2.2, fire: 5 });
+    add(g, ring(0.38, 0.06, 0.07, 12, GOLD), [0, 0.18, 0]);
+  },
+  // 융단 폭격: 옆으로 포신 네 문 추가
+  cluster(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry();
+    for (const s of S2) for (const k of [0, 1]) { const x = s * (0.3 + k * 0.06), z = 0.06 - k * 0.24, h = 0.44 + k * 0.1; add(b, Geometry.cylinder(0.08, 0.075, h, 7, INK), [x, 0, z]); add(b, Geometry.cylinder(0.1, 0.1, 0.06, 7, GOLD), [x, h - 0.06, z]); add(f, Geometry.cylinder(0.06, 0.06, 0.02, 7, C), [x, h, z]); }
+    ex(b, f, { pos: [0, 0.12, -0.02], rot: [0.35, 0, 0], recoilY: 0.14 });
+    put(g, [[-0.06, 0.62, 0.3], [0.04, 0.74, 0.4], [0.14, 0.66, 0.32]], INK); cbox(gl, 0.7, 0.04, 0.04, C, [0, 0.04, 0.2]);
+  },
+  // 양옆 작살 두 발 장전, 뱃머리 장식
+  harpoon(g, gl, ex, C) {
+    for (const s of S2) { const b = new Geometry(); zcyl(b, 0.025, 0.8, GREY, [0, 0, 0], 5); zloft(b, [[0.7, 0.05, 0.05], [0.78, 0.18, 0.05], [1.02, 0.01, 0.02]], GOLD); ex(b, null, { pos: [s * 0.22, 0.24, 0.1], slide: 0.6 }); zloft(g, [[-0.2, 0.1, 0.12], [0, 0.16, 0.16], [0.26, 0.12, 0.12]], INK, [s * 0.22, 0.24, 0]); zcyl(gl, 0.055, 0.03, C, [s * 0.22, 0.24, 0.26], 6); }
+    fin(g, 0.4, 0.2, 0.07, GOLD, [0, 0.36, -0.2], [-0.8, 0, 0], 0.1);
+  },
+  // 얼음 결정 왕관과 서리 고리
+  frost(g, gl, ex, C) {
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; const q = new Geometry(); put(q, [[0, 0.07, 0.07, 0.6], [0.16, 0.09, 0.09, 0.6], [0.28 + (i % 2) * 0.08, 0.01, 0.01, 0.6]], [0.75, 0.92, 1]); add(i % 2 ? gl : g, q, [Math.cos(a) * 0.17, 0.18 + Math.sin(a) * 0.17, 0.4], [Math.PI / 2 - Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55]); }
+    for (const s of S2) fin(g, 0.42, 0.18, 0.06, GOLD, [s * 0.16, 0.3, -0.12], [-0.7, 0, -s * 0.5], 0.1);
+    const f = new Geometry(); zring(f, 0.34, 0.03, 0.03, 14, C, [0, 0, 0]); ex(null, f, { pos: [0, 0.18, 0.3], spin: 'z', idle: 1, fire: 8 });
+  },
+  // 지각 분쇄기: 옆 드릴 둘
+  drill(g, gl, ex, C) {
+    for (const s of S2) { const b = new Geometry(); for (let i = 0; i < 4; i++) zloft(b, [[0, 0.17 - i * 0.04, 0.17 - i * 0.04, 0.4], [0.1, 0.13 - i * 0.035, 0.13 - i * 0.035, 0.4]], i % 2 ? GREY : GOLD, [0, 0, i * 0.1], [0, 0, i * 0.5]); ex(b, null, { pos: [s * 0.27, 0.18, 0.2], spin: 'z', idle: -1.4, fire: -26, slide: -0.2 }); zloft(g, [[-0.2, 0.14, 0.16], [-0.05, 0.22, 0.24], [0.2, 0.2, 0.2]], INK, [s * 0.27, 0.18, 0]); cbox(gl, 0.05, 0.05, 0.2, C, [s * 0.37, 0.2, 0.04]); }
+  },
+  // 네온 핀볼: 총열 위 탄창 고리와 별 장식
+  ricochet(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry(); zring(b, 0.27, 0.05, 0.08, 12, GOLD, [0, 0, 0]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; add(f, Geometry.icosphere(0.055, 0, i % 2 ? C : [1, 0.5, 0.9]), [Math.cos(a) * 0.25, Math.sin(a) * 0.25, -0.04]); }
+    ex(b, f, { pos: [0, 0.04, 0.14], spin: 'z', idle: 1.6, fire: -14 });
+    zloft(g, [[0.34, 0.2, 0.2], [0.44, 0.22, 0.24], [0.94, 0.17, 0.19], [1.02, 0.2, 0.22]], INK, [0, 0.06, 0]); for (const s of S2) cbox(gl, 0.03, 0.05, 0.5, C, [s * 0.11, 0.08, 0.68]);
+  },
+};
+
+/** 진화한 무기 모델: 형식은 WEAPON_MODELS 와 같다 */
+function evoModel(id, P) {
+  const m = WEAPON_MODELS[id]({ ...P, main: INK, sub: lit(P.sub || INK, 0.85), acc: GOLD, trim: GOLD }), extra = EVO_ADD[id];
+  if (!extra) return m;
+  const gl = new Geometry(), parts = [...(m.parts || [])];
+  extra(m.geo, gl, (geo, glow, o) => parts.push({ ...o, geo, glow }), SIG[id]);
+  if (gl.vertexCount) { if (m.glow) add(m.glow, gl); else parts.push({ geo: null, glow: gl, pos: [0, 0, 0] }); }
+  return { ...m, parts };
+}
+
+return { EVO_ADD, evoModel };
+})();
+
 __m["game/parts.js"] = (() => {
 // 메카 부품 정의 + 조립 (엔진 기본 도형을 merge 해서 부품 하나 = 메시 하나)
 //
@@ -4973,6 +5145,7 @@ const { setGeo, transcendGeo } = __m["game/sets.js"];
 const { DARK, GREY, STEEL, add, box, cbox, zcyl, zloft, put, fin, ring, loft, ik2 } = __m["game/shapes.js"];
 const { LEG_RIG, ARM_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, armGeo, frameGeo, headGeo, fistGeo } = __m["game/mechgeo.js"];
 const { WEAPON_MODELS } = __m["game/weaponmodels.js"];
+const { evoModel } = __m["game/evomodels.js"];
 
 
 // ---- 도색 ----
@@ -5213,14 +5386,14 @@ function buildMech(loadout) {
   for (const s of SLOT_IDS) { const n = upper.add(new Node(s)); n.position = [...slotPos(F, s)]; slotNodes[s] = n; }
   const used = new Set();
   for (const w of loadout.weapons || []) {
-    const model = cached(key('w-' + w.id), () => WEAPON_MODELS[w.id](P));
+    const model = cached(key((w.evo ? 'e-' : 'w-') + w.id), () => w.evo ? evoModel(w.id, P) : WEAPON_MODELS[w.id](P));
     const n = slotNodes[w.slot];
     if (!n) continue;
     used.add(w.slot);
     const inner = n.add(new Node('weapon'));
     if (w.slot.startsWith('sh') && w.id !== 'missile') inner.position = [0, 0.16, 0];
     // 무기는 기체보다 눈에 띄게 크게 (팔 1.15, 어깨/등/허리 1.3, 진화하면 더)
-    const base = (w.evo ? 1.45 : 1) * (w.slot.startsWith('arm') ? 1.15 : 1.3);
+    const base = (w.evo ? 1.3 : 1) * (w.slot.startsWith('arm') ? 1.15 : 1.3);
     inner.scale = [base, base, base];
     mk(inner, model.geo, 0, 'w:' + w.slot);
     const blade = model.glow ? mk(inner, model.glow, 0.9, 'w:' + w.slot) : null;
@@ -5284,12 +5457,12 @@ function partPreview(kind, id, paint = 'rx') {
     const m = buildMech({ legs: id, paint, frame: 'standard', weapons: [], modules: {} });
     m.upper.visible = false; animateMech(m, {}, { move: 0, dt: 1e-4, t: 0, legs: id }); m.root.previewYaw = 0.7;
     return m.root;
-  } else if (kind === 'weapon') { const w = WEAPON_MODELS[id](P); show(w.geo); show(w.glow, 0.9); for (const q of w.parts || []) for (const [geo, e] of [[q.geo, 0], [q.glow, 0.9]]) if (geo) { const m = root.add(new Mesh(geo, new Material({ emissive: e, gloss: e ? 0 : 0.5 }))); m.position = [...q.pos]; if (q.rot) m.rotation = [...q.rot]; } }
+  } else if (kind === 'weapon' || kind === 'evolve') { const w = kind === 'evolve' ? evoModel(id, P) : WEAPON_MODELS[id](P); show(w.geo); show(w.glow, 0.9); for (const q of w.parts || []) for (const [geo, e] of [[q.geo, 0], [q.glow, 0.9]]) if (geo) { const m = root.add(new Mesh(geo, new Material({ emissive: e, gloss: e ? 0 : 0.5 }))); m.position = [...q.pos]; if (q.rot) m.rotation = [...q.rot]; } }
   else if (kind === 'module') { const m = moduleGeo(id, Math.min(2, MODULES[id].max), P); show(m.geo); show(m.glow, 0.95); if (id === 'reactor' || id === 'antenna' || id === 'armor') show(frameGeo('standard', P)); }
   // 납작한 칼날은 넓은 면이 보이게 돌리고, 긴 무기는 비스듬히 들어 그림 칸을 채운다
   const LONG = { saber: [-0.75, 0, 1.45], rod: [-0.6, 0, 0], laser: [-0.35, 0, 0], gauss: [-0.35, 0, 0], harpoon: [-0.35, 0, 0], mg: [-0.25, 0, 0] };
-  if (kind === 'weapon' && LONG[id]) { const tilt = new Node('tilt'); for (const c of [...root.children]) { root.remove(c); tilt.add(c); } tilt.rotation = LONG[id]; root.add(tilt); }
-  root.previewYaw = kind === 'weapon' ? null : id === 'booster' ? 2.5 : id === 'shield' ? -0.9 : 0.6;
+  if ((kind === 'weapon' || kind === 'evolve') && LONG[id]) { const tilt = new Node('tilt'); for (const c of [...root.children]) { root.remove(c); tilt.add(c); } tilt.rotation = LONG[id]; root.add(tilt); }
+  root.previewYaw = kind === 'weapon' || kind === 'evolve' ? null : id === 'booster' ? 2.5 : id === 'shield' ? -0.9 : 0.6;
   return root;
 }
 
@@ -11084,7 +11257,7 @@ function cardImage(game, c) {
   const paint = game.player.loadout.paint;
   // 무기는 옆모습 (총 모양이 한눈에)
   const side = Math.PI / 2 + 0.4;
-  if (c.kind === 'evolve') return game.thumbs.get(`e2-${c.id}-${paint}`, () => partPreview('weapon', c.id, paint), { size: 104, dots: 34, yaw: side });
+  if (c.kind === 'evolve') return game.thumbs.get(`e2-${c.id}-${paint}`, () => partPreview('evolve', c.id, paint), { size: 104, dots: 34, yaw: side });
   if (c.kind === 'weapon') return game.thumbs.get(`w2-${c.id}-${paint}`, () => partPreview('weapon', c.id, paint), { size: 104, dots: 34, yaw: side });
   if (c.kind === 'module') return game.thumbs.get(`m2-${c.id}-${paint}`, () => partPreview('module', c.id, paint), { size: 104, dots: 34 });
   if (c.kind === 'stat') return pixURL(c.id, 6);
@@ -13476,7 +13649,7 @@ const STEPS = [
   { id: 'move', title: '이동', text: '움직여 보기', keys: ['W', 'A', 'S', 'D'], touch: '왼쪽 화면 드래그', need: 8 },
   { id: 'attack', title: '공격', text: '벌레 5마리 처치', keys: ['J'], mouse: '마우스로 조준 + 왼쪽 클릭', touch: '공격 버튼 (자동 조준)', btn: 'atkbtn', need: 5 },
   { id: 'dash', title: '대시', text: '대시 중엔 무적. 2번!', keys: ['Space', 'Shift'], touch: '대시 버튼', btn: 'dashbtn', need: 2 },
-  { id: 'grow', title: '성장', text: '초록 결정을 모아 카드 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치', need: 5 },
+  { id: 'grow', title: '성장', text: '결정을 모아 카드 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치', need: 5 },
   { id: 'special', title: '특수기', text: '큰 한 방!', keys: ['K'], mouse: '오른쪽 클릭', touch: '특수 버튼', btn: 'spbtn' },
   { id: 'mode', feat: 'mode', title: '변형', text: '모드 바꾸기', keys: ['E', 'Tab'], touch: '초록 변형 버튼', btn: 'modebtn' },
   { id: 'od', feat: 'od', title: '오버드라이브', text: '8초간 거대화!', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn' },
@@ -14436,7 +14609,7 @@ function installTelemetry(game, store) {
     driving = true;
 
     const DT = 1 / 60, wall0 = performance.now();
-    const T = { rooms: [], guardians: 0, mk2: false, forced: 0, frames: 0 };
+    const T = { rooms: [], guardians: 0, mk2: false, forced: 0, why: [], frames: 0 };
     let fail = null, roomT = 0, roomD = -2, phase0 = null, exitT = 0, stallD = -2, stallT = 0;
     const done = (title) => { document.title = title; window.autotestResult = { title, ...T, errors: errs }; console.log(title, JSON.stringify(window.autotestResult)); driving = false; };
 
@@ -14458,12 +14631,12 @@ function installTelemetry(game, store) {
               for (const e of [...en.list]) if (!e.dead && !e.prop) en.hit(e, e.maxHp * (e.boss ? 0.07 : e.guard ? 0.1 : 0.45) + 1, 0, 0, 0, { quiet: true, noNum: true });
               g.dmgSrc = null;
             }
-            if (!big && roomT > 120) { T.forced++; roomT = -1e9; R.phase = 'reward'; en.detonateAll(); R.spawnPrize(); }
+            if (!big && roomT > 120) { T.forced++; T.why.push(`방 ${R.depth} ${R.zone} ${R.layout || ''} ${R.op} 120초 초과, 적 ${en.list.length}, 기체 ${p.x.toFixed(1)},${p.z.toFixed(1)}`); roomT = -1e9; R.phase = 'reward'; en.detonateAll(); R.spawnPrize(); }
             if (roomT > 240) fail = `stuck ${where()}`;
           }
           // 문으로 못 걸어가면 12초 뒤 문을 지난 것으로 (rooms.update 문 통과와 같은 호출)
           if (g.state === 'play' && R.phase === 'exits') {
-            if ((exitT += DT) > 12 && bot.door) { T.forced++; exitT = 0; const d = bot.door; g.nextRoom(d.reward, d.side === 'W' ? 'E' : 'N', d.op, d.zone); }
+            if ((exitT += DT) > 12 && bot.door) { T.forced++; T.why.push(`방 ${R.depth} ${R.zone} ${R.layout || ''} 문 12초, 기체 ${p.x.toFixed(1)},${p.z.toFixed(1)} 문 ${bot.door.x.toFixed(1)},${bot.door.z.toFixed(1)}`); exitT = 0; const d = bot.door; g.nextRoom(d.reward, d.side === 'W' ? 'E' : 'N', d.op, d.zone); }
           } else exitT = 0;
           if (R.depth !== stallD) { stallD = R.depth; stallT = g.time; }
           if (g.time - stallT > 400) fail = `stall ${where()}`;
@@ -14490,7 +14663,7 @@ function installTelemetry(game, store) {
     if (!fail && run?.result !== 'win') fail = `기록 결과 ${run?.result}`;
     const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     if (fail) done(`AUTOTEST FAIL ${fail}`);
-    else done(`AUTOTEST PASS rooms ${R.last + 1}/${R.last + 1}, guardians ${T.guardians}, ${R.bossKind}+MK-II, lv ${g.level}, kills ${g.stats.kills}, sim ${mmss(g.time)}, wall ${Math.round((performance.now() - wall0) / 1000)}s, frames ${T.frames}, forced ${T.forced}, errors 0`);
+    else done(`AUTOTEST PASS rooms ${R.last + 1}/${R.last + 1}, guardians ${T.guardians}, ${R.bossKind}+MK-II, lv ${g.level}, kills ${g.stats.kills}, sim ${mmss(g.time)}, wall ${Math.round((performance.now() - wall0) / 1000)}s, frames ${T.frames}, forced ${T.forced}${T.why.length ? ` [${T.why.join(' / ')}]` : ''}, errors 0`);
   }
 
   if (AUTOTEST) runAutotest().catch((e) => { document.title = `AUTOTEST FAIL crash: ${e.message}`; });
@@ -15619,7 +15792,8 @@ function start() {
     const paint = g.player.loadout.paint;
     for (const q of g.stationParts()) {
       const row = document.createElement('div'); row.className = 'strow';
-      const img = g.thumbs.get(`st-${q.kind}-${q.id}-${paint}`, () => partPreview(q.kind, q.id, paint), { size: 44, dots: 22, ...(q.kind === 'weapon' ? { yaw: Math.PI / 2 + 0.4 } : {}) });
+      const pk = q.evo ? 'evolve' : q.kind;
+      const img = g.thumbs.get(`st-${pk}-${q.id}-${paint}`, () => partPreview(pk, q.id, paint), { size: 44, dots: 22, ...(q.kind === 'weapon' ? { yaw: Math.PI / 2 + 0.4 } : {}) });
       // 이름 + 레벨 칸, 다음 단계 효과. 버튼은 아이콘 + 값
       const next = q.evo ? null : q.canEvolve ? weaponChips(q.id, q.level, 'evo', 3) : q.level < q.max ? (q.kind === 'weapon' ? weaponChips(q.id, q.level, q.level + 1) : MODULES[q.id].fx(1, q.level + 1)) : null;
       const want = q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve;
@@ -15701,7 +15875,7 @@ function start() {
   }
   function drawDoors(g) {
     const R = g.rooms, dpr = g.engine.dpr;
-    const show = (g.state === 'play' || g.state === 'install' || g.state === 'levelup') && R.doors?.length && R.phase !== 'fight';
+    const show = (g.state === 'play' || g.state === 'install' || g.state === 'levelup') && R.doors?.length && R.phase !== 'fight' && !g.tutorial?.active; // 훈련 중엔 아직 못 가는 문을 감춘다
     const seen = new Set();
     // 표지가 HUD(위쪽 패널) 밑으로만 오게: HUD 아래 끝을 위쪽 한계로
     const hudB = show && !$('hud').hidden ? $('hud').getBoundingClientRect().bottom : 0;

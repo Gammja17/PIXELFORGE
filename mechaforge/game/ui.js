@@ -355,7 +355,8 @@ function start() {
     const paint = g.player.loadout.paint;
     for (const q of g.stationParts()) {
       const row = document.createElement('div'); row.className = 'strow';
-      const img = g.thumbs.get(`st-${q.kind}-${q.id}-${paint}`, () => partPreview(q.kind, q.id, paint), { size: 44, dots: 22, ...(q.kind === 'weapon' ? { yaw: Math.PI / 2 + 0.4 } : {}) });
+      const pk = q.evo ? 'evolve' : q.kind;
+      const img = g.thumbs.get(`st-${pk}-${q.id}-${paint}`, () => partPreview(pk, q.id, paint), { size: 44, dots: 22, ...(q.kind === 'weapon' ? { yaw: Math.PI / 2 + 0.4 } : {}) });
       // 이름 + 레벨 칸, 다음 단계 효과. 버튼은 아이콘 + 값
       const next = q.evo ? null : q.canEvolve ? weaponChips(q.id, q.level, 'evo', 3) : q.level < q.max ? (q.kind === 'weapon' ? weaponChips(q.id, q.level, q.level + 1) : MODULES[q.id].fx(1, q.level + 1)) : null;
       const want = q.kind === 'weapon' && !q.evo && q.need && q.level >= q.max && !q.canEvolve;
@@ -437,7 +438,7 @@ function start() {
   }
   function drawDoors(g) {
     const R = g.rooms, dpr = g.engine.dpr;
-    const show = (g.state === 'play' || g.state === 'install' || g.state === 'levelup') && R.doors?.length && R.phase !== 'fight';
+    const show = (g.state === 'play' || g.state === 'install' || g.state === 'levelup') && R.doors?.length && R.phase !== 'fight' && !g.tutorial?.active; // 훈련 중엔 아직 못 가는 문을 감춘다
     const seen = new Set();
     // 표지가 HUD(위쪽 패널) 밑으로만 오게: HUD 아래 끝을 위쪽 한계로
     const hudB = show && !$('hud').hidden ? $('hud').getBoundingClientRect().bottom : 0;

@@ -432,7 +432,7 @@ export function installTelemetry(game, store) {
     driving = true;
 
     const DT = 1 / 60, wall0 = performance.now();
-    const T = { rooms: [], guardians: 0, mk2: false, forced: 0, frames: 0 };
+    const T = { rooms: [], guardians: 0, mk2: false, forced: 0, why: [], frames: 0 };
     let fail = null, roomT = 0, roomD = -2, phase0 = null, exitT = 0, stallD = -2, stallT = 0;
     const done = (title) => { document.title = title; window.autotestResult = { title, ...T, errors: errs }; console.log(title, JSON.stringify(window.autotestResult)); driving = false; };
 
@@ -454,12 +454,12 @@ export function installTelemetry(game, store) {
               for (const e of [...en.list]) if (!e.dead && !e.prop) en.hit(e, e.maxHp * (e.boss ? 0.07 : e.guard ? 0.1 : 0.45) + 1, 0, 0, 0, { quiet: true, noNum: true });
               g.dmgSrc = null;
             }
-            if (!big && roomT > 120) { T.forced++; roomT = -1e9; R.phase = 'reward'; en.detonateAll(); R.spawnPrize(); }
+            if (!big && roomT > 120) { T.forced++; T.why.push(`방 ${R.depth} ${R.zone} ${R.layout || ''} ${R.op} 120초 초과, 적 ${en.list.length}, 기체 ${p.x.toFixed(1)},${p.z.toFixed(1)}`); roomT = -1e9; R.phase = 'reward'; en.detonateAll(); R.spawnPrize(); }
             if (roomT > 240) fail = `stuck ${where()}`;
           }
           // 문으로 못 걸어가면 12초 뒤 문을 지난 것으로 (rooms.update 문 통과와 같은 호출)
           if (g.state === 'play' && R.phase === 'exits') {
-            if ((exitT += DT) > 12 && bot.door) { T.forced++; exitT = 0; const d = bot.door; g.nextRoom(d.reward, d.side === 'W' ? 'E' : 'N', d.op, d.zone); }
+            if ((exitT += DT) > 12 && bot.door) { T.forced++; T.why.push(`방 ${R.depth} ${R.zone} ${R.layout || ''} 문 12초, 기체 ${p.x.toFixed(1)},${p.z.toFixed(1)} 문 ${bot.door.x.toFixed(1)},${bot.door.z.toFixed(1)}`); exitT = 0; const d = bot.door; g.nextRoom(d.reward, d.side === 'W' ? 'E' : 'N', d.op, d.zone); }
           } else exitT = 0;
           if (R.depth !== stallD) { stallD = R.depth; stallT = g.time; }
           if (g.time - stallT > 400) fail = `stall ${where()}`;
@@ -486,7 +486,7 @@ export function installTelemetry(game, store) {
     if (!fail && run?.result !== 'win') fail = `기록 결과 ${run?.result}`;
     const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     if (fail) done(`AUTOTEST FAIL ${fail}`);
-    else done(`AUTOTEST PASS rooms ${R.last + 1}/${R.last + 1}, guardians ${T.guardians}, ${R.bossKind}+MK-II, lv ${g.level}, kills ${g.stats.kills}, sim ${mmss(g.time)}, wall ${Math.round((performance.now() - wall0) / 1000)}s, frames ${T.frames}, forced ${T.forced}, errors 0`);
+    else done(`AUTOTEST PASS rooms ${R.last + 1}/${R.last + 1}, guardians ${T.guardians}, ${R.bossKind}+MK-II, lv ${g.level}, kills ${g.stats.kills}, sim ${mmss(g.time)}, wall ${Math.round((performance.now() - wall0) / 1000)}s, frames ${T.frames}, forced ${T.forced}${T.why.length ? ` [${T.why.join(' / ')}]` : ''}, errors 0`);
   }
 
   if (AUTOTEST) runAutotest().catch((e) => { document.title = `AUTOTEST FAIL crash: ${e.message}`; });
