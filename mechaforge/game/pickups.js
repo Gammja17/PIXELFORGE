@@ -1,6 +1,7 @@
 // 드롭 아이템: 경험치 결정(XP), 수리 키트, 자석, 보스 코어
 
 import { Geometry, InstancedMesh, Material, Mesh, m4 } from '../engine/index.js';
+import { ITEM_MODELS, gemGeo } from './propmodels.js';
 import { partPreview, MODULES } from './parts.js';
 import { WEAPONS } from './weapons.js';
 import { pixIcon } from './icons.js';
@@ -32,13 +33,9 @@ export class Pickups {
     this.gems = [];
     this.items = [];
     this.parts = [];
-    const gg = Geometry.icosphere(0.16, 0, [1, 1, 1], { squashY: 1.4 });
-    this.gemMesh = game.scene.add(new InstancedMesh(gg, new Material({ emissive: 0.4, castShadow: false }), 450));
-    const ig = new Geometry();
-    ig.merge(Geometry.box(0.42, 0.42, 0.42, [0.9, 0.9, 0.9]), { position: [0, -0.21, 0] });
-    ig.merge(Geometry.box(0.46, 0.12, 0.12, [1, 1, 1]), { position: [0, -0.06, 0] });
-    ig.merge(Geometry.box(0.12, 0.12, 0.46, [1, 1, 1]), { position: [0, -0.06, 0] });
-    this.itemMesh = game.scene.add(new InstancedMesh(ig, new Material({ emissive: 0.55 }), 40));
+    this.gemMesh = game.scene.add(new InstancedMesh(gemGeo(), new Material({ emissive: 0.4, castShadow: false }), 450));
+    this.itemMesh = {};
+    for (const [k, make] of Object.entries(ITEM_MODELS)) this.itemMesh[k] = game.scene.add(new InstancedMesh(make(), new Material({ emissive: 0.45 }), 12));
     this.bracket = bracketGeo();
     this.frameMesh = game.scene.add(new InstancedMesh(this.bracket, new Material({ emissive: 1, outline: false, castShadow: false }), 50));
   }
@@ -143,7 +140,7 @@ export class Pickups {
     this.gemMesh.count = n;
     this.gemMesh.dirty = true;
 
-    let m = 0;
+    const m = { kit: 0, magnet: 0, core: 0, crate: 0 };
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       it.t += dt;
@@ -164,11 +161,10 @@ export class Pickups {
       const blink = it.t > 25 && Math.sin(it.t * 20) < 0;
       const s = it.kind === 'core' ? 1.8 : it.kind === 'crate' ? 1.7 + Math.sin(it.t * 6) * 0.1 : 1;
       if (it.kind === 'crate' && Math.random() < 0.3) fx.trail.emit({ position: [it.x, it.y + 0.3, it.z], velocity: [0, 2, 0], life: 0.4, size: 2, sizeEnd: 1, color: [1, 0.85, 0.4], colorEnd: [1, 0.5, 0.1], emissive: 1, gravity: 0 });
-      this.itemMesh.setAt(m++, m4.fromTRS([it.x, it.y + Math.sin(it.t * 3) * 0.1, it.z], [0, it.t * 1.5, 0], blink ? [0, 0, 0] : [s, s, s]), ITEM_COLORS[it.kind], 0.55);
+      if (m[it.kind] < 12) this.itemMesh[it.kind].setAt(m[it.kind]++, m4.fromTRS([it.x, it.y + 0.1 + Math.sin(it.t * 3) * 0.1, it.z], [0, it.t * 1.5, 0], blink ? [0, 0, 0] : [s, s, s]), [1, 1, 1], 0.45);
       if (!blink) this.frame(it.x, it.z, it.t, ITEM_COLORS[it.kind], it.kind === 'crate' || it.kind === 'core' ? 1.15 : 0.7);
     }
-    this.itemMesh.count = m;
-    this.itemMesh.dirty = true;
+    for (const k in m) { this.itemMesh[k].count = m[k]; this.itemMesh[k].dirty = true; }
     this.frameMesh.count = this.nf;
     this.frameMesh.dirty = true;
   }
@@ -228,5 +224,5 @@ export class Pickups {
     }
   }
 
-  clear() { for (const q of this.parts || []) { this.game.scene.remove(q.node); this.game.scene.remove(q.beam); } this.parts = []; this.gems = []; this.items = []; this.gemMesh.count = 0; this.itemMesh.count = 0; this.frameMesh.count = 0; }
+  clear() { for (const q of this.parts || []) { this.game.scene.remove(q.node); this.game.scene.remove(q.beam); } this.parts = []; this.gems = []; this.items = []; this.gemMesh.count = 0; for (const k in this.itemMesh) this.itemMesh[k].count = 0; this.frameMesh.count = 0; }
 }

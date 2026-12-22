@@ -92,6 +92,7 @@
 | `shapes.js`, `mechgeo.js` | 모델 재료 (모따기 상자, 로프트, 지느러미, 원통) 와 메카 몸통/팔다리 모양 |
 | `parts.js` | 부품 조립(`buildMech`), 걷기/기울기 애니메이션(무릎 IK), 카드용 미리 보기 |
 | `weaponmodels.js`, `enemymodels.js` | 무기 22종, 적/수호자 모델 |
+| `propmodels.js` | 폭발통, 엄폐물, 지뢰, 드롭 아이템, 경험치 결정 모델 |
 | `scenery.js`, `hangar.js` | 구역별 벽, 기둥, 소품, 랜드마크 / 격납고 배경 |
 | `vfxgeo.js`, `fx.js` | 무기별 탄, 총구 섬광, 충격파 모양 / 이펙트 재생과 피해 숫자 묶기 |
 | `chips.js`, `icons.js` | 능력치 변화를 아이콘 + 값으로 보여 주는 칩, 도트 아이콘 |

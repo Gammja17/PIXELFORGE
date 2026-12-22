@@ -14,6 +14,7 @@
 //  특수 방: dark (정전, 기체 주변만 밝음), storm (수축하는 방어막 고리 밖은 피해)
 
 import { Geometry, InstancedMesh, Material, m4 } from '../engine/index.js';
+import { PROP_MODELS } from './propmodels.js';
 
 const TAU = Math.PI * 2;
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
@@ -28,101 +29,17 @@ function flatRing(inner = 0.86, seg = 28, color = [1, 1, 1]) {
   return g;
 }
 
-// ---- 소품 ----
+// ---- 소품 ---- (모델은 propmodels.js)
 export const PROPS = {
-  barrel: {
-    name: '연료 드럼통', hp: 18, r: 0.55, boom: { r: 3.4, dmg: 60, pDmg: 20, col: [1, 0.55, 0.2] },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.42, 0.42, 1.0, 8, [0.72, 0.2, 0.16]));
-      for (const y of [0.22, 0.72]) add(g, Geometry.cylinder(0.445, 0.445, 0.08, 8, [0.22, 0.2, 0.22]), [0, y, 0]);
-      add(g, Geometry.cylinder(0.36, 0.36, 0.05, 8, [0.3, 0.3, 0.32]), [0, 1.0, 0]);
-      // 경고 표식: 카메라 쪽(+x, +z) 두 면
-      add(glow, Geometry.box(0.3, 0.26, 0.04, [1, 0.8, 0.2]), [0, 0.35, 0.42]);
-      add(glow, Geometry.box(0.04, 0.26, 0.3, [1, 0.8, 0.2]), [0.42, 0.35, 0]);
-      return { g, glow };
-    },
-  },
-  plasma: {
-    name: '플라스마 탱크', hp: 18, r: 0.55, boom: { r: 3.8, dmg: 60, pDmg: 20, col: [0.4, 0.9, 1] },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.4, 0.44, 1.05, 8, [0.5, 0.52, 0.6]));
-      add(g, Geometry.cylinder(0.3, 0.38, 0.12, 8, [0.3, 0.32, 0.38]), [0, 1.05, 0]);
-      add(glow, Geometry.cylinder(0.45, 0.45, 0.26, 8, [0.3, 0.9, 1]), [0, 0.4, 0]);
-      add(glow, Geometry.icosphere(0.14, 0, [0.6, 1, 1]), [0, 1.2, 0]);
-      return { g, glow };
-    },
-  },
-  mine: {
-    name: '지뢰', hp: 1, r: 0.4, walk: true, boom: { r: 2.7, dmg: 45, pDmg: 16, col: [1, 0.4, 0.25] },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.3, 0.36, 0.12, 7, [0.26, 0.25, 0.22]));
-      add(g, Geometry.cylinder(0.12, 0.12, 0.06, 6, [0.4, 0.38, 0.34]), [0, 0.12, 0]);
-      add(glow, Geometry.box(0.1, 0.06, 0.1, [1, 0.2, 0.2]), [0, 0.18, 0]);
-      add(glow, flatRing(0.9, 20, [0.9, 0.15, 0.15]), [0, 0.03, 0]);   // 밟으면 터지는 범위
-      return { g, glow };
-    },
-  },
-  sandbag: {
-    name: '모래주머니', hp: 150, r: 0.85, cover: true,
-    model() {
-      const g = new Geometry();
-      for (let i = 0; i < 3; i++) add(g, Geometry.icosphere(0.42, 0, [0.62, 0.55, 0.4], { squashY: 0.55, seed: i + 3 }), [(i - 1) * 0.6, 0.22, 0]);
-      for (let i = 0; i < 2; i++) add(g, Geometry.icosphere(0.4, 0, [0.56, 0.5, 0.36], { squashY: 0.55, seed: i + 9 }), [(i - 0.5) * 0.6, 0.6, 0]);
-      return { g };
-    },
-  },
-  crate: {
-    name: '화물 상자', hp: 130, r: 0.8, cover: true,
-    model() {
-      const g = new Geometry();
-      add(g, Geometry.box(1.15, 1.0, 1.15, [0.6, 0.44, 0.25]));
-      for (const s of [-1, 1]) { add(g, Geometry.box(1.2, 0.12, 0.12, [0.36, 0.26, 0.16]), [0, 0.5, s * 0.55]); add(g, Geometry.box(0.12, 0.12, 1.2, [0.36, 0.26, 0.16]), [s * 0.55, 0.5, 0]); }
-      add(g, Geometry.box(0.6, 0.5, 0.6, [0.55, 0.5, 0.32]), [0.15, 1.0, -0.1], [0, 0.4, 0]);
-      return { g };
-    },
-  },
-  crystal: {
-    name: '수정 덩어리', hp: 120, r: 0.75, cover: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.6, 0, [0.24, 0.22, 0.34], { jitter: 0.3, seed: 5, squashY: 0.6 }), [0, 0.15, 0]);
-      for (let k = 0; k < 5; k++) { const a = k * 1.3; add(glow, Geometry.cone(0.2, 1.0 + (k % 3) * 0.35, 5, k % 2 ? [0.45, 0.95, 1] : [0.75, 0.6, 1]), [Math.cos(a) * 0.25, 0.2, Math.sin(a) * 0.25], [Math.cos(a) * 0.35, a, Math.sin(a) * 0.35]); }
-      return { g, glow };
-    },
-  },
-  slag: {
-    name: '슬래그 덩어리', hp: 190, r: 0.85, cover: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.75, 0, [0.22, 0.18, 0.18], { jitter: 0.25, seed: 11, squashY: 0.8 }), [0, 0.45, 0]);
-      add(glow, Geometry.box(0.7, 0.07, 0.08, [1, 0.5, 0.15]), [0.1, 0.5, 0.62], [0, 0, 0.3]);
-      add(glow, Geometry.box(0.08, 0.07, 0.6, [1, 0.5, 0.15]), [0.64, 0.6, 0], [0.4, 0, 0]);
-      return { g, glow };
-    },
-  },
-  iceblock: {
-    name: '얼음 덩어리', hp: 110, r: 0.8, cover: true,
-    model() {
-      const g = new Geometry();
-      add(g, Geometry.box(1.15, 1.05, 1.15, [0.58, 0.76, 0.9]), [0, 0, 0], [0, 0.3, 0]);
-      add(g, Geometry.box(1.2, 0.15, 1.2, [0.92, 0.95, 0.98]), [0, 1.05, 0], [0, 0.3, 0]);
-      add(g, Geometry.cone(0.3, 0.8, 5, [0.66, 0.84, 0.96]), [0.45, 0, 0.35]);
-      return { g };
-    },
-  },
-  panel: {
-    name: '방호 판넬', hp: 140, r: 0.8, cover: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(1.5, 1.05, 0.4, [0.42, 0.45, 0.52]));
-      for (const s of [-1, 1]) add(g, Geometry.box(0.2, 0.2, 0.9, [0.28, 0.3, 0.36]), [s * 0.6, 0, 0]);
-      add(glow, Geometry.box(1.2, 0.08, 0.42, [0.3, 0.9, 1]), [0, 0.8, 0]);
-      return { g, glow };
-    },
-  },
+  barrel: { name: '연료 드럼통', hp: 18, r: 0.55, boom: { r: 3.4, dmg: 60, pDmg: 20, col: [1, 0.55, 0.2] } },
+  plasma: { name: '플라스마 탱크', hp: 18, r: 0.55, boom: { r: 3.8, dmg: 60, pDmg: 20, col: [0.4, 0.9, 1] } },
+  mine: { name: '지뢰', hp: 1, r: 0.4, walk: true, boom: { r: 2.7, dmg: 45, pDmg: 16, col: [1, 0.4, 0.25] } },
+  sandbag: { name: '모래주머니', hp: 150, r: 0.85, cover: true },
+  crate: { name: '화물 상자', hp: 130, r: 0.8, cover: true },
+  crystal: { name: '수정 덩어리', hp: 120, r: 0.75, cover: true },
+  slag: { name: '슬래그 덩어리', hp: 190, r: 0.85, cover: true },
+  iceblock: { name: '얼음 덩어리', hp: 110, r: 0.8, cover: true },
+  panel: { name: '방호 판넬', hp: 140, r: 0.8, cover: true },
 };
 
 // 적이 위험 요소에 받는 피해: 최대 체력 비율 (정예/보스급은 훨씬 적게)
@@ -144,8 +61,8 @@ export class RoomHazards {
     this.game = game; this.rooms = rooms;
     const sc = game.scene;
     this.inst = {};
-    for (const [id, P] of Object.entries(PROPS)) {
-      const { g, glow } = P.model();
+    for (const id of Object.keys(PROPS)) {
+      const { g, glow } = PROP_MODELS[id]();
       this.inst[id] = {
         body: sc.add(new InstancedMesh(g, new Material(), 24)),
         glow: glow && sc.add(new InstancedMesh(glow, new Material({ emissive: 1, castShadow: false, outline: false }), 24)),

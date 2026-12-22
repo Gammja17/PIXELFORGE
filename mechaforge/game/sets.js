@@ -3,6 +3,7 @@
 //  세트 2개 각성 + 진화 무기 2개 → 초월 기체: 완전히 다른 모습(백금 도장, 날개, 광륜)으로 변신.
 
 import { Geometry } from '../engine/index.js';
+import { BRASS, GREY, add, cbox, fin, lit, pipe, put, ring, xcyl, zcyl, zloft } from './shapes.js';
 
 export const SETS = {
   artillery: {
@@ -50,40 +51,68 @@ export function canTranscend(loadout, weapons) {
 
 // ---- 외형 추가 ----
 //  세트마다 기체에 붙는 장식 (몸통 노드 기준 좌표)
-const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
+const S2 = [-1, 1], GOLD = [1, 0.82, 0.35], IRON = [0.28, 0.3, 0.36];
+// 칼깃: 어깨 뒤에서 바깥으로 뻗는 납작한 날 (안쪽은 쇠, 바깥 날은 빛)
+function blade(g, glow, s, y, ang, len, w, c, metal, z) {
+  const p = [s * 0.24, y, z], r = [0.22, 0, -s * ang];
+  put(g, [[0.05, w * 0.7, 0.07, 0.2], [len * 0.3, w, 0.07, 0.2], [len * 0.78, w * 0.55, 0.04, 0.2, 0, s * w * 0.12]], metal, p, r);
+  put(glow, [[len * 0.12, w * 0.24, 0.05, 0, 0, s * w * 0.52], [len * 0.7, w * 0.3, 0.05, 0, 0, s * w * 0.42], [len, 0.02, 0.03, 0, 0, s * w * 0.5]], c, p, r);
+}
 export function setGeo(id, P, top = 0.9) {
   const g = new Geometry(), glow = new Geometry();
   if (id === 'artillery') {
-    // 등에 짊어진 거대 포
-    add(g, Geometry.box(0.5, 0.45, 0.7, [0.3, 0.32, 0.28]), [0, top + 0.2, -0.45]);
-    add(g, Geometry.cylinder(0.12, 0.12, 1.6, 6, [0.22, 0.22, 0.26]), [0, top + 0.5, -0.1], [Math.PI / 2 - 0.35, 0, 0]);
-    add(glow, Geometry.cylinder(0.08, 0.08, 0.1, 6, [1, 0.6, 0.2]), [0, top + 0.75, 0.6], [Math.PI / 2 - 0.35, 0, 0]);
+    // 등에 진 쌍열 거포: 약실, 반동 통, 포구 제동기, 탄약 드럼
+    put(g, [[0, 0.62, 0.3, 0.3], [0.1, 0.72, 0.42, 0.3], [0.42, 0.6, 0.36, 0.3]], P.sub, [0, top - 0.12, -0.52]);
+    for (const s of S2) {
+      const q = new Geometry(), w = new Geometry();
+      zloft(q, [[-0.4, 0.2, 0.22], [-0.3, 0.27, 0.3], [0.16, 0.25, 0.28], [0.26, 0.16, 0.18]], P.main);
+      zcyl(q, 0.085, 0.86, IRON, [0, 0, 0.2], 8); zcyl(q, 0.05, 0.5, GREY, [0, 0.13, 0.05], 6);
+      zloft(q, [[0.98, 0.17, 0.17], [1.03, 0.26, 0.22], [1.22, 0.26, 0.22], [1.27, 0.18, 0.18]], [0.2, 0.2, 0.24]);
+      zcyl(w, 0.07, 0.02, [1, 0.6, 0.2], [0, 0, 1.265], 8); for (const k of [0, 1]) cbox(w, 0.28, 0.05, 0.05, [1, 0.6, 0.2], [0, 0, 1.08 + k * 0.09]);
+      add(g, q, [s * 0.32, top + 0.5, -0.38], [-0.24, s * 0.05, 0]); add(glow, w, [s * 0.32, top + 0.5, -0.38], [-0.24, s * 0.05, 0]);
+      cbox(g, 0.12, 0.3, 0.16, IRON, [s * 0.3, top + 0.32, -0.46]);
+      xcyl(g, 0.17, 0.2, [0.46, 0.48, 0.3], [s * 0.5, top + 0.08, -0.55], 10); pipe(g, [[s * 0.52, top + 0.22, -0.55], [s * 0.5, top + 0.36, -0.6], [s * 0.36, top + 0.42, -0.62]], 0.04, BRASS);
+    }
   } else if (id === 'blade') {
-    // 등 뒤로 펼쳐진 칼날 날개
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const len = 1.2 - i * 0.18, ang = s * (0.5 + i * 0.32); add(glow, Geometry.box(0.08, len, 0.06, [1, 0.4, 0.85]), [s * 0.3 + Math.sin(ang) * len * 0.5, top + Math.cos(ang) * len * 0.5, -0.42], [0.3, 0, -ang]); }
+    // 등 뒤로 펼친 칼날 날개
+    put(g, [[0, 0.34, 0.16, 0.4], [0.3, 0.46, 0.2, 0.4], [0.46, 0.2, 0.12, 0.4]], IRON, [0, top - 0.2, -0.42]);
+    cbox(glow, 0.1, 0.24, 0.05, [1, 0.5, 0.9], [0, top + 0.02, -0.53]);
+    for (const s of S2) for (let i = 0; i < 4; i++) blade(g, glow, s, top + 0.02 - i * 0.05, 0.42 + i * 0.42, 1.32 - i * 0.2, 0.24 - i * 0.02, [1, 0.42, 0.86], i % 2 ? P.sub : [0.86, 0.86, 0.93], -0.44 - i * 0.03);
   } else if (id === 'railgun') {
-    // 머리 위 조준 장치 + 붉은 렌즈
-    add(g, Geometry.box(0.14, 0.14, 0.6, [0.3, 0.3, 0.36]), [0.22, top + 0.42, 0.05]);
-    add(glow, Geometry.box(0.1, 0.1, 0.05, [1, 0.2, 0.2]), [0.22, top + 0.42, 0.37]);
+    // 등의 가속 레일 두 줄 + 머리 옆 조준경과 뒤로 뻗은 안테나 날
+    for (const s of S2) {
+      const q = new Geometry(), w = new Geometry();
+      for (const k of S2) cbox(q, 0.07, 0.08, 1.3, k > 0 ? P.main : IRON, [k * 0.08, 0, 0.12]);
+      for (let i = 0; i < 4; i++) { cbox(q, 0.28, 0.2, 0.1, P.sub, [0, 0, -0.38 + i * 0.3]); cbox(w, 0.08, 0.05, 0.12, [1, 0.3, 0.28], [0, 0.09, -0.24 + i * 0.3]); }
+      add(g, q, [s * 0.46, top + 0.34, -0.3], [-0.5, 0, 0]); add(glow, w, [s * 0.46, top + 0.34, -0.3], [-0.5, 0, 0]);
+      fin(g, 0.62, 0.2, 0.05, P.acc, [s * 0.2, top + 0.24, -0.16], [-0.7, 0, -s * 0.4], 0.12, -0.1);
+    }
+    zloft(g, [[-0.16, 0.12, 0.13], [-0.08, 0.17, 0.17], [0.16, 0.15, 0.15], [0.22, 0.19, 0.19]], IRON, [0.27, top + 0.3, 0.12]);
+    zcyl(glow, 0.065, 0.03, [1, 0.2, 0.2], [0.27, top + 0.3, 0.33], 8);
   } else if (id === 'hive') {
-    // 등의 육각 비트 격납고
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(g, Geometry.cylinder(0.12, 0.12, 0.2, 6, P.sub), [Math.cos(a) * 0.24, top + 0.15 + Math.sin(a) * 0.24, -0.45], [Math.PI / 2, 0, 0]); }
-    add(glow, Geometry.icosphere(0.1, 0, [0.4, 1, 0.8]), [0, top + 0.15, -0.5]);
+    // 등의 벌집: 육각 방 일곱 개, 가운데서 빛이 샌다. 양옆엔 수납된 비트
+    const C = [0.4, 1, 0.8], cell = (x, y, on) => { add(g, Geometry.cylinder(0.17, 0.15, 0.28, 6, on ? P.main : P.sub), [x, top + 0.26 + y, -0.42], [-Math.PI / 2, Math.PI / 6, 0]); add(glow, Geometry.cylinder(0.09, 0.09, 0.03, 6, on ? C : lit(C, 0.7)), [x, top + 0.26 + y, -0.69], [-Math.PI / 2, Math.PI / 6, 0]); };
+    cell(0, 0, true); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; cell(Math.cos(a) * 0.3, Math.sin(a) * 0.3, i % 2); }
+    for (const s of S2) for (let i = 0; i < 2; i++) { fin(g, 0.5, 0.16, 0.08, [0.88, 0.9, 0.95], [s * (0.44 + i * 0.12), top + 0.24 - i * 0.2, -0.5], [-0.15, 0, -s * (0.7 + i * 0.4)], 0.2); fin(glow, 0.4, 0.05, 0.1, C, [s * (0.45 + i * 0.12), top + 0.27 - i * 0.2, -0.5], [-0.15, 0, -s * (0.7 + i * 0.4)], 0.3); }
   }
   return { geo: g, glow };
 }
-// 초월: 광륜 + 큰 빛의 날개 + 왕관
+// 초월: 머리 뒤 광륜 + 세 겹 빛의 날개 + 왕관, 금빛 견갑
 export function transcendGeo(top = 0.9) {
-  const g = new Geometry(), glow = new Geometry();
-  for (let i = 0; i < 16; i++) { const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, r = 0.55, y = top + 0.95; const p = (a, rr) => [Math.cos(a) * rr, y, Math.sin(a) * rr - 0.15]; glow.quad(p(a0, r * 0.85), p(a1, r * 0.85), p(a1, r), p(a0, r), [1, 0.9, 0.5], null, [0, 1, 0]); }
-  // 큰 빛의 날개 (깃털 6장씩, 위로 크게 펼침)
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const len = 1.9 - i * 0.2, ang = s * (0.25 + i * 0.26);
-    add(glow, Geometry.box(0.1, len, 0.05, [1, 0.95 - i * 0.04, 0.7 - i * 0.06]), [s * 0.3 + Math.sin(ang) * len * 0.5, top + 0.2 + Math.cos(ang) * len * 0.5, -0.5 - i * 0.03], [0.2, 0, -ang]);
+  const g = new Geometry(), glow = new Geometry(), halo = new Geometry(), haloM = new Geometry();
+  add(halo, ring(0.62, 0.07, 0.04, 20, [1, 0.95, 0.65])); add(haloM, ring(0.5, 0.04, 0.05, 20, GOLD));
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, L = i % 3 === 0 ? 0.3 : 0.15; put(i % 3 === 0 ? haloM : halo, [[0, 0.09, 0.05, 0], [L, 0.015, 0.03, 0]], i % 3 === 0 ? GOLD : [1, 0.9, 0.55], [Math.sin(a) * 0.63, 0.02, Math.cos(a) * 0.63], [Math.PI / 2, a, 0]); }
+  add(glow, halo, [0, top + 0.42, -0.34], [Math.PI / 2 - 0.12, 0, 0]); add(g, haloM, [0, top + 0.42, -0.34], [Math.PI / 2 - 0.12, 0, 0]);
+  for (const s of S2) {
+    for (let i = 0; i < 6; i++) {
+      const len = 1.95 - Math.abs(i - 1) * 0.24, ang = 0.42 + i * 0.3, z = -0.5 - i * 0.035, p = [s * 0.26, top + 0.12 - i * 0.03, z], r = [0.2, 0, -s * ang];
+      put(glow, [[0.25, 0.1, 0.04, 0], [len * 0.6, 0.24 - i * 0.012, 0.05, 0], [len, 0.02, 0.03, 0, 0, s * 0.08]], [1, 0.97 - i * 0.05, 0.78 - i * 0.07], p, r);
+      put(g, [[0, 0.13, 0.09, 0.2], [0.32, 0.16, 0.09, 0.2], [0.46, 0.04, 0.06, 0.2]], i % 2 ? GOLD : [0.96, 0.96, 1], p, r);
+    }
+    put(g, [[0, 0.34, 0.36, 0.4], [0.1, 0.4, 0.42, 0.4], [0.2, 0.2, 0.24, 0.4]], GOLD, [s * 0.5, top + 0.0, 0], [0, 0, -s * 0.25]);
+    fin(g, 0.5, 0.16, 0.1, GOLD, [s * 0.56, top + 0.14, -0.02], [-0.25, 0, -s * 0.6], 0.1);
   }
-  // 어깨 위 금빛 뿔 장식 + 가슴 코어
-  for (const s of [-1, 1]) add(g, Geometry.cone(0.1, 0.55, 4, [1, 0.85, 0.35]), [s * 0.5, top + 0.15, 0], [0, 0, -s * 0.5]);
-  add(glow, Geometry.icosphere(0.13, 0, [0.6, 1, 1]), [0, top - 0.25, 0.36]);
-  for (let i = -1; i <= 1; i++) add(g, Geometry.cone(0.06, 0.3 - Math.abs(i) * 0.08, 4, [1, 0.85, 0.35]), [i * 0.12, top + 0.42, 0.08]);
+  put(glow, [[-0.14, 0.03, 0.03, 0.6], [0, 0.2, 0.12, 0.6], [0.14, 0.03, 0.03, 0.6]], [0.6, 1, 1], [0, top - 0.25, 0.36]);
+  for (let i = -2; i <= 2; i++) fin(g, 0.32 - Math.abs(i) * 0.07, 0.08, 0.07, GOLD, [i * 0.1, top + 0.42, 0.08 - Math.abs(i) * 0.04], [0.1, 0, -i * 0.16], 0.1);
   return { geo: g, glow };
 }

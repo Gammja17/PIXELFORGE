@@ -4366,6 +4366,7 @@ __m["game/sets.js"] = (() => {
 //  세트 2개 각성 + 진화 무기 2개 → 초월 기체: 완전히 다른 모습(백금 도장, 날개, 광륜)으로 변신.
 
 const { Geometry } = __m["engine/index.js"];
+const { BRASS, GREY, add, cbox, fin, lit, pipe, put, ring, xcyl, zcyl, zloft } = __m["game/shapes.js"];
 
 const SETS = {
   artillery: {
@@ -4413,41 +4414,69 @@ function canTranscend(loadout, weapons) {
 
 // ---- 외형 추가 ----
 //  세트마다 기체에 붙는 장식 (몸통 노드 기준 좌표)
-const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
+const S2 = [-1, 1], GOLD = [1, 0.82, 0.35], IRON = [0.28, 0.3, 0.36];
+// 칼깃: 어깨 뒤에서 바깥으로 뻗는 납작한 날 (안쪽은 쇠, 바깥 날은 빛)
+function blade(g, glow, s, y, ang, len, w, c, metal, z) {
+  const p = [s * 0.24, y, z], r = [0.22, 0, -s * ang];
+  put(g, [[0.05, w * 0.7, 0.07, 0.2], [len * 0.3, w, 0.07, 0.2], [len * 0.78, w * 0.55, 0.04, 0.2, 0, s * w * 0.12]], metal, p, r);
+  put(glow, [[len * 0.12, w * 0.24, 0.05, 0, 0, s * w * 0.52], [len * 0.7, w * 0.3, 0.05, 0, 0, s * w * 0.42], [len, 0.02, 0.03, 0, 0, s * w * 0.5]], c, p, r);
+}
 function setGeo(id, P, top = 0.9) {
   const g = new Geometry(), glow = new Geometry();
   if (id === 'artillery') {
-    // 등에 짊어진 거대 포
-    add(g, Geometry.box(0.5, 0.45, 0.7, [0.3, 0.32, 0.28]), [0, top + 0.2, -0.45]);
-    add(g, Geometry.cylinder(0.12, 0.12, 1.6, 6, [0.22, 0.22, 0.26]), [0, top + 0.5, -0.1], [Math.PI / 2 - 0.35, 0, 0]);
-    add(glow, Geometry.cylinder(0.08, 0.08, 0.1, 6, [1, 0.6, 0.2]), [0, top + 0.75, 0.6], [Math.PI / 2 - 0.35, 0, 0]);
+    // 등에 진 쌍열 거포: 약실, 반동 통, 포구 제동기, 탄약 드럼
+    put(g, [[0, 0.62, 0.3, 0.3], [0.1, 0.72, 0.42, 0.3], [0.42, 0.6, 0.36, 0.3]], P.sub, [0, top - 0.12, -0.52]);
+    for (const s of S2) {
+      const q = new Geometry(), w = new Geometry();
+      zloft(q, [[-0.4, 0.2, 0.22], [-0.3, 0.27, 0.3], [0.16, 0.25, 0.28], [0.26, 0.16, 0.18]], P.main);
+      zcyl(q, 0.085, 0.86, IRON, [0, 0, 0.2], 8); zcyl(q, 0.05, 0.5, GREY, [0, 0.13, 0.05], 6);
+      zloft(q, [[0.98, 0.17, 0.17], [1.03, 0.26, 0.22], [1.22, 0.26, 0.22], [1.27, 0.18, 0.18]], [0.2, 0.2, 0.24]);
+      zcyl(w, 0.07, 0.02, [1, 0.6, 0.2], [0, 0, 1.265], 8); for (const k of [0, 1]) cbox(w, 0.28, 0.05, 0.05, [1, 0.6, 0.2], [0, 0, 1.08 + k * 0.09]);
+      add(g, q, [s * 0.32, top + 0.5, -0.38], [-0.24, s * 0.05, 0]); add(glow, w, [s * 0.32, top + 0.5, -0.38], [-0.24, s * 0.05, 0]);
+      cbox(g, 0.12, 0.3, 0.16, IRON, [s * 0.3, top + 0.32, -0.46]);
+      xcyl(g, 0.17, 0.2, [0.46, 0.48, 0.3], [s * 0.5, top + 0.08, -0.55], 10); pipe(g, [[s * 0.52, top + 0.22, -0.55], [s * 0.5, top + 0.36, -0.6], [s * 0.36, top + 0.42, -0.62]], 0.04, BRASS);
+    }
   } else if (id === 'blade') {
-    // 등 뒤로 펼쳐진 칼날 날개
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const len = 1.2 - i * 0.18, ang = s * (0.5 + i * 0.32); add(glow, Geometry.box(0.08, len, 0.06, [1, 0.4, 0.85]), [s * 0.3 + Math.sin(ang) * len * 0.5, top + Math.cos(ang) * len * 0.5, -0.42], [0.3, 0, -ang]); }
+    // 등 뒤로 펼친 칼날 날개
+    put(g, [[0, 0.34, 0.16, 0.4], [0.3, 0.46, 0.2, 0.4], [0.46, 0.2, 0.12, 0.4]], IRON, [0, top - 0.2, -0.42]);
+    cbox(glow, 0.1, 0.24, 0.05, [1, 0.5, 0.9], [0, top + 0.02, -0.53]);
+    for (const s of S2) for (let i = 0; i < 4; i++) blade(g, glow, s, top + 0.02 - i * 0.05, 0.42 + i * 0.42, 1.32 - i * 0.2, 0.24 - i * 0.02, [1, 0.42, 0.86], i % 2 ? P.sub : [0.86, 0.86, 0.93], -0.44 - i * 0.03);
   } else if (id === 'railgun') {
-    // 머리 위 조준 장치 + 붉은 렌즈
-    add(g, Geometry.box(0.14, 0.14, 0.6, [0.3, 0.3, 0.36]), [0.22, top + 0.42, 0.05]);
-    add(glow, Geometry.box(0.1, 0.1, 0.05, [1, 0.2, 0.2]), [0.22, top + 0.42, 0.37]);
+    // 등의 가속 레일 두 줄 + 머리 옆 조준경과 뒤로 뻗은 안테나 날
+    for (const s of S2) {
+      const q = new Geometry(), w = new Geometry();
+      for (const k of S2) cbox(q, 0.07, 0.08, 1.3, k > 0 ? P.main : IRON, [k * 0.08, 0, 0.12]);
+      for (let i = 0; i < 4; i++) { cbox(q, 0.28, 0.2, 0.1, P.sub, [0, 0, -0.38 + i * 0.3]); cbox(w, 0.08, 0.05, 0.12, [1, 0.3, 0.28], [0, 0.09, -0.24 + i * 0.3]); }
+      add(g, q, [s * 0.46, top + 0.34, -0.3], [-0.5, 0, 0]); add(glow, w, [s * 0.46, top + 0.34, -0.3], [-0.5, 0, 0]);
+      fin(g, 0.62, 0.2, 0.05, P.acc, [s * 0.2, top + 0.24, -0.16], [-0.7, 0, -s * 0.4], 0.12, -0.1);
+    }
+    zloft(g, [[-0.16, 0.12, 0.13], [-0.08, 0.17, 0.17], [0.16, 0.15, 0.15], [0.22, 0.19, 0.19]], IRON, [0.27, top + 0.3, 0.12]);
+    zcyl(glow, 0.065, 0.03, [1, 0.2, 0.2], [0.27, top + 0.3, 0.33], 8);
   } else if (id === 'hive') {
-    // 등의 육각 비트 격납고
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(g, Geometry.cylinder(0.12, 0.12, 0.2, 6, P.sub), [Math.cos(a) * 0.24, top + 0.15 + Math.sin(a) * 0.24, -0.45], [Math.PI / 2, 0, 0]); }
-    add(glow, Geometry.icosphere(0.1, 0, [0.4, 1, 0.8]), [0, top + 0.15, -0.5]);
+    // 등의 벌집: 육각 방 일곱 개, 가운데서 빛이 샌다. 양옆엔 수납된 비트
+    const C = [0.4, 1, 0.8], cell = (x, y, on) => { add(g, Geometry.cylinder(0.17, 0.15, 0.28, 6, on ? P.main : P.sub), [x, top + 0.26 + y, -0.42], [-Math.PI / 2, Math.PI / 6, 0]); add(glow, Geometry.cylinder(0.09, 0.09, 0.03, 6, on ? C : lit(C, 0.7)), [x, top + 0.26 + y, -0.69], [-Math.PI / 2, Math.PI / 6, 0]); };
+    cell(0, 0, true); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; cell(Math.cos(a) * 0.3, Math.sin(a) * 0.3, i % 2); }
+    for (const s of S2) for (let i = 0; i < 2; i++) { fin(g, 0.5, 0.16, 0.08, [0.88, 0.9, 0.95], [s * (0.44 + i * 0.12), top + 0.24 - i * 0.2, -0.5], [-0.15, 0, -s * (0.7 + i * 0.4)], 0.2); fin(glow, 0.4, 0.05, 0.1, C, [s * (0.45 + i * 0.12), top + 0.27 - i * 0.2, -0.5], [-0.15, 0, -s * (0.7 + i * 0.4)], 0.3); }
   }
   return { geo: g, glow };
 }
-// 초월: 광륜 + 큰 빛의 날개 + 왕관
+// 초월: 머리 뒤 광륜 + 세 겹 빛의 날개 + 왕관, 금빛 견갑
 function transcendGeo(top = 0.9) {
-  const g = new Geometry(), glow = new Geometry();
-  for (let i = 0; i < 16; i++) { const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, r = 0.55, y = top + 0.95; const p = (a, rr) => [Math.cos(a) * rr, y, Math.sin(a) * rr - 0.15]; glow.quad(p(a0, r * 0.85), p(a1, r * 0.85), p(a1, r), p(a0, r), [1, 0.9, 0.5], null, [0, 1, 0]); }
-  // 큰 빛의 날개 (깃털 6장씩, 위로 크게 펼침)
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const len = 1.9 - i * 0.2, ang = s * (0.25 + i * 0.26);
-    add(glow, Geometry.box(0.1, len, 0.05, [1, 0.95 - i * 0.04, 0.7 - i * 0.06]), [s * 0.3 + Math.sin(ang) * len * 0.5, top + 0.2 + Math.cos(ang) * len * 0.5, -0.5 - i * 0.03], [0.2, 0, -ang]);
+  const g = new Geometry(), glow = new Geometry(), halo = new Geometry(), haloM = new Geometry();
+  add(halo, ring(0.62, 0.07, 0.04, 20, [1, 0.95, 0.65])); add(haloM, ring(0.5, 0.04, 0.05, 20, GOLD));
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, L = i % 3 === 0 ? 0.3 : 0.15; put(i % 3 === 0 ? haloM : halo, [[0, 0.09, 0.05, 0], [L, 0.015, 0.03, 0]], i % 3 === 0 ? GOLD : [1, 0.9, 0.55], [Math.sin(a) * 0.63, 0.02, Math.cos(a) * 0.63], [Math.PI / 2, a, 0]); }
+  add(glow, halo, [0, top + 0.42, -0.34], [Math.PI / 2 - 0.12, 0, 0]); add(g, haloM, [0, top + 0.42, -0.34], [Math.PI / 2 - 0.12, 0, 0]);
+  for (const s of S2) {
+    for (let i = 0; i < 6; i++) {
+      const len = 1.95 - Math.abs(i - 1) * 0.24, ang = 0.42 + i * 0.3, z = -0.5 - i * 0.035, p = [s * 0.26, top + 0.12 - i * 0.03, z], r = [0.2, 0, -s * ang];
+      put(glow, [[0.25, 0.1, 0.04, 0], [len * 0.6, 0.24 - i * 0.012, 0.05, 0], [len, 0.02, 0.03, 0, 0, s * 0.08]], [1, 0.97 - i * 0.05, 0.78 - i * 0.07], p, r);
+      put(g, [[0, 0.13, 0.09, 0.2], [0.32, 0.16, 0.09, 0.2], [0.46, 0.04, 0.06, 0.2]], i % 2 ? GOLD : [0.96, 0.96, 1], p, r);
+    }
+    put(g, [[0, 0.34, 0.36, 0.4], [0.1, 0.4, 0.42, 0.4], [0.2, 0.2, 0.24, 0.4]], GOLD, [s * 0.5, top + 0.0, 0], [0, 0, -s * 0.25]);
+    fin(g, 0.5, 0.16, 0.1, GOLD, [s * 0.56, top + 0.14, -0.02], [-0.25, 0, -s * 0.6], 0.1);
   }
-  // 어깨 위 금빛 뿔 장식 + 가슴 코어
-  for (const s of [-1, 1]) add(g, Geometry.cone(0.1, 0.55, 4, [1, 0.85, 0.35]), [s * 0.5, top + 0.15, 0], [0, 0, -s * 0.5]);
-  add(glow, Geometry.icosphere(0.13, 0, [0.6, 1, 1]), [0, top - 0.25, 0.36]);
-  for (let i = -1; i <= 1; i++) add(g, Geometry.cone(0.06, 0.3 - Math.abs(i) * 0.08, 4, [1, 0.85, 0.35]), [i * 0.12, top + 0.42, 0.08]);
+  put(glow, [[-0.14, 0.03, 0.03, 0.6], [0, 0.2, 0.12, 0.6], [0.14, 0.03, 0.03, 0.6]], [0.6, 1, 1], [0, top - 0.25, 0.36]);
+  for (let i = -2; i <= 2; i++) fin(g, 0.32 - Math.abs(i) * 0.07, 0.08, 0.07, GOLD, [i * 0.1, top + 0.42, 0.08 - Math.abs(i) * 0.04], [0.1, 0, -i * 0.16], 0.1);
   return { geo: g, glow };
 }
 
@@ -9896,6 +9925,157 @@ class Enemies {
 return { ENEMY_TYPES, AFFIXES, FINAL_BOSSES, Enemies };
 })();
 
+__m["game/propmodels.js"] = (() => {
+// 바닥에 놓이는 것들의 모델: 폭발통, 지뢰, 엄폐물(hazards.js) 과 드롭 아이템, 경험치 결정(pickups.js)
+//  카메라는 +x, +z 쪽 위에서 내려다본다 → 표식은 윗면과 그 두 면에
+const { Geometry } = __m["engine/index.js"];
+const { DARK, GREY, STEEL, add, cbox, put, box, ring, pipe, lit } = __m["game/shapes.js"];
+
+const TAU = Math.PI * 2, S2 = [-1, 1];
+const cyl = (g, rb, rt, h, c, p, n = 10) => add(g, Geometry.cylinder(rt, rb, h, n, c), p);
+const pair = () => [new Geometry(), new Geometry()];
+// 끝이 뾰족한 육각 기둥 (수정, 고드름, 얼음)
+const shard = (g, h, w, c, p, r, sh = 0.7) => put(g, [[0, w * 0.8, w * 0.8, 0.6], [h * sh, w, w, 0.6], [h, w * 0.08, w * 0.08, 0.6, 0, w * 0.15]], c, p, r);
+
+const PROP_MODELS = {
+  // 드럼통 + 옆에 기댄 작은 연료통
+  barrel() {
+    const [g, glow] = pair(), R = [0.74, 0.2, 0.15], D = [0.34, 0.1, 0.09];
+    cyl(g, 0.41, 0.41, 1.0, R, [-0.06, 0, -0.06], 12);
+    for (const y of [0, 0.32, 0.64, 0.95]) add(g, ring(0.45, 0.08, 0.06, 12, y === 0 || y > 0.9 ? DARK : lit(R, 1.25)), [-0.06, y, -0.06]);
+    cyl(g, 0.36, 0.36, 0.02, D, [-0.06, 0.97, -0.06], 12);
+    cyl(g, 0.07, 0.07, 0.07, GREY, [0.1, 0.98, -0.18], 6); cyl(g, 0.05, 0.05, 0.05, GREY, [-0.24, 0.98, 0.08], 6);
+    for (const [p, r] of [[[-0.06, 0.5, 0.36], 0], [[0.36, 0.5, -0.06], Math.PI / 2]]) {                 // 경고 삼각형
+      put(glow, [[-0.13, 0.32, 0.03, 0], [0.15, 0.03, 0.03, 0]], [1, 0.78, 0.15], p, [0, r, 0]);
+      cbox(g, 0.05, 0.12, 0.05, [0.12, 0.08, 0.05], [p[0] + (r ? 0.012 : 0), p[1] - 0.02, p[2] + (r ? 0 : 0.012)], [0, r, 0]);
+    }
+    put(g, [[0, 0.3, 0.2], [0.05, 0.34, 0.22], [0.34, 0.34, 0.22], [0.42, 0.2, 0.18]], [0.4, 0.44, 0.24], [0.36, 0, 0.36], [0, 0.7, -0.12]);
+    cbox(g, 0.18, 0.05, 0.05, DARK, [0.4, 0.46, 0.36], [0, 0.7, 0]);
+    return { g, glow };
+  },
+  // 유리관 안의 플라스마를 네 기둥이 감싼 탱크
+  plasma() {
+    const [g, glow] = pair(), M = [0.5, 0.53, 0.62];
+    put(g, [[0, 0.86, 0.86, 0.5], [0.1, 0.92, 0.92, 0.5], [0.22, 0.72, 0.72, 0.5]], STEEL);
+    put(g, [[0.86, 0.66, 0.66, 0.5], [0.96, 0.8, 0.8, 0.5], [1.08, 0.7, 0.7, 0.5], [1.16, 0.36, 0.36, 0.5]], M);
+    cyl(glow, 0.24, 0.24, 0.66, [0.35, 0.92, 1], [0, 0.21, 0], 8);
+    for (const y of [0.36, 0.56, 0.74]) add(glow, ring(0.3, 0.05, 0.04, 10, [0.75, 1, 1]), [0, y, 0]);
+    for (const a of S2) for (const b of S2) cbox(g, 0.09, 0.72, 0.09, M, [a * 0.27, 0.55, b * 0.27]);
+    cyl(glow, 0.08, 0.08, 0.1, [0.8, 1, 1], [0, 1.15, 0], 6);
+    pipe(g, [[0.3, 1.0, 0.1], [0.5, 0.85, 0.16], [0.5, 0.2, 0.16]], 0.035, [0.9, 0.55, 0.2]);
+    return { g, glow };
+  },
+  // 세 발 달린 지뢰 + 밟으면 터지는 범위 고리
+  mine() {
+    const [g, glow] = pair();
+    put(g, [[0.02, 0.56, 0.56, 0.6], [0.09, 0.64, 0.64, 0.6], [0.16, 0.42, 0.42, 0.6]], [0.34, 0.33, 0.28]);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; cbox(g, 0.12, 0.07, 0.24, DARK, [Math.sin(a) * 0.36, 0.05, Math.cos(a) * 0.36], [0, a, 0]); cbox(g, 0.04, 0.16, 0.04, GREY, [Math.sin(a) * 0.17, 0.22, Math.cos(a) * 0.17], [0.3 * Math.cos(a), 0, -0.3 * Math.sin(a)]); }
+    put(glow, [[0.15, 0.2, 0.2, 0.5], [0.22, 0.16, 0.16, 0.5], [0.26, 0.06, 0.06, 0.5]], [1, 0.25, 0.2]);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cbox(glow, 0.26, 0.02, 0.07, [0.95, 0.18, 0.15], [Math.sin(a) * 0.95, 0.03, Math.cos(a) * 0.95], [0, a, 0]); }   // 점선 고리
+    return { g, glow };
+  },
+  sandbag() {
+    const g = new Geometry(), C = [[0.66, 0.58, 0.41], [0.58, 0.5, 0.35], [0.7, 0.63, 0.47]];
+    const bag = (x, y, z, yaw, c) => { put(g, [[0, 0.44, 0.3, 0.6], [0.09, 0.62, 0.44, 0.6], [0.18, 0.58, 0.4, 0.6], [0.25, 0.36, 0.22, 0.6]], c, [x, y, z], [0, yaw, 0]); cbox(g, 0.05, 0.13, 0.3, lit(c, 0.7), [x + Math.cos(yaw) * 0.3, y + 0.12, z - Math.sin(yaw) * 0.3], [0, yaw, 0]); };
+    for (let i = 0; i < 3; i++) for (const z of S2) bag((i - 1) * 0.56, 0, z * 0.2, z * 0.06 * (i - 1), C[(i + (z > 0 ? 1 : 0)) % 3]);
+    for (let i = 0; i < 3; i++) bag((i - 1) * 0.52 + 0.06, 0.23, (i % 2 ? 0.05 : -0.05), 0.1 * (i - 1), C[(i + 2) % 3]);
+    for (let i = 0; i < 2; i++) bag((i - 0.5) * 0.56, 0.46, 0, 0.12 - i * 0.2, C[i]);
+    return { g };
+  },
+  // 쇠모서리 화물 상자 + 위에 얹힌 작은 상자와 방수포
+  crate() {
+    const g = new Geometry(), W = [0.62, 0.46, 0.27], F = [0.4, 0.43, 0.5];
+    cbox(g, 1.06, 0.92, 1.06, W, [0, 0.52, 0]);
+    for (const s of S2) for (const t of S2) cbox(g, 0.18, 1.0, 0.18, F, [s * 0.5, 0.5, t * 0.5]);
+    for (const y of [0.08, 0.95]) for (const s of S2) { cbox(g, 1.1, 0.14, 0.12, F, [0, y, s * 0.53]); cbox(g, 0.12, 0.14, 1.1, F, [s * 0.53, y, 0]); }
+    for (const d of [-0.22, 0, 0.22]) { cbox(g, 0.03, 0.7, 0.03, lit(W, 0.55), [d, 0.5, 0.535]); cbox(g, 0.03, 0.7, 0.03, lit(W, 0.55), [0.535, 0.5, d]); }
+    cbox(g, 0.34, 0.2, 0.04, [0.9, 0.75, 0.3], [0, 0.56, 0.55]); cbox(g, 0.04, 0.2, 0.34, [0.9, 0.75, 0.3], [0.55, 0.56, 0]);
+    put(g, [[0, 0.7, 0.62, 0.1], [0.3, 0.66, 0.58, 0.15], [0.4, 0.44, 0.4, 0.3]], [0.34, 0.42, 0.3], [-0.1, 1.02, -0.08], [0, 0.35, 0]);
+    cbox(g, 0.08, 0.05, 0.68, [0.2, 0.22, 0.2], [-0.1, 1.41, -0.08], [0, 0.35, 0]);
+    return { g };
+  },
+  crystal() {
+    const [g, glow] = pair(), A = [0.4, 0.9, 1], B = [0.72, 0.55, 1];
+    put(g, [[0, 1.2, 1.1, 0.5], [0.16, 1.05, 0.95, 0.5], [0.3, 0.6, 0.6, 0.5]], [0.27, 0.24, 0.38]);
+    put(g, [[0, 0.5, 0.4, 0.5], [0.2, 0.3, 0.2, 0.5]], [0.33, 0.3, 0.45], [0.5, 0, 0.35], [0, 0.6, 0]);
+    shard(glow, 1.45, 0.36, B, [-0.08, 0.15, -0.1], [-0.06, 0.3, 0.05]);
+    for (const [h, w, x, z, rx, rz, c] of [[1.0, 0.28, 0.3, -0.05, 0, -0.45, A], [0.85, 0.24, -0.38, 0.05, 0.1, 0.55, A], [0.8, 0.26, 0.02, 0.32, 0.6, -0.1, B], [0.55, 0.2, 0.34, 0.32, 0.55, -0.5, A], [0.6, 0.2, -0.28, -0.32, -0.55, 0.3, B]]) shard(glow, h, w, c, [x, 0.12, z], [rx, 0.4, rz]);
+    return { g, glow };
+  },
+  // 식은 쇳물 덩어리: 갈라진 껍질 사이로 속이 빛난다
+  slag() {
+    const [g, glow] = pair(), C = [[0.27, 0.22, 0.22], [0.21, 0.17, 0.18], [0.32, 0.26, 0.25]];
+    put(glow, [[0.04, 1.2, 1.1, 0.5], [0.45, 1.05, 0.95, 0.5], [0.8, 0.6, 0.55, 0.5]], [1, 0.45, 0.12]);
+    const P = [[0.4, 0, 0.36, 0.7, 0.55, 0.55, 0.3], [-0.42, 0, 0.32, 0.62, 0.62, 0.6, -0.5], [0.4, 0, -0.36, 0.64, 0.6, 0.66, -0.2], [-0.38, 0, -0.36, 0.7, 0.6, 0.5, 0.6], [0.14, 0.44, 0.24, 0.58, 0.5, 0.36, 0.2], [-0.24, 0.46, -0.06, 0.5, 0.6, 0.42, -0.3], [0.2, 0.5, -0.28, 0.46, 0.42, 0.34, 0.7]];
+    P.forEach(([x, y, z, w, d, h, r], i) => put(g, [[0, w * 0.9, d * 0.9, 0.5], [h * 0.45, w, d, 0.5], [h, w * 0.6, d * 0.55, 0.5]], C[i % 3], [x, y, z], [0, r, 0]));
+    return { g, glow };
+  },
+  // 삐죽삐죽한 얼음 기둥 + 눈 모자
+  iceblock() {
+    const [g, glow] = pair(), I = [0.56, 0.78, 0.94], J = [0.7, 0.88, 0.98], SN = [0.94, 0.97, 1];
+    put(g, [[0, 1.4, 1.2, 0.6], [0.1, 1.2, 1.0, 0.6], [0.16, 0.7, 0.6, 0.6]], SN);
+    put(g, [[0, 0.72, 0.68, 0.5], [0.85, 0.8, 0.7, 0.5], [1.15, 0.5, 0.42, 0.5, -0.06]], I, [-0.06, 0.05, -0.1], [0, 0.3, 0.06]);
+    put(g, [[1.12, 0.56, 0.5, 0.5, -0.06], [1.2, 0.6, 0.52, 0.5, -0.06], [1.3, 0.34, 0.28, 0.5, -0.06]], SN, [-0.06, 0.05, -0.1], [0, 0.3, 0.06]);
+    shard(g, 0.95, 0.44, J, [0.42, 0.04, 0.1], [0.1, 0.5, -0.3]); shard(g, 0.75, 0.4, J, [-0.4, 0.04, 0.3], [0.35, 0.2, 0.35]); shard(g, 0.55, 0.3, I, [0.12, 0.04, 0.44], [0.5, 0, -0.1]);
+    cbox(glow, 0.04, 0.5, 0.03, [0.85, 1, 1], [0.1, 0.65, 0.26], [0, 0.3, 0.3]); cbox(glow, 0.03, 0.5, 0.04, [0.85, 1, 1], [0.33, 0.6, -0.14], [0.3, 0.3, 0]);
+    return { g, glow };
+  },
+  // 접이식 방호벽: 기울어진 판, 관측창, 뒤 버팀대
+  panel() {
+    const [g, glow] = pair(), M = [0.46, 0.5, 0.58];
+    put(g, [[0, 1.56, 0.34, 0.3], [0.1, 1.6, 0.36, 0.3], [0.8, 1.5, 0.24, 0.3], [1.12, 1.1, 0.18, 0.3]], M, [0, 0.04, 0], [-0.08, 0, 0]);
+    for (const s of S2) {
+      cbox(g, 0.22, 0.12, 0.95, DARK, [s * 0.58, 0.06, 0]); cbox(g, 0.1, 0.8, 0.1, STEEL, [s * 0.58, 0.4, -0.3], [0.5, 0, 0]);
+      cbox(g, 0.12, 0.5, 0.06, lit(M, 1.25), [s * 0.62, 0.42, 0.19]);
+      for (let k = 0; k < 3; k++) cbox(g, 0.13, 0.08, 0.05, k % 2 ? DARK : [0.95, 0.75, 0.2], [s * (0.1 + k * 0.14), 0.2, 0.2], [0, 0, s * 0.6]);
+    }
+    cbox(g, 0.86, 0.2, 0.08, DARK, [0, 0.72, 0.13]); cbox(glow, 0.74, 0.09, 0.06, [0.35, 0.92, 1], [0, 0.72, 0.17]);
+    cbox(glow, 0.9, 0.04, 0.1, [0.35, 0.92, 1], [0, 1.16, -0.1]);
+    return { g, glow };
+  },
+};
+
+// 드롭 아이템 (중심 원점). 색은 여기서 정하고 인스턴스 색은 흰색
+const ITEM_MODELS = {
+  // 구급 상자: 흰 상자에 초록 십자, 손잡이
+  kit() {
+    const g = new Geometry(), W = [0.95, 0.97, 0.95], G = [0.2, 0.9, 0.4];
+    cbox(g, 0.62, 0.42, 0.46, W, [0, 0, 0]); cbox(g, 0.66, 0.07, 0.5, [0.3, 0.7, 0.42], [0, 0.03, 0]);
+    pipe(g, [[-0.14, 0.2, 0], [-0.12, 0.32, 0], [0.12, 0.32, 0], [0.14, 0.2, 0]], 0.03, DARK);
+    for (const s of S2) { cbox(g, 0.26, 0.09, 0.04, G, [0, -0.02, s * 0.245]); cbox(g, 0.09, 0.26, 0.05, G, [0, -0.02, s * 0.245]); }
+    cbox(g, 0.26, 0.04, 0.09, G, [0.0, 0.21, 0.12]); cbox(g, 0.09, 0.045, 0.2, G, [0, 0.21, 0.12]);
+    return g;
+  },
+  // 말굽자석
+  magnet() {
+    const g = new Geometry(), R = [1, 0.25, 0.2], n = 7;
+    for (let i = 0; i < n; i++) { const a = Math.PI + (i + 0.5) / n * Math.PI; cbox(g, 0.18, 0.17, 0.2, R, [Math.cos(a) * 0.24, Math.sin(a) * 0.24 + 0.02, 0], [0, 0, a]); }
+    for (const s of S2) { cbox(g, 0.18, 0.18, 0.2, R, [s * 0.24, 0.1, 0]); cbox(g, 0.19, 0.14, 0.21, [0.96, 0.97, 1], [s * 0.24, 0.26, 0]); }
+    return g;
+  },
+  // 보스 코어: 빛나는 결정을 고리 둘이 감싼다
+  core() {
+    const g = new Geometry(), C = [1, 0.45, 0.92], F = [0.98, 0.82, 0.35];
+    put(g, [[-0.26, 0.03, 0.03, 0.6], [-0.04, 0.3, 0.3, 0.6], [0.04, 0.3, 0.3, 0.6], [0.26, 0.03, 0.03, 0.6]], C);
+    add(g, ring(0.32, 0.05, 0.05, 12, F), [0, -0.025, 0], [0.5, 0, 0]); add(g, ring(0.32, 0.05, 0.05, 12, F), [0, 0, 0], [0.5, 0, Math.PI / 2]);
+    return g;
+  },
+  // 부품 상자: 모서리를 덧댄 강철 상자, 금빛 자물쇠와 틈새 빛
+  crate() {
+    const g = new Geometry(), M = [0.32, 0.36, 0.48], F = [0.98, 0.72, 0.22], L = [1, 0.92, 0.55];
+    cbox(g, 0.6, 0.24, 0.42, M, [0, -0.1, 0]); put(g, [[0, 0.6, 0.42, 0.15], [0.1, 0.58, 0.4, 0.2], [0.17, 0.46, 0.26, 0.3]], lit(M, 1.25), [0, 0.07, 0]);
+    cbox(g, 0.57, 0.05, 0.39, L, [0, 0.045, 0]);
+    for (const s of S2) { cbox(g, 0.09, 0.42, 0.45, F, [s * 0.2, 0.01, 0]); cbox(g, 0.05, 0.12, 0.18, F, [s * 0.31, -0.06, 0]); }
+    cbox(g, 0.13, 0.14, 0.05, L, [0, 0.02, 0.22]); cbox(g, 0.13, 0.14, 0.05, L, [0, 0.02, -0.22]);
+    return g;
+  },
+};
+// 경험치 결정: 위아래가 뾰족한 육각 보석
+const gemGeo = () => { const g = new Geometry(); put(g, [[-0.2, 0.03, 0.03, 0.6], [-0.02, 0.26, 0.26, 0.6], [0.05, 0.26, 0.26, 0.6], [0.24, 0.03, 0.03, 0.6]], [1, 1, 1]); return g; };
+
+return { PROP_MODELS, ITEM_MODELS, gemGeo };
+})();
+
 __m["game/icons.js"] = (() => {
 // 아이콘: (1) 엔진으로 부품을 오프스크린 렌더한 3D 픽셀 썸네일, (2) 캔버스에 찍는 도트 아이콘
 //
@@ -10055,6 +10235,7 @@ __m["game/pickups.js"] = (() => {
 // 드롭 아이템: 경험치 결정(XP), 수리 키트, 자석, 보스 코어
 
 const { Geometry, InstancedMesh, Material, Mesh, m4 } = __m["engine/index.js"];
+const { ITEM_MODELS, gemGeo } = __m["game/propmodels.js"];
 const { partPreview, MODULES } = __m["game/parts.js"];
 const { WEAPONS } = __m["game/weapons.js"];
 const { pixIcon } = __m["game/icons.js"];
@@ -10086,13 +10267,9 @@ class Pickups {
     this.gems = [];
     this.items = [];
     this.parts = [];
-    const gg = Geometry.icosphere(0.16, 0, [1, 1, 1], { squashY: 1.4 });
-    this.gemMesh = game.scene.add(new InstancedMesh(gg, new Material({ emissive: 0.4, castShadow: false }), 450));
-    const ig = new Geometry();
-    ig.merge(Geometry.box(0.42, 0.42, 0.42, [0.9, 0.9, 0.9]), { position: [0, -0.21, 0] });
-    ig.merge(Geometry.box(0.46, 0.12, 0.12, [1, 1, 1]), { position: [0, -0.06, 0] });
-    ig.merge(Geometry.box(0.12, 0.12, 0.46, [1, 1, 1]), { position: [0, -0.06, 0] });
-    this.itemMesh = game.scene.add(new InstancedMesh(ig, new Material({ emissive: 0.55 }), 40));
+    this.gemMesh = game.scene.add(new InstancedMesh(gemGeo(), new Material({ emissive: 0.4, castShadow: false }), 450));
+    this.itemMesh = {};
+    for (const [k, make] of Object.entries(ITEM_MODELS)) this.itemMesh[k] = game.scene.add(new InstancedMesh(make(), new Material({ emissive: 0.45 }), 12));
     this.bracket = bracketGeo();
     this.frameMesh = game.scene.add(new InstancedMesh(this.bracket, new Material({ emissive: 1, outline: false, castShadow: false }), 50));
   }
@@ -10197,7 +10374,7 @@ class Pickups {
     this.gemMesh.count = n;
     this.gemMesh.dirty = true;
 
-    let m = 0;
+    const m = { kit: 0, magnet: 0, core: 0, crate: 0 };
     for (let i = this.items.length - 1; i >= 0; i--) {
       const it = this.items[i];
       it.t += dt;
@@ -10218,11 +10395,10 @@ class Pickups {
       const blink = it.t > 25 && Math.sin(it.t * 20) < 0;
       const s = it.kind === 'core' ? 1.8 : it.kind === 'crate' ? 1.7 + Math.sin(it.t * 6) * 0.1 : 1;
       if (it.kind === 'crate' && Math.random() < 0.3) fx.trail.emit({ position: [it.x, it.y + 0.3, it.z], velocity: [0, 2, 0], life: 0.4, size: 2, sizeEnd: 1, color: [1, 0.85, 0.4], colorEnd: [1, 0.5, 0.1], emissive: 1, gravity: 0 });
-      this.itemMesh.setAt(m++, m4.fromTRS([it.x, it.y + Math.sin(it.t * 3) * 0.1, it.z], [0, it.t * 1.5, 0], blink ? [0, 0, 0] : [s, s, s]), ITEM_COLORS[it.kind], 0.55);
+      if (m[it.kind] < 12) this.itemMesh[it.kind].setAt(m[it.kind]++, m4.fromTRS([it.x, it.y + 0.1 + Math.sin(it.t * 3) * 0.1, it.z], [0, it.t * 1.5, 0], blink ? [0, 0, 0] : [s, s, s]), [1, 1, 1], 0.45);
       if (!blink) this.frame(it.x, it.z, it.t, ITEM_COLORS[it.kind], it.kind === 'crate' || it.kind === 'core' ? 1.15 : 0.7);
     }
-    this.itemMesh.count = m;
-    this.itemMesh.dirty = true;
+    for (const k in m) { this.itemMesh[k].count = m[k]; this.itemMesh[k].dirty = true; }
     this.frameMesh.count = this.nf;
     this.frameMesh.dirty = true;
   }
@@ -10282,7 +10458,7 @@ class Pickups {
     }
   }
 
-  clear() { for (const q of this.parts || []) { this.game.scene.remove(q.node); this.game.scene.remove(q.beam); } this.parts = []; this.gems = []; this.items = []; this.gemMesh.count = 0; this.itemMesh.count = 0; this.frameMesh.count = 0; }
+  clear() { for (const q of this.parts || []) { this.game.scene.remove(q.node); this.game.scene.remove(q.beam); } this.parts = []; this.gems = []; this.items = []; this.gemMesh.count = 0; for (const k in this.itemMesh) this.itemMesh[k].count = 0; this.frameMesh.count = 0; }
 }
 
 return { Pickups };
@@ -11220,6 +11396,7 @@ __m["game/hazards.js"] = (() => {
 //  특수 방: dark (정전, 기체 주변만 밝음), storm (수축하는 방어막 고리 밖은 피해)
 
 const { Geometry, InstancedMesh, Material, m4 } = __m["engine/index.js"];
+const { PROP_MODELS } = __m["game/propmodels.js"];
 
 const TAU = Math.PI * 2;
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
@@ -11234,101 +11411,17 @@ function flatRing(inner = 0.86, seg = 28, color = [1, 1, 1]) {
   return g;
 }
 
-// ---- 소품 ----
+// ---- 소품 ---- (모델은 propmodels.js)
 const PROPS = {
-  barrel: {
-    name: '연료 드럼통', hp: 18, r: 0.55, boom: { r: 3.4, dmg: 60, pDmg: 20, col: [1, 0.55, 0.2] },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.42, 0.42, 1.0, 8, [0.72, 0.2, 0.16]));
-      for (const y of [0.22, 0.72]) add(g, Geometry.cylinder(0.445, 0.445, 0.08, 8, [0.22, 0.2, 0.22]), [0, y, 0]);
-      add(g, Geometry.cylinder(0.36, 0.36, 0.05, 8, [0.3, 0.3, 0.32]), [0, 1.0, 0]);
-      // 경고 표식: 카메라 쪽(+x, +z) 두 면
-      add(glow, Geometry.box(0.3, 0.26, 0.04, [1, 0.8, 0.2]), [0, 0.35, 0.42]);
-      add(glow, Geometry.box(0.04, 0.26, 0.3, [1, 0.8, 0.2]), [0.42, 0.35, 0]);
-      return { g, glow };
-    },
-  },
-  plasma: {
-    name: '플라스마 탱크', hp: 18, r: 0.55, boom: { r: 3.8, dmg: 60, pDmg: 20, col: [0.4, 0.9, 1] },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.4, 0.44, 1.05, 8, [0.5, 0.52, 0.6]));
-      add(g, Geometry.cylinder(0.3, 0.38, 0.12, 8, [0.3, 0.32, 0.38]), [0, 1.05, 0]);
-      add(glow, Geometry.cylinder(0.45, 0.45, 0.26, 8, [0.3, 0.9, 1]), [0, 0.4, 0]);
-      add(glow, Geometry.icosphere(0.14, 0, [0.6, 1, 1]), [0, 1.2, 0]);
-      return { g, glow };
-    },
-  },
-  mine: {
-    name: '지뢰', hp: 1, r: 0.4, walk: true, boom: { r: 2.7, dmg: 45, pDmg: 16, col: [1, 0.4, 0.25] },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.3, 0.36, 0.12, 7, [0.26, 0.25, 0.22]));
-      add(g, Geometry.cylinder(0.12, 0.12, 0.06, 6, [0.4, 0.38, 0.34]), [0, 0.12, 0]);
-      add(glow, Geometry.box(0.1, 0.06, 0.1, [1, 0.2, 0.2]), [0, 0.18, 0]);
-      add(glow, flatRing(0.9, 20, [0.9, 0.15, 0.15]), [0, 0.03, 0]);   // 밟으면 터지는 범위
-      return { g, glow };
-    },
-  },
-  sandbag: {
-    name: '모래주머니', hp: 150, r: 0.85, cover: true,
-    model() {
-      const g = new Geometry();
-      for (let i = 0; i < 3; i++) add(g, Geometry.icosphere(0.42, 0, [0.62, 0.55, 0.4], { squashY: 0.55, seed: i + 3 }), [(i - 1) * 0.6, 0.22, 0]);
-      for (let i = 0; i < 2; i++) add(g, Geometry.icosphere(0.4, 0, [0.56, 0.5, 0.36], { squashY: 0.55, seed: i + 9 }), [(i - 0.5) * 0.6, 0.6, 0]);
-      return { g };
-    },
-  },
-  crate: {
-    name: '화물 상자', hp: 130, r: 0.8, cover: true,
-    model() {
-      const g = new Geometry();
-      add(g, Geometry.box(1.15, 1.0, 1.15, [0.6, 0.44, 0.25]));
-      for (const s of [-1, 1]) { add(g, Geometry.box(1.2, 0.12, 0.12, [0.36, 0.26, 0.16]), [0, 0.5, s * 0.55]); add(g, Geometry.box(0.12, 0.12, 1.2, [0.36, 0.26, 0.16]), [s * 0.55, 0.5, 0]); }
-      add(g, Geometry.box(0.6, 0.5, 0.6, [0.55, 0.5, 0.32]), [0.15, 1.0, -0.1], [0, 0.4, 0]);
-      return { g };
-    },
-  },
-  crystal: {
-    name: '수정 덩어리', hp: 120, r: 0.75, cover: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.6, 0, [0.24, 0.22, 0.34], { jitter: 0.3, seed: 5, squashY: 0.6 }), [0, 0.15, 0]);
-      for (let k = 0; k < 5; k++) { const a = k * 1.3; add(glow, Geometry.cone(0.2, 1.0 + (k % 3) * 0.35, 5, k % 2 ? [0.45, 0.95, 1] : [0.75, 0.6, 1]), [Math.cos(a) * 0.25, 0.2, Math.sin(a) * 0.25], [Math.cos(a) * 0.35, a, Math.sin(a) * 0.35]); }
-      return { g, glow };
-    },
-  },
-  slag: {
-    name: '슬래그 덩어리', hp: 190, r: 0.85, cover: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.75, 0, [0.22, 0.18, 0.18], { jitter: 0.25, seed: 11, squashY: 0.8 }), [0, 0.45, 0]);
-      add(glow, Geometry.box(0.7, 0.07, 0.08, [1, 0.5, 0.15]), [0.1, 0.5, 0.62], [0, 0, 0.3]);
-      add(glow, Geometry.box(0.08, 0.07, 0.6, [1, 0.5, 0.15]), [0.64, 0.6, 0], [0.4, 0, 0]);
-      return { g, glow };
-    },
-  },
-  iceblock: {
-    name: '얼음 덩어리', hp: 110, r: 0.8, cover: true,
-    model() {
-      const g = new Geometry();
-      add(g, Geometry.box(1.15, 1.05, 1.15, [0.58, 0.76, 0.9]), [0, 0, 0], [0, 0.3, 0]);
-      add(g, Geometry.box(1.2, 0.15, 1.2, [0.92, 0.95, 0.98]), [0, 1.05, 0], [0, 0.3, 0]);
-      add(g, Geometry.cone(0.3, 0.8, 5, [0.66, 0.84, 0.96]), [0.45, 0, 0.35]);
-      return { g };
-    },
-  },
-  panel: {
-    name: '방호 판넬', hp: 140, r: 0.8, cover: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(1.5, 1.05, 0.4, [0.42, 0.45, 0.52]));
-      for (const s of [-1, 1]) add(g, Geometry.box(0.2, 0.2, 0.9, [0.28, 0.3, 0.36]), [s * 0.6, 0, 0]);
-      add(glow, Geometry.box(1.2, 0.08, 0.42, [0.3, 0.9, 1]), [0, 0.8, 0]);
-      return { g, glow };
-    },
-  },
+  barrel: { name: '연료 드럼통', hp: 18, r: 0.55, boom: { r: 3.4, dmg: 60, pDmg: 20, col: [1, 0.55, 0.2] } },
+  plasma: { name: '플라스마 탱크', hp: 18, r: 0.55, boom: { r: 3.8, dmg: 60, pDmg: 20, col: [0.4, 0.9, 1] } },
+  mine: { name: '지뢰', hp: 1, r: 0.4, walk: true, boom: { r: 2.7, dmg: 45, pDmg: 16, col: [1, 0.4, 0.25] } },
+  sandbag: { name: '모래주머니', hp: 150, r: 0.85, cover: true },
+  crate: { name: '화물 상자', hp: 130, r: 0.8, cover: true },
+  crystal: { name: '수정 덩어리', hp: 120, r: 0.75, cover: true },
+  slag: { name: '슬래그 덩어리', hp: 190, r: 0.85, cover: true },
+  iceblock: { name: '얼음 덩어리', hp: 110, r: 0.8, cover: true },
+  panel: { name: '방호 판넬', hp: 140, r: 0.8, cover: true },
 };
 
 // 적이 위험 요소에 받는 피해: 최대 체력 비율 (정예/보스급은 훨씬 적게)
@@ -11350,8 +11443,8 @@ class RoomHazards {
     this.game = game; this.rooms = rooms;
     const sc = game.scene;
     this.inst = {};
-    for (const [id, P] of Object.entries(PROPS)) {
-      const { g, glow } = P.model();
+    for (const id of Object.keys(PROPS)) {
+      const { g, glow } = PROP_MODELS[id]();
       this.inst[id] = {
         body: sc.add(new InstancedMesh(g, new Material(), 24)),
         glow: glow && sc.add(new InstancedMesh(glow, new Material({ emissive: 1, castShadow: false, outline: false }), 24)),
