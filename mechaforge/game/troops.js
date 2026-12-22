@@ -11,10 +11,10 @@
 //  돌격 기체 (charger): 바닥에 돌진 경로 예고 → 직선 돌진. 벽에 부딪히면 기절
 //  톱날 바퀴 (buzzer): 벽에서 세 번 튕기는 질주 / 방사포차 (rocketeer): 앞길에 줄지어 떨어지는 로켓 / 갑주충 (roller): 말면 단단, 뒤집히면 약점
 
+import { angDiff } from './angle.js';
 import { laserHits } from './midbosses.js';
 
 const TAU = Math.PI * 2, R = Math.random;
-const angDiff = (a, b) => ((a - b + Math.PI * 3) % TAU) - Math.PI;
 const turnTo = (yaw, want, k) => yaw + Math.max(-k, Math.min(k, angDiff(want, yaw)));
 
 

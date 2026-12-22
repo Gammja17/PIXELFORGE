@@ -1,5 +1,6 @@
 // 플레이어 메카: 능력치 계산, 이동/대시(무적), 조준 보조, 피격, 외형 재조립, 대시 잔상
 
+import { angDiff } from './angle.js';
 import { Mesh, Material, Geometry, dampAngle } from '../engine/index.js';
 import { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } from './parts.js';
 import { WEAPONS, lvOf } from './weapons.js';
@@ -25,7 +26,6 @@ export const MODES = {
 };
 export const MODE_ORDER = ['walk', 'fly', 'snipe', 'storm'];
 
-export const angDiff = (a, b) => ((a - b + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
 export function computeStats(loadout, ups) {
   const L = LEGS[loadout.legs].stats, M = loadout.modules || {}, U = ups || {};

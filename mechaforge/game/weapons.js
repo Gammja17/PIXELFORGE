@@ -7,6 +7,7 @@
 //  starter: 격납고에서 고르는 시작 무기. 런 중 카드에는 내가 고른 시작 무기만 나온다 (강화/진화용)
 //  prefer: arm(직접 조작) / shoulder / hip / back (자동 사격)
 
+import { angDiff, wrapA } from './angle.js';
 import { SHOT_GEO, missileGeo, harpoonGeo, drillGeo, linkGeo } from './vfxgeo.js';
 import { sawBlade } from './weaponmodels.js';
 import { Geometry, InstancedMesh, Material, Mesh, m4 } from '../engine/index.js';
@@ -19,10 +20,10 @@ export const WEAPONS = {
   mg: {
     color: [1, 0.85, 0.3], name: '머신건', tag: 'MG', starter: true, prefer: 'arm', desc: '누르고 있으면 연사. 특수기: 부채꼴 탄막.',
     levels: [
-      { dmg: 7, cd: 0.16, count: 1, pierce: 0 },
-      { dmg: 9, cd: 0.15, count: 1, pierce: 0, up: '피해 +30%' },
-      { dmg: 9, cd: 0.14, count: 2, pierce: 0, up: '총열 2개 (탄 2발)' },
-      { dmg: 11, cd: 0.12, count: 2, pierce: 0, up: '피해, 연사 증가' },
+      { dmg: 10, cd: 0.16, count: 1, pierce: 0 },
+      { dmg: 12, cd: 0.15, count: 1, pierce: 0, up: '피해 +30%' },
+      { dmg: 11, cd: 0.14, count: 2, pierce: 0, up: '총열 2개 (탄 2발)' },
+      { dmg: 13, cd: 0.12, count: 2, pierce: 0, up: '피해, 연사 증가' },
       { dmg: 13, cd: 0.1, count: 3, pierce: 1, up: '탄 3발 + 관통' },
     ],
     range: 13,
@@ -30,11 +31,11 @@ export const WEAPONS = {
   shotgun: {
     color: [1, 0.55, 0.2], name: '샷건', tag: 'SG', starter: true, prefer: 'arm', desc: '근거리 산탄, 강한 넉백. 특수기: 슬러그 폭발.',
     levels: [
-      { dmg: 6, cd: 0.95, pellets: 6 },
-      { dmg: 7, cd: 0.9, pellets: 7, up: '산탄 +1, 피해 증가' },
-      { dmg: 8, cd: 0.82, pellets: 8, up: '산탄 +1, 재장전 단축' },
-      { dmg: 9, cd: 0.72, pellets: 10, up: '산탄 +2' },
-      { dmg: 11, cd: 0.62, pellets: 12, up: '이중 장전 (산탄 12)' },
+      { dmg: 12, cd: 0.95, pellets: 6 },
+      { dmg: 14, cd: 0.9, pellets: 7, up: '산탄 +1, 피해 증가' },
+      { dmg: 16, cd: 0.82, pellets: 8, up: '산탄 +1, 재장전 단축' },
+      { dmg: 18, cd: 0.72, pellets: 10, up: '산탄 +2' },
+      { dmg: 21, cd: 0.62, pellets: 12, up: '이중 장전 (산탄 12)' },
     ],
     range: 7.5,
   },
@@ -52,22 +53,22 @@ export const WEAPONS = {
   laser: {
     color: [0.45, 1, 1], name: '빔 라이플', tag: 'BEAM', starter: true, prefer: 'arm', desc: '모든 적을 관통하는 빔. 특수기: 메가 빔.',
     levels: [
-      { dmg: 28, cd: 2.2, width: 0.55 },
-      { dmg: 36, cd: 2.0, width: 0.65, up: '피해 증가, 빔 굵기 +' },
-      { dmg: 44, cd: 1.8, width: 0.75, up: '충전 시간 단축' },
-      { dmg: 54, cd: 1.6, width: 0.9, up: '피해 증가, 빔 굵기 +' },
-      { dmg: 66, cd: 1.35, width: 1.1, up: '메가 빔 (최대 출력)' },
+      { dmg: 46, cd: 2.2, width: 0.55 },
+      { dmg: 58, cd: 2.0, width: 0.65, up: '피해 증가, 빔 굵기 +' },
+      { dmg: 72, cd: 1.8, width: 0.75, up: '충전 시간 단축' },
+      { dmg: 88, cd: 1.6, width: 0.9, up: '피해 증가, 빔 굵기 +' },
+      { dmg: 108, cd: 1.35, width: 1.1, up: '메가 빔 (최대 출력)' },
     ],
     range: 18,
   },
   saber: {
     color: [0.5, 0.72, 1], name: '빔 사벨', tag: 'SABER', starter: true, prefer: 'arm', desc: '3단 콤보 베기, 마지막 타격이 적을 띄운다. 특수기: 회전 베기.',
     levels: [
-      { dmg: 26, cd: 1.1, radius: 2.7, arc: 2.6 },
-      { dmg: 33, cd: 1.0, radius: 2.9, arc: 2.8, up: '피해 증가, 범위 +' },
-      { dmg: 40, cd: 0.92, radius: 3.1, arc: 3.2, up: '휘두르는 각도 증가' },
-      { dmg: 48, cd: 0.85, radius: 3.3, arc: 3.6, up: '피해, 범위 증가' },
-      { dmg: 60, cd: 0.75, radius: 3.7, arc: 6.3, up: '회전 베기 (360°)' },
+      { dmg: 24, cd: 1.1, radius: 2.7, arc: 2.6 },
+      { dmg: 30, cd: 1.0, radius: 2.9, arc: 2.8, up: '피해 증가, 범위 +' },
+      { dmg: 36, cd: 0.92, radius: 3.1, arc: 3.2, up: '휘두르는 각도 증가' },
+      { dmg: 42, cd: 0.85, radius: 3.3, arc: 3.6, up: '피해, 범위 증가' },
+      { dmg: 50, cd: 0.75, radius: 3.7, arc: 6.3, up: '회전 베기 (360°)' },
     ],
     range: 3.4,
   },
@@ -110,11 +111,11 @@ export const WEAPONS = {
   tesla: {
     color: [0.55, 0.85, 1], name: '테슬라 코일', tag: 'TESLA', prefer: 'shoulder', desc: '번개가 적에서 적으로 튀며 연쇄 감전시킨다.',
     levels: [
-      { dmg: 18, cd: 1.4, chains: 3, jump: 4 },
-      { dmg: 22, cd: 1.3, chains: 4, jump: 4.2, up: '피해 증가, 연쇄 +1' },
-      { dmg: 26, cd: 1.2, chains: 5, jump: 4.5, up: '연쇄 +1, 충전 단축' },
-      { dmg: 31, cd: 1.1, chains: 6, jump: 4.8, up: '피해 증가, 연쇄 +1' },
-      { dmg: 38, cd: 0.9, chains: 8, jump: 5.2, up: '과부하 (연쇄 8회)' },
+      { dmg: 22, cd: 1.4, chains: 3, jump: 4 },
+      { dmg: 27, cd: 1.3, chains: 4, jump: 4.2, up: '피해 증가, 연쇄 +1' },
+      { dmg: 32, cd: 1.2, chains: 5, jump: 4.5, up: '연쇄 +1, 충전 단축' },
+      { dmg: 38, cd: 1.1, chains: 6, jump: 4.8, up: '피해 증가, 연쇄 +1' },
+      { dmg: 46, cd: 0.9, chains: 8, jump: 5.2, up: '과부하 (연쇄 8회)' },
     ],
     range: 10,
   },
@@ -187,11 +188,11 @@ export const WEAPONS = {
   cluster: {
     color: [1, 0.5, 0.3], name: '집속탄 박격포', tag: 'CLUSTER', prefer: 'shoulder', desc: '포탄을 높이 쏘아 올린다. 떨어지면 자탄이 흩어져 연달아 터진다.',
     levels: [
-      { dmg: 24, cd: 2.6, bomblets: 4, aoe: 1.6, shells: 1 },
-      { dmg: 30, cd: 2.4, bomblets: 5, aoe: 1.7, shells: 1, up: '피해 증가, 자탄 +1' },
-      { dmg: 34, cd: 2.2, bomblets: 6, aoe: 1.9, shells: 1, up: '자탄 +1, 범위 증가' },
-      { dmg: 40, cd: 2.0, bomblets: 8, aoe: 2.0, shells: 1, up: '자탄 +2' },
-      { dmg: 48, cd: 1.7, bomblets: 9, aoe: 2.2, shells: 2, up: '이중 포격 (포탄 2발)' },
+      { dmg: 22, cd: 2.6, bomblets: 4, aoe: 1.6, shells: 1 },
+      { dmg: 26, cd: 2.4, bomblets: 5, aoe: 1.7, shells: 1, up: '피해 증가, 자탄 +1' },
+      { dmg: 28, cd: 2.2, bomblets: 6, aoe: 1.9, shells: 1, up: '자탄 +1, 범위 증가' },
+      { dmg: 31, cd: 2.0, bomblets: 8, aoe: 2.0, shells: 1, up: '자탄 +2' },
+      { dmg: 34, cd: 1.7, bomblets: 9, aoe: 2.2, shells: 2, up: '이중 포격 (포탄 2발)' },
     ],
     range: 15,
   },
@@ -199,10 +200,10 @@ export const WEAPONS = {
     color: [0.75, 1, 0.45], name: '도탄 리볼버', tag: 'BOUNCE', prefer: 'hip', desc: '맞으면 다음 적에게 튕겨 가는 탄. 튕길 때마다 강해진다.',
     levels: [
       { dmg: 12, cd: 0.9, count: 1, bounce: 3 },
-      { dmg: 15, cd: 0.85, count: 1, bounce: 4, up: '피해 증가, 도탄 +1' },
-      { dmg: 16, cd: 0.8, count: 2, bounce: 4, up: '탄 +1' },
-      { dmg: 20, cd: 0.75, count: 2, bounce: 6, up: '도탄 +2, 피해 증가' },
-      { dmg: 24, cd: 0.6, count: 3, bounce: 7, up: '탄 3발, 도탄 +1' },
+      { dmg: 14, cd: 0.85, count: 1, bounce: 4, up: '피해 증가, 도탄 +1' },
+      { dmg: 15, cd: 0.8, count: 2, bounce: 4, up: '탄 +1' },
+      { dmg: 17, cd: 0.75, count: 2, bounce: 6, up: '도탄 +2, 피해 증가' },
+      { dmg: 19, cd: 0.6, count: 3, bounce: 7, up: '탄 3발, 도탄 +1' },
     ],
     range: 11,
   },
@@ -232,10 +233,10 @@ export const WEAPONS = {
     color: [1, 0.7, 0.3], name: '드릴 토피도', tag: 'DRILL', prefer: 'hip', desc: '땅을 파고 달리는 드릴. 적을 파고들며 계속 갈아 댄다.',
     levels: [
       { dmg: 9, cd: 3.4, count: 1, size: 1, dur: 2.2 },
-      { dmg: 11, cd: 3.2, count: 1, size: 1.15, dur: 2.5, up: '피해, 크기 증가' },
-      { dmg: 13, cd: 3.0, count: 2, size: 1.15, dur: 2.5, up: '드릴 +1' },
-      { dmg: 16, cd: 2.7, count: 2, size: 1.3, dur: 2.9, up: '피해, 지속 시간 증가' },
-      { dmg: 20, cd: 2.4, count: 3, size: 1.45, dur: 3.2, up: '드릴 3기' },
+      { dmg: 10, cd: 3.2, count: 1, size: 1.15, dur: 2.5, up: '피해, 크기 증가' },
+      { dmg: 11, cd: 3.0, count: 2, size: 1.15, dur: 2.5, up: '드릴 +1' },
+      { dmg: 13, cd: 2.7, count: 2, size: 1.3, dur: 2.9, up: '피해, 지속 시간 증가' },
+      { dmg: 15, cd: 2.4, count: 3, size: 1.45, dur: 3.2, up: '드릴 3기' },
     ],
     range: 13,
   },
@@ -254,11 +255,11 @@ export const WEAPONS = {
   funnel: {
     color: [0.45, 1, 0.95], name: '판넬 비트', tag: 'BIT', prefer: 'back', desc: '등에서 나온 비트가 주위를 돌며 자동 사격.',
     levels: [
-      { dmg: 8, cd: 0.95, bits: 2 },
-      { dmg: 9, cd: 0.9, bits: 3, up: '비트 +1' },
-      { dmg: 11, cd: 0.85, bits: 3, up: '피해, 연사 증가' },
-      { dmg: 12, cd: 0.8, bits: 4, up: '비트 +1' },
-      { dmg: 15, cd: 0.7, bits: 6, up: '비트 6기 편대' },
+      { dmg: 11, cd: 0.95, bits: 2 },
+      { dmg: 13, cd: 0.9, bits: 3, up: '비트 +1' },
+      { dmg: 15, cd: 0.85, bits: 3, up: '피해, 연사 증가' },
+      { dmg: 17, cd: 0.8, bits: 4, up: '비트 +1' },
+      { dmg: 21, cd: 0.7, bits: 6, up: '비트 6기 편대' },
     ],
     range: 12,
   },
@@ -268,26 +269,26 @@ export const MAX_LEVEL = 5;
 // ---- 무기 진화: 최대 레벨 무기 + 특정 몸통 부품 → 상위 무기 ----
 export const EVOLUTIONS = {
   mg:      { need: 'reactor', name: '개틀링 포대', tag: 'GATLING', desc: '총열 4개가 쉬지 않고 돈다. 관통 2.', stats: { dmg: 15, cd: 0.055, count: 4, pierce: 2 } },
-  shotgun: { need: 'armor', name: '드래곤 브레스', tag: 'DRAGON', desc: '산탄 하나하나가 작은 폭발을 일으킨다.', stats: { dmg: 13, cd: 0.5, pellets: 14, boom: 1.1 } },
+  shotgun: { need: 'armor', name: '드래곤 브레스', tag: 'DRAGON', desc: '산탄 하나하나가 작은 폭발을 일으킨다.', stats: { dmg: 24, cd: 0.5, pellets: 14, boom: 1.1 } },
   missile: { need: 'antenna', name: '스웜 미사일', tag: 'SWARM', desc: '미사일 10발 일제 사격, 폭발 범위 대폭 증가.', stats: { dmg: 32, cd: 1.0, count: 10, aoe: 3.1 } },
-  laser:   { need: 'booster', name: '하이퍼 메가 빔', tag: 'HYPER', desc: '빔 3줄을 부채꼴로 쏜다.', stats: { dmg: 95, cd: 1.05, width: 1.5, fan: 3 } },
-  saber:   { need: 'shield', name: '광자 대검', tag: 'PHOTON', desc: '거대한 칼날, 휘두를 때마다 참격파가 날아간다.', stats: { dmg: 88, cd: 0.6, radius: 5.0, arc: 6.3, wave: true } },
-  funnel:  { need: 'reactor', name: '판넬 폭풍', tag: 'STORM', desc: '비트 8기가 폭풍처럼 쏟아붓는다.', stats: { dmg: 19, cd: 0.32, bits: 8 } },
+  laser:   { need: 'booster', name: '하이퍼 메가 빔', tag: 'HYPER', desc: '빔 3줄을 부채꼴로 쏜다.', stats: { dmg: 130, cd: 1.05, width: 1.5, fan: 3 } },
+  saber:   { need: 'shield', name: '광자 대검', tag: 'PHOTON', desc: '거대한 칼날, 휘두를 때마다 참격파가 날아간다.', stats: { dmg: 66, cd: 0.6, radius: 5.0, arc: 6.3, wave: true } },
+  funnel:  { need: 'reactor', name: '판넬 폭풍', tag: 'STORM', desc: '비트 8기가 폭풍처럼 쏟아붓는다.', stats: { dmg: 25, cd: 0.32, bits: 8 } },
   flamer:  { need: 'reactor', name: '지옥불', tag: 'INFERNO', desc: '푸른 불길이 두 배 멀리 뻗고, 화상이 훨씬 오래 탄다.', stats: { dmg: 17, cd: 0.065, cone: 1.3, burn: 26, far: 1.7 } },
   rod:     { need: 'antenna', name: '뇌룡 채찍', tag: 'THUNDER', desc: '길이 10, 왕복 2회. 맞은 적을 감전시켜 멈춘다.', stats: { dmg: 60, cd: 0.42, reach: 10, arc: 2.5, double: true, stun: 0.7 } },
   saw:     { need: 'armor', name: '분쇄 톱니', tag: 'GRINDER', desc: '거대한 톱날 8개가 두 겹으로 돈다.', stats: { dmg: 34, blades: 8, radius: 3.8, spin: 5, big: 1.5, ring2: true } },
-  tesla:   { need: 'antenna', name: '뇌신 코일', tag: 'ZEUS', desc: '번개 두 줄기가 14번씩 튀며 적을 굳힌다.', stats: { dmg: 52, cd: 0.7, chains: 14, jump: 6, forks: 2, stun: 0.6 } },
+  tesla:   { need: 'antenna', name: '뇌신 코일', tag: 'ZEUS', desc: '번개 두 줄기가 14번씩 튀며 적을 굳힌다.', stats: { dmg: 60, cd: 0.7, chains: 14, jump: 6, forks: 2, stun: 0.6 } },
   mine:    { need: 'booster', name: '연쇄 지뢰원', tag: 'FIELD', desc: '지뢰 6개씩 살포. 하나가 터지면 주변 지뢰도 따라 터진다.', stats: { dmg: 85, cd: 1.1, count: 6, aoe: 3.4, chain: true } },
   disc:    { need: 'shield', name: '광륜', tag: 'HALO', desc: '빛나는 대형 원반 4개를 던진다.', stats: { dmg: 46, cd: 0.8, count: 4, size: 1.9 } },
   stomp:   { need: 'armor', name: '지진 발생기', tag: 'TREMOR', desc: '충격파 3겹이 연달아 퍼지며 적을 띄운다.', stats: { dmg: 80, cd: 1.4, radius: 6.2, waves: 3 } },
   gravity: { need: 'reactor', name: '블랙홀', tag: 'HOLE', desc: '거대한 블랙홀이 모든 걸 빨아들인 뒤 터진다.', stats: { dmg: 52, cd: 3.2, radius: 6.2, dur: 4, pop: 6 } },
   gauss:   { need: 'antenna', name: '초전자포', tag: 'RAILGUN', desc: '굵은 탄 3발을 부채꼴로. 치명타 확률 +40%.', stats: { dmg: 150, cd: 1.6, width: 1.2, crit: 0.4, fan: 3 } },
   turret:  { need: 'shield', name: '광자 등대', tag: 'LIGHTHOUSE', desc: '긴 빔 4줄이 빠르게 돈다.', stats: { dmg: 40, beams: 4, len: 9.5, spin: 4.2 } },
-  cluster: { need: 'booster', name: '융단 폭격', tag: 'CARPET', desc: '포탄 3발, 자탄 14개가 방을 덮는다.', stats: { dmg: 62, cd: 1.3, bomblets: 14, aoe: 2.4, shells: 3 } },
+  cluster: { need: 'booster', name: '융단 폭격', tag: 'CARPET', desc: '포탄 3발, 자탄 14개가 방을 덮는다.', stats: { dmg: 38, cd: 1.3, bomblets: 14, aoe: 2.4, shells: 3 } },
   harpoon: { need: 'booster', name: '포경 함대', tag: 'WHALER', desc: '작살 5발이 부채꼴로 꿰어 끌어온다.', stats: { dmg: 78, cd: 1.2, count: 5, reach: 15 } },
   frost:   { need: 'antenna', name: '절대영도', tag: 'ZERO', desc: '방을 얼리는 눈보라 포탄 4발.', stats: { dmg: 60, cd: 1.5, count: 4, aoe: 3.8, dur: 2.6 } },
-  drill:   { need: 'armor', name: '지각 분쇄기', tag: 'CORE', desc: '거대한 드릴 4기가 방을 헤집는다.', stats: { dmg: 34, cd: 2.0, count: 4, size: 2, dur: 4 } },
-  ricochet: { need: 'reactor', name: '무한 도탄', tag: 'PINBALL', desc: '탄 4발이 12번씩 튕겨 다닌다.', stats: { dmg: 34, cd: 0.45, count: 4, bounce: 12 } },
+  drill:   { need: 'armor', name: '지각 분쇄기', tag: 'CORE', desc: '거대한 드릴 4기가 방을 헤집는다.', stats: { dmg: 19, cd: 2.0, count: 4, size: 2, dur: 4 } },
+  ricochet: { need: 'reactor', name: '무한 도탄', tag: 'PINBALL', desc: '탄 4발이 12번씩 튕겨 다닌다.', stats: { dmg: 21, cd: 0.45, count: 4, bounce: 12 } },
 };
 export const lvOf = (w) => (w.evo ? EVOLUTIONS[w.id].stats : WEAPONS[w.id].levels[w.level - 1]);
 export const weaponName = (w) => (w.evo ? EVOLUTIONS[w.id].name : WEAPONS[w.id].name);
@@ -413,7 +414,7 @@ export class Shots {
         if (!s.target || s.target.dead || s.target.hp <= 0) s.target = en.nearest(s.x, s.z, 14);
         if (s.target && s.age > 0.12) {
           const dx = s.target.x - s.x, dz = s.target.z - s.z, a = Math.atan2(dx, dz), cur = Math.atan2(s.vx, s.vz);
-          let da = ((a - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          let da = angDiff(a, cur);
           const turn = Math.max(-1, Math.min(1, da)) * 7 * dt, na = cur + turn, sp = Math.min(s.maxSpeed, Math.hypot(s.vx, s.vz) + 30 * dt);
           s.vx = Math.sin(na) * sp; s.vz = Math.cos(na) * sp;
         }
@@ -666,7 +667,7 @@ export class Shots {
       g.dmgSrc = d.src; d.t += dt; d.tick -= dt;
       if (d.t > d.dur) { fx.explosion(d.x, 0.4, d.z, 0.5 * d.size, { scorch: false }); en.blast(d.x, d.z, 1.4 * d.size, d.dmg * 2, false, 0); this.drills.splice(i, 1); continue; }
       const t = en.nearest(d.x, d.z, 12);
-      if (t && d.t > 0.15) { const a = Math.atan2(t.x - d.x, t.z - d.z), da = ((a - d.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; d.yaw += Math.max(-5 * dt, Math.min(5 * dt, da)); }
+      if (t && d.t > 0.15) { const a = Math.atan2(t.x - d.x, t.z - d.z), da = angDiff(a, d.yaw); d.yaw += Math.max(-5 * dt, Math.min(5 * dt, da)); }
       const hitting = d.hot > 0, sp = hitting ? 3.6 : 10; d.hot -= dt;
       d.x = Math.max(-g.rooms.hx, Math.min(g.rooms.hx, d.x + Math.sin(d.yaw) * sp * dt)); d.z = Math.max(-g.rooms.hz, Math.min(g.rooms.hz, d.z + Math.cos(d.yaw) * sp * dt));
       if (d.tick <= 0) { d.tick = 0.12; en.each(d.x, d.z, 0.6 * d.size, (e) => { d.hot = 0.2; const c = R() < p.stats.crit; en.hit(e, c ? d.dmg * 2 : d.dmg, Math.sin(d.yaw), Math.cos(d.yaw), 0.6, { crit: c, quiet: !c }); fx.streaks([d.x + Math.sin(d.yaw) * 0.5 * d.size, 0.6, d.z + Math.cos(d.yaw) * 0.5 * d.size], 2, d.color, { speed: [5, 11], up: 0.8 }); }); if (d.hot > 0.1) g.sfx.play('tink', { pitch: 0.6, vol: 0.3 }); }
@@ -708,7 +709,6 @@ const FIST = { radius: 1.9, arc: 1.9, dmg: 12 };
 const SPECIAL_NAMES = { mg: '탄막 사격', shotgun: '슬러그 폭발', laser: '메가 빔', saber: '회전 베기', flamer: '화염 폭풍', rod: '회전 채찍', fist: '로켓 펀치' };
 // 직접 조작 무기 = 팔에 단 arm 무기. 나머지는 팔에 달려도 자동 사격
 const isManual = (w) => w.slot.startsWith('arm') && WEAPONS[w.id].prefer === 'arm';
-const wrapA = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 // ---- 장착 위치가 사격 방향을 정한다 (우리 게임의 핵심 규칙) ----
 //  어깨 = 바라보는 앞쪽만, 등 = 뒤쪽만, 허리 = 가까운 적만 (대신 피해 보너스), 팔 = 어디든
 //  어디에 다느냐가 선택이 되고, 기체를 돌리는 게 조작이 된다
@@ -846,7 +846,7 @@ export class WeaponSystem {
     let n = 0;
     en.each(p.x + Math.sin(yaw) * 0.6, p.z + Math.cos(yaw) * 0.6, radius, (e) => {
       const a = Math.atan2(e.x - p.x, e.z - p.z);
-      const da = Math.abs(((a - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const da = Math.abs(angDiff(a, yaw));
       if (da > arc / 2 + 0.25 && Math.hypot(e.x - p.x, e.z - p.z) > e.r + 0.9) return;
       const d = Math.hypot(e.x - p.x, e.z - p.z) || 1, c = Math.random() < st.crit;
       en.hit(e, c ? D * 2 : D, (e.x - p.x) / d, (e.z - p.z) / d, fin ? 16 : 7, { crit: c, launch: fin ? 9 : 0, stun: fin ? 0.5 : 0.25 });
@@ -892,7 +892,7 @@ export class WeaponSystem {
     } else if (w.id === 'shotgun') {
       for (let k = 0; k < L.pellets; k++) {
         const a = yaw + rr(-0.38, 0.38), sp = rr(20, 27), c = crit();
-        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: c ? D * 2 : D, crit: c, pierce: st.pierce, life: 0.3 * st.rangeMul, color: L.boom ? [1, 0.4, 0.15] : [1, 0.6, 0.25], shape: 'pellet', scale: L.boom ? [0.2, 0.2, 0.5] : [0.13, 0.13, 0.42], knock: 7, r: 0.3, quiet: !c, aoe: L.boom ? L.boom * st.areaMul : 0, small: !!L.boom });
+        g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: c ? D * 2 : D, crit: c, pierce: 1 + st.pierce, life: 0.3 * st.rangeMul, color: L.boom ? [1, 0.4, 0.15] : [1, 0.6, 0.25], shape: 'pellet', scale: L.boom ? [0.2, 0.2, 0.5] : [0.13, 0.13, 0.42], knock: 7, r: 0.3, quiet: !c, aoe: L.boom ? L.boom * st.areaMul : 0, small: !!L.boom });
       }
       fx.flash(mz, yaw, 'fan', L.boom ? [1, 0.4, 0.15] : [1, 0.65, 0.25], 1.7, 0.09); fx.muzzle(mz, dir, [1, 0.6, 0.25], 1);
       g.sfx.play('shotgun', { pitch: L.boom ? 0.8 : 1 });
@@ -1205,7 +1205,7 @@ export class WeaponSystem {
       const mz = p.mech.muzzle('armR');
       en.each(p.x + F[0] * 3, p.z + F[1] * 3, R, (e) => {
         const a = Math.atan2(e.x - p.x, e.z - p.z);
-        if (Math.abs(((a - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) > 0.9) return;
+        if (Math.abs(angDiff(a, yaw)) > 0.9) return;
         const d = Math.hypot(e.x - p.x, e.z - p.z) || 1;
         en.hit(e, D, (e.x - p.x) / d, (e.z - p.z) / d, 22, { launch: 8, stun: 0.6 });
       });

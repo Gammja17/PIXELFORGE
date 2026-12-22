@@ -9,6 +9,7 @@
 //  분광 수정체 (prism): 멈췄다 터지는 탄 (꽃), 휘어 도는 은하 나선, 멈췄다 다시 조준하는 굴절탄
 //  추적 돌격기 (reaper): 경고선 → 돌진하며 탄을 깔고 (돌진이 끝나면 양옆으로 퍼짐), 초승달 휩쓸기, 조여 오는 고리
 
+import { angDiff } from './angle.js';
 import { Geometry, Mesh, Material } from '../engine/index.js';
 import { BESTIARY } from './bestiary.js';
 
@@ -395,4 +396,3 @@ export class MidBoss {
   }
 }
 
-const angDiff = (a, b) => ((a - b + Math.PI * 3) % TAU) - Math.PI;

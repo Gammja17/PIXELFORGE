@@ -4,6 +4,7 @@
 //  벽에 밀릴 때 흐름장(Flow) 방향으로 벽을 따라 미끄러져 틈으로 돌아 나온다.
 //  문 앞(반경 4.5)과 방 중앙(보상 상자, 반경 3.4)은 항상 비워 둔다.
 
+import { angDiff } from './angle.js';
 import { styleFor } from './scenery.js';
 
 const TAU = Math.PI * 2;
@@ -74,7 +75,7 @@ export function buildLayout(kind, ctx) {
     const n = Math.round(TAU * rr);
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * TAU;
-      const off = (q) => Math.abs(((ang - q + Math.PI * 3) % TAU) - Math.PI);
+      const off = (q) => Math.abs(angDiff(ang, q));
       if ([0, 1, 2, 3].some((q) => off(q * Math.PI / 2) < gapA)) continue;
       if (diag && [1, 3, 5, 7].some((q) => off(q * Math.PI / 4) < gapA * 0.8)) continue;
       const x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;

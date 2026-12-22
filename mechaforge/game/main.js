@@ -457,7 +457,8 @@ export class Game {
     if (this.state === 'dying') { this.dyingT += dt; if (this.dyingT > 1.8) { this.state = 'over'; this.ui.bossBar(0); this.ui.result(this.resultData(false)); } }
     // 전투 중에는 카드가 연달아 뜨지 않게 간격을 둔다 (방을 정리하면 밀린 카드를 바로 받는다)
     const calm = this.rooms.phase !== 'fight' || this.tutorial?.active || this.time - (this.cardT ?? -99) > 18;
-    if (this.state === 'play' && calm && this.pendingCrates > 0 && this.hitStopT <= 0) { this.pendingCrates--; this.offerCards('part', '정예 부품 노획'); this.cardKind = 'crate'; }
+    // 부품 상자는 싸움이 끝난 뒤, 방 보상과 겹치지 않을 때만 연다
+    if (this.state === 'play' && calm && this.rooms.phase === 'exits' && this.pendingCrates > 0 && this.hitStopT <= 0) { this.pendingCrates--; this.offerCards('part', '정예 부품 노획'); this.cardKind = 'crate'; }
     if (this.state === 'play' && calm && this.pendingLevels > 0 && this.hitStopT <= 0) { this.cardKind = 'level'; this.offerCards('any'); this.cardKind = 'level'; }
 
     if (this.state === 'hangar') {

@@ -13,6 +13,7 @@
 //
 //  수호자 방마다 어떤 수호자가 나올지는 런마다 다르다 (pickGuardian).
 
+import { angDiff } from './angle.js';
 import { rng } from '../engine/index.js';
 import { laserHits } from './midbosses.js';
 
@@ -519,4 +520,3 @@ export class Guardian {
   }
 }
 
-const angDiff = (a, b) => ((a - b + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
