@@ -443,7 +443,7 @@ export function installTelemetry(game, store) {
 
     g.startRun();
     if (g.tutorial?.active) g.tutorial.skip();
-    R.bossKind = 'titan';
+    R.bossKind = Q.get('boss') || 'titan'; // &boss=bastion|ren
     const where = () => `d${R.depth} ${R.reward}${R.op ? `/${R.op}` : ''} ${g.state}/${R.phase}`;
     while (!fail) {
       for (let i = 0; i < 120 && !fail; i++) {

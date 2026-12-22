@@ -228,14 +228,14 @@ function start() {
       const top = s.dps.filter((q) => q.dps >= 1).slice(0, 6), max = top[0]?.dps || 1;
       const pic = (id) => { const w = game.weapons.get(id); return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
       $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${big(q.dps)}/s</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
-      $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>업적: ${a.name}</b><small>보상: ${a.reward}</small></div></div>`).join('');
+      $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>${a.name}</b><small>${a.reward}</small></div></div>`).join('');
       // 새로 열린 기체 계열 알림
       let seen = []; try { seen = JSON.parse(localStorage.getItem('mechaforge.archSeen') || '[]'); } catch { /* 무시 */ }
       const fresh = ARCH_IDS.filter((id) => archUnlocked(game, id) && ARCHETYPES[id].unlock && !seen.includes(id));
-      if (fresh.length) { try { localStorage.setItem('mechaforge.archSeen', JSON.stringify([...seen, ...fresh])); } catch { /* 무시 */ } $('resach').innerHTML += fresh.map((id) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL(ARCHETYPES[id].icon, 3)}"><div><b>새 기체 계열: ${ARCHETYPES[id].name}</b><small>${ARCHETYPES[id].rule}. 격납고 계열 탭에서 고를 수 있어요</small></div></div>`).join(''); }
+      if (fresh.length) { try { localStorage.setItem('mechaforge.archSeen', JSON.stringify([...seen, ...fresh])); } catch { /* 무시 */ } $('resach').innerHTML += fresh.map((id) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL(ARCHETYPES[id].icon, 3)}"><div><b>새 계열: ${ARCHETYPES[id].name}</b><small>${ARCHETYPES[id].rule}</small></div></div>`).join(''); }
       $('result').hidden = false;
       $('pad').hidden = true; $('skills').hidden = true; $('banner').hidden = true;
-      setTimeout(() => $('retry').focus(), 50);
+      setTimeout(() => $('retry').focus({ preventScroll: true }), 50);
     },
     // Enter 출격: 업적 창이 열려 있거나 방금 Enter 로 닫았으면 무시
     launch() { if (['achv', 'credits', 'savebox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.startRun(); },

@@ -498,7 +498,23 @@ export class Game {
     const lift = hangar ? (h > w ? -cam.viewHeight * 0.36 : 0) : 0;
     const side = hangar && w > h ? cam.viewHeight * (w / h) * (this.hangarInset ?? 0.32) / 2 : 0;
     const ty = damp(cam.target[1], hangar ? 0.95 : install ? 1.2 : 0.8, 4, dt);
-    cam.target = [p.x + r[0] * (ox - side) + u[0] * (oy + lift), ty + u[1] * oy, p.z + r[2] * (ox - side) + u[2] * (oy + lift)];
+    // 전투: 벽에 붙으면 방 안쪽으로, 큰 적이 있으면 그쪽으로 화면을 조금 옮긴다 (기체는 화면 가운데 40% 안에 남는다)
+    let lx = 0, lz = 0;
+    const L = (this.camLead ||= [0, 0]), R = this.rooms;
+    if (!hangar && !install && R) {
+      const mx = R.hx * 0.35, mz = R.hz * 0.35;
+      lx = (clamp(p.x, -mx, mx) - p.x) * 0.45; lz = (clamp(p.z, -mz, mz) - p.z) * 0.45;
+      const big = this.enemies.boss || this.enemies.guardian;
+      const bx = big?.x ?? big?.hx, bz = big?.z ?? big?.hz; // 샌드웜은 머리 위치
+      if (big && !big.dead && bx !== undefined) { lx += (bx - p.x) * 0.22; lz += (bz - p.z) * 0.22; }
+      // 화면 좌표로 바꿔 한도를 건다
+      const fl = Math.hypot(r[0], r[2]) || 1, rx = r[0] / fl, rz = r[2] / fl;
+      const sx = clamp(lx * rx + lz * rz, -this.view.hw * 0.35, this.view.hw * 0.35), sy = clamp(-lx * rz + lz * rx, -this.view.hh * 0.35, this.view.hh * 0.35);
+      lx = sx * rx - sy * rz; lz = sx * rz + sy * rx;
+    }
+    // 격납고로 돌아가거나 방을 건너뛰면 바로, 전투 중에는 천천히
+    if (hangar || this.camRoom !== R?.depth) { this.camRoom = R?.depth; L[0] = lx; L[1] = lz; } else { L[0] = damp(L[0], lx, 2.2, dt); L[1] = damp(L[1], lz, 2.2, dt); }
+    cam.target = [p.x + L[0] + r[0] * (ox - side) + u[0] * (oy + lift), ty + u[1] * oy, p.z + L[1] + r[2] * (ox - side) + u[2] * (oy + lift)];
   }
 
   // 월드 좌표 → 오버레이 캔버스 디바이스 픽셀

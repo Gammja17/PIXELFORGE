@@ -485,7 +485,10 @@
   .ui-short #reseyebrow { display: none; } .ui-short .achnew img { width: 22px; height: 22px; } .ui-short .achnew { padding: 2px 8px; }
   .ui-short .dpsrow > img, .ui-short .dpsrow > .ph { width: 28px; height: 28px; }
   /* 업적 */
-  #resach { display: grid; gap: 4px; }
+  #resach { display: grid; gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-tiny #resach { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #resach .achnew { grid-template-columns: auto 1fr; }
+  #resach .achnew :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; } #resach .achnew div { min-width: 0; }
   .achnew, .achrow { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 4px 8px; background: rgba(8, 8, 12, .55); box-shadow: inset 0 0 0 2px #08070c; }
   .achnew { box-shadow: inset 0 0 0 2px var(--accent); animation: rise .3s steps(5) both; }
   .achnew img, .achrow img { width: 30px; height: 30px; }
@@ -698,7 +701,7 @@
   #hpbox { width: 268px; padding: 6px 8px !important; display: flex; align-items: center; gap: 6px; }
   #hpline { flex: 1; min-width: 0; }
   #hpbar { height: 28px; }
-  #hptext { font-size: 24px; }
+  #hptext { font-size: 24px; line-height: 1; align-content: center; }
   #shieldpip { flex: none; font-size: 12px; line-height: 1; color: #0d0d11; background: var(--cyan); padding: 3px 4px; box-shadow: 0 0 0 1px #000; }
   #shieldpip.off { background: #2a2c36; color: var(--dim); }
   #hpbox.low { --mk: var(--hp); }
@@ -14649,7 +14652,7 @@ function installTelemetry(game, store) {
 
     g.startRun();
     if (g.tutorial?.active) g.tutorial.skip();
-    R.bossKind = 'titan';
+    R.bossKind = Q.get('boss') || 'titan'; // &boss=bastion|ren
     const where = () => `d${R.depth} ${R.reward}${R.op ? `/${R.op}` : ''} ${g.state}/${R.phase}`;
     while (!fail) {
       for (let i = 0; i < 120 && !fail; i++) {
@@ -15208,7 +15211,23 @@ class Game {
     const lift = hangar ? (h > w ? -cam.viewHeight * 0.36 : 0) : 0;
     const side = hangar && w > h ? cam.viewHeight * (w / h) * (this.hangarInset ?? 0.32) / 2 : 0;
     const ty = damp(cam.target[1], hangar ? 0.95 : install ? 1.2 : 0.8, 4, dt);
-    cam.target = [p.x + r[0] * (ox - side) + u[0] * (oy + lift), ty + u[1] * oy, p.z + r[2] * (ox - side) + u[2] * (oy + lift)];
+    // 전투: 벽에 붙으면 방 안쪽으로, 큰 적이 있으면 그쪽으로 화면을 조금 옮긴다 (기체는 화면 가운데 40% 안에 남는다)
+    let lx = 0, lz = 0;
+    const L = (this.camLead ||= [0, 0]), R = this.rooms;
+    if (!hangar && !install && R) {
+      const mx = R.hx * 0.35, mz = R.hz * 0.35;
+      lx = (clamp(p.x, -mx, mx) - p.x) * 0.45; lz = (clamp(p.z, -mz, mz) - p.z) * 0.45;
+      const big = this.enemies.boss || this.enemies.guardian;
+      const bx = big?.x ?? big?.hx, bz = big?.z ?? big?.hz; // 샌드웜은 머리 위치
+      if (big && !big.dead && bx !== undefined) { lx += (bx - p.x) * 0.22; lz += (bz - p.z) * 0.22; }
+      // 화면 좌표로 바꿔 한도를 건다
+      const fl = Math.hypot(r[0], r[2]) || 1, rx = r[0] / fl, rz = r[2] / fl;
+      const sx = clamp(lx * rx + lz * rz, -this.view.hw * 0.35, this.view.hw * 0.35), sy = clamp(-lx * rz + lz * rx, -this.view.hh * 0.35, this.view.hh * 0.35);
+      lx = sx * rx - sy * rz; lz = sx * rz + sy * rx;
+    }
+    // 격납고로 돌아가거나 방을 건너뛰면 바로, 전투 중에는 천천히
+    if (hangar || this.camRoom !== R?.depth) { this.camRoom = R?.depth; L[0] = lx; L[1] = lz; } else { L[0] = damp(L[0], lx, 2.2, dt); L[1] = damp(L[1], lz, 2.2, dt); }
+    cam.target = [p.x + L[0] + r[0] * (ox - side) + u[0] * (oy + lift), ty + u[1] * oy, p.z + L[1] + r[2] * (ox - side) + u[2] * (oy + lift)];
   }
 
   // 월드 좌표 → 오버레이 캔버스 디바이스 픽셀
@@ -15699,14 +15718,14 @@ function start() {
       const top = s.dps.filter((q) => q.dps >= 1).slice(0, 6), max = top[0]?.dps || 1;
       const pic = (id) => { const w = game.weapons.get(id); return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
       $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${big(q.dps)}/s</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
-      $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>업적: ${a.name}</b><small>보상: ${a.reward}</small></div></div>`).join('');
+      $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>${a.name}</b><small>${a.reward}</small></div></div>`).join('');
       // 새로 열린 기체 계열 알림
       let seen = []; try { seen = JSON.parse(localStorage.getItem('mechaforge.archSeen') || '[]'); } catch { /* 무시 */ }
       const fresh = ARCH_IDS.filter((id) => archUnlocked(game, id) && ARCHETYPES[id].unlock && !seen.includes(id));
-      if (fresh.length) { try { localStorage.setItem('mechaforge.archSeen', JSON.stringify([...seen, ...fresh])); } catch { /* 무시 */ } $('resach').innerHTML += fresh.map((id) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL(ARCHETYPES[id].icon, 3)}"><div><b>새 기체 계열: ${ARCHETYPES[id].name}</b><small>${ARCHETYPES[id].rule}. 격납고 계열 탭에서 고를 수 있어요</small></div></div>`).join(''); }
+      if (fresh.length) { try { localStorage.setItem('mechaforge.archSeen', JSON.stringify([...seen, ...fresh])); } catch { /* 무시 */ } $('resach').innerHTML += fresh.map((id) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL(ARCHETYPES[id].icon, 3)}"><div><b>새 계열: ${ARCHETYPES[id].name}</b><small>${ARCHETYPES[id].rule}</small></div></div>`).join(''); }
       $('result').hidden = false;
       $('pad').hidden = true; $('skills').hidden = true; $('banner').hidden = true;
-      setTimeout(() => $('retry').focus(), 50);
+      setTimeout(() => $('retry').focus({ preventScroll: true }), 50);
     },
     // Enter 출격: 업적 창이 열려 있거나 방금 Enter 로 닫았으면 무시
     launch() { if (['achv', 'credits', 'savebox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.startRun(); },
