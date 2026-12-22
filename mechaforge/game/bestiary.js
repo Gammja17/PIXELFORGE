@@ -36,3 +36,15 @@ export const BESTIARY = {
   spider: { name: '거미 전차', role: '수호자', what: '다리 4개로 걷다가 위로 도약해 내려찍는다', how: '다리를 부수면 주저앉아 도약을 못 한다', drop: ['weapon', 'stomp'] },
   hydra:  { name: '히드라 포대', role: '수호자', what: '레이저, 산탄, 박격 머리 3개', how: '머리를 하나씩 끊어야 몸통이 드러난다. 끊은 머리는 내 것', drop: ['weapon', 'laser'] },
 };
+
+// 소개 카드용 그림 힌트: [대응 아이콘, 아주 짧은 문구]. 글을 읽을 틈이 없으니 아이콘만 봐도 알게
+export const HINTS = {
+  bomber: ['i_bomb', '떼로 유인'], tank: ['i_side', '옆으로 피하기'], spinner: ['i_dash', '틈으로 파고들기'], brute: ['i_side', '옆으로 피하기'],
+  sniper: ['i_side', '선이 멈추면 옆으로'], shield: ['i_flank', '뒤를 노리기'], assassin: ['i_dash', '표식 뜨면 대시'], splitter: ['i_area', '범위로 한번에'],
+  medic: ['focus', '먼저 처치'], miner: ['i_bomb', '지뢰를 쏴서 폭파'], charger: ['i_side', '벽에 박게 하기'], grappler: ['i_dash', '깜빡이면 대시'],
+  leech: ['i_dash', '대시로 떼기'], amp: ['focus', '탑부터 파괴'], drone: ['i_area', '모아서 한번에'],
+  warden: ['i_dash', '빈 줄로 접근'], lancer: ['i_side', '선 밖으로'], hive: ['i_bomb', '드론부터 정리'], mortar: ['i_speed', '계속 움직이기'],
+  prism: ['i_side', '멈춘 탄 피하기'], reaper: ['i_flank', '돌진 뒤 반격'],
+  titan: ['i_side', '예고선 피하기'], bastion: ['i_speed', '계속 움직이기'], ren: ['i_side', '돌진 뒤 반격'],
+  worm: ['i_break', '마디부터 파괴'], crane: ['i_break', '팔부터 파괴'], spider: ['i_break', '다리부터 파괴'], hydra: ['i_break', '머리부터 파괴'],
+};

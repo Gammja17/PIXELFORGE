@@ -341,7 +341,7 @@ export const TROOP_TYPES = {
             p.ex -= (c.dx / c.d) * 26; p.ez -= (c.dz / c.d) * 26;
             p.hurt(c.g.enemies.k.dmg * 6, -c.dx, -c.dz);
             fx.impact([p.x, 1.2, p.z], [1, 0.85, 0.3], 0.8);
-            g.ui.toast('끌려간다! 대시로 피할 수 있다');
+            g.ui.toast('대시로 탈출!', 'i_dash');
           }
         }
       } else { c.sp = 0; if (e.st > 0.7) { e.state = 'walk'; e.cd = 3 + R() * 1.5; } }
@@ -360,7 +360,7 @@ export const TROOP_TYPES = {
     ai(en, e, c) {
       const g = c.g, p = c.p, fx = g.fx;
       if (e.state === 'walk') {
-        if (c.d < 0.9 + p.r && e.spawnT > 0.5 && p.dashT <= 0) { e.state = 'latch'; e.st = 0; e.oa = Math.atan2(-c.dx, -c.dz); g.sfx.play('tink', { pitch: 0.6 }); if (!g._leechTold) { g._leechTold = true; g.ui.toast('흡착 드론이 붙었다! 대시로 떼어내라'); } }
+        if (c.d < 0.9 + p.r && e.spawnT > 0.5 && p.dashT <= 0) { e.state = 'latch'; e.st = 0; e.oa = Math.atan2(-c.dx, -c.dz); g.sfx.play('tink', { pitch: 0.6 }); if (!g._leechTold) { g._leechTold = true; g.ui.toast('대시로 떼어내기!', 'i_dash'); } }
       } else if (e.state === 'latch') {
         c.sp = 0; e.kx = e.kz = 0;
         const a = e.oa + g.time * 0.5;

@@ -538,7 +538,7 @@ export class RoomHazards {
       // 모래 폭풍: 몇 초마다 한쪽으로 돌풍. 나도 적도 밀린다. 바람 방향은 화살 점으로 미리 보인다
       if (!fight) return;
       this.gustT -= dt;
-      if (!this.gust && this.gustT <= 1.2 && !this.gustWarn) { this.gustWarn = true; this.windA += (Math.random() - 0.5) * 2.4; g.ui.toast('돌풍이 온다!'); g.sfx.play('alarm', { vol: 0.25 }); }
+      if (!this.gust && this.gustT <= 1.2 && !this.gustWarn) { this.gustWarn = true; this.windA += (Math.random() - 0.5) * 2.4; g.ui.toast('돌풍!', 'i_wind'); g.sfx.play('alarm', { vol: 0.25 }); }
       const wx = Math.sin(this.windA), wz = Math.cos(this.windA);
       if (this.gustWarn && !this.gust && (g.frame & 1)) for (let i = 0; i < 3; i++) { const sx = p.x + (Math.random() - 0.5) * 30, sz = p.z + (Math.random() - 0.5) * 30; fx.pxr.emit({ position: [sx, 0.3 + Math.random() * 2, sz], velocity: [wx * 8, 0, wz * 8], life: 0.4, size: 1, sizeEnd: 1, ramp: [[0.95, 0.82, 0.6]], emissive: 0.3, hard: true }); }
       if (this.gustT <= 0 && !this.gust) { this.gust = 2.2; this.gustWarn = false; }
@@ -592,14 +592,14 @@ export class RoomHazards {
         let prev = [p.x, 1.4, p.z];
         for (const e of list.slice(0, 8)) { const q = [e.x, 0.9, e.z]; g.weapons.bolt(prev, q, [0.55, 0.95, 1]); en.hit(e, Math.max(40 * p.stats.dmgMul, enemyDmg(e, 0.5)), e.x - p.x, e.z - p.z, 4, { stun: 0.5 }); prev = q; }
         fx.impact([p.x, 1.4, p.z], [0.55, 0.95, 1], 1.2); g.sfx.play('beam', { pitch: 1.6, vol: 0.6 });
-        g.ui.toast('공명 방출!');
+        g.ui.toast('공명 방출!', 'power');
       }
       if (fight && (g.frame & 3) === 0 && this.reso > 0.05) { const a = Math.random() * 6.28, r = 1.2; fx.pxr.emit({ position: [p.x + Math.sin(a) * r, 0.1, p.z + Math.cos(a) * r], velocity: [0, 2 + this.reso * 4, 0], life: 0.2, size: this.reso > 0.75 ? 2 : 1, sizeEnd: 1, ramp: [[0.8, 1, 1], [0.55, 0.95, 1]], emissive: 0.7, hard: true }); }
     } else if (kind === 'blizzard') {
       // 눈보라: 시야가 흐리고, 몇 초마다 한파가 몰아쳐 모든 적이 잠깐 얼어붙는다
       if (!fight) { const B = this.base, sc = g.scene; sc.skyColor = sc.fog.color = sc.fog.color.map((v, i) => v + (B.fog[i] - v) * Math.min(1, dt * 2)); return; }
       this.freezeT -= dt;
-      if (this.freezeT <= 1 && !this.freezeWarn) { this.freezeWarn = true; g.ui.toast('한파가 몰아친다!'); }
+      if (this.freezeT <= 1 && !this.freezeWarn) { this.freezeWarn = true; g.ui.toast('한파!', 'i_snow'); }
       if (this.freezeT <= 0) {
         this.freezeT = 6.5; this.freezeWarn = false;
         for (const e of en.list) if (!e.guard && !e.boss) { e.stun = Math.max(e.stun || 0, 1.6); e.flash = 0.1; }

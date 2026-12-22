@@ -107,7 +107,7 @@ export function installArchetypes(game) {
     if (a === 'carrier' && game.escorts.length && p.invuln <= 0 && p.dashT <= 0) { saved = game.escorts.pop(); dmg *= 0.4; }
     const hit = orig(dmg, dx, dz);
     if (saved) {
-      if (hit) { fx.explosion(saved.x, saved.y, saved.z, 0.6, { color: [0.45, 1, 0.8], scorch: false }); game.ui.toast('호위 드론이 대신 맞았다'); }
+      if (hit) { fx.explosion(saved.x, saved.y, saved.z, 0.6, { color: [0.45, 1, 0.8], scorch: false }); game.ui.toast('드론이 막음', 'i_shield'); }
       else game.escorts.push(saved);
     }
     if (hit && a === 'bulwark' && game.state === 'play') {

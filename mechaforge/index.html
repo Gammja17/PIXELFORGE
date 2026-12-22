@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="메카를 조립해 떼거리를 쓸어버리는 도트 로그라이트. 방마다 보상을 고르고, 적 정예의 부품을 뜯어 내 기체에 단다.">
+<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Crect width='10' height='10' fill='%230b0b12'/%3E%3Crect x='2' y='2' width='6' height='5' fill='%23e8e4f0'/%3E%3Crect x='3' y='4' width='4' height='1' fill='%2338e0ff'/%3E%3Crect x='4' y='0' width='2' height='2' fill='%23ffb21e'/%3E%3Crect x='1' y='7' width='8' height='2' fill='%235a8dff'/%3E%3C/svg%3E">
 <title>MechaForge</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -56,7 +59,7 @@
   .ui-touch kbd.k { display: none; }
 
   /* 화면 크기에 맞춰 통째로 키우는 UI 덩어리 */
-  #hud, #skills, #toast, #banner, #combo, #cutin, #skip, #dots, #odcall, #pad, .screen > .modal { zoom: var(--uiz); }
+  #hud, #skills, #toast, #banner, #combo, #cutin, #skip, #dots, #pad, .screen > .modal { zoom: var(--uiz); }
 
   /* ---- 철판 ---- */
   .pix, .btn, .tab, .opt, .track, .screenbox {
@@ -102,11 +105,7 @@
   #pipwrap { display: flex; gap: 5px; }
   .pip.bar { flex: 1; width: auto; min-width: 40px; }
   #sppip i { background: linear-gradient(180deg, #ffd8f0 0 3px, var(--pink) 3px); }
-  #spname { overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-  #spline.ready #spname { color: var(--pink); }
   #shieldpip { color: var(--cyan); font-size: 12px; }
-  #modename { font-weight: 800; color: var(--xp); white-space: nowrap; }
-  #modeline.fly #modename { color: var(--cyan); } #modeline.snipe #modename { color: var(--hp); } #modeline.storm #modename { color: var(--od); }
   #odline > span:nth-of-type(1) { color: #ffc89a; }
   #odpip { height: 12px; }
   #odpip i { background: linear-gradient(180deg, #ffd9b3 0 3px, var(--od) 3px); }
@@ -182,11 +181,6 @@
   #fade.on { opacity: 1; }
   #skip { position: fixed; left: 50%; bottom: calc(var(--sab) + 60px); transform: translateX(-50%); padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--text); pointer-events: none; white-space: nowrap; }
   /* 오버드라이브 준비: 크게 깜빡이는 안내 (누르면 발동) */
-  #odcall { position: fixed; left: 50%; bottom: calc(var(--sab) + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 0 16px; margin: 0; font-family: var(--font-tech), var(--font-body); font-size: 24px; font-weight: 800; color: #ffb066; white-space: nowrap; pointer-events: auto; border-image-source: var(--plate-od); animation: odcall .5s steps(2) infinite; }
-  #odcall kbd { font-family: var(--font-tech); font-size: 24px; line-height: 1; padding: 3px 10px 5px; background: var(--od); color: #2b1004; box-shadow: inset 0 -3px 0 #8a3a00, 0 0 0 2px #000; }
-  #odcall small { font-size: 12px; color: var(--muted); font-weight: 700; }
-  @keyframes odcall { 50% { filter: brightness(1.3) drop-shadow(0 0 10px rgba(255, 138, 42, .9)); } }
-  .ui-touch #odcall { display: none; }
 
   /* 격납고: 부위 이름표 */
   #callouts { position: fixed; inset: 0; pointer-events: none; }
@@ -230,7 +224,6 @@
   #odbtn::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 3px var(--od), 0 0 16px 4px rgba(255, 138, 42, .8); pointer-events: none; }
   #odbtn b { display: block; font-size: 24px; letter-spacing: .04em; }
   @keyframes odpulse { 50% { filter: brightness(1.35) drop-shadow(0 0 12px rgba(255, 138, 42, .95)); transform: scale(1.06); } }
-  #roomop { font-size: 12px; font-weight: 800; white-space: nowrap; text-shadow: 0 2px 0 #000; }
   .door .opt { grid-column: 1 / 3; font-style: normal; font-size: 12px; font-weight: 800; color: var(--c); white-space: nowrap; padding: 2px 0 0 4px; }
   .door .zonetag { grid-column: 1 / 3; font-style: normal; display: flex; gap: 6px; align-items: baseline; margin: 4px 0 0 4px; padding: 2px 6px; background: #ffb21e; color: #1a1420; white-space: nowrap; }
   .door .zonetag u { text-decoration: none; font-size: 12px; font-weight: 800; }
@@ -569,14 +562,13 @@
     body #tut .tx { font-size: 12px !important; min-height: 0 !important; }
     body #tut kbd, body #tuttip kbd { font-size: 12px !important; padding: 0 4px 1px !important; }
   }
-  @media (prefers-reduced-motion: reduce) { .card, #banner, #banner.warn, #roompath i.now, #odcall, #odbtn, .badge, #lowhp.on { animation: none; } #lowhp.on { opacity: .7; } }
+  @media (prefers-reduced-motion: reduce) { .card, #banner, #banner.warn, #roompath i.now, #odbtn, .badge, #lowhp.on { animation: none; } #lowhp.on { opacity: .7; } }
 
   /* ---- HUD 가독성 (v6): 두꺼운 철판 대신 얇은 테두리 상자 + 밝은 글자. 상시 떠 있던 조작 안내, 도트 크기 판은 치움 ---- */
   #hud .pix, #dots.pix, #hint.pix { border: 2px solid #000 !important; border-image: none !important; background: rgba(11, 12, 18, .84) !important; box-shadow: inset 0 0 0 2px #3a3e52, 0 3px 0 rgba(0, 0, 0, .45); text-shadow: 0 2px 0 #000; }
   #hud .pix.dark { box-shadow: inset 0 0 0 2px #2c2f3e, 0 3px 0 rgba(0, 0, 0, .45); }
   #roombox { padding: 5px 12px !important; gap: 4px; min-width: 0; }
   #roomname { color: #fff; }
-  #roomop { font-size: 12px; }
   #roompath { border: 0 !important; border-image: none !important; padding: 0; }
   #roompath i { width: 10px; height: 6px; box-shadow: 0 0 0 1px #000; }
   #chipline { color: #d8dae6; }
@@ -721,7 +713,6 @@
   #spline { --sc: var(--pink); width: 84px; }
   #spline > span { max-width: 80px; }
   #modeline { --sc: var(--xp); width: 62px; justify-content: initial; }
-  #modename { font-size: 12px; line-height: 1; color: var(--sc); white-space: nowrap; }
   #modeline > span { color: #8d96b3; }
   #modeline.fly { --sc: var(--cyan); } #modeline.snipe { --sc: var(--hp); } #modeline.storm { --sc: var(--od); }
   #odline { --sc: var(--od); width: 96px; }
@@ -739,8 +730,6 @@
   .ui-short .sk { width: 54px; } .ui-short #spline { width: 72px; } .ui-short #spline > span { max-width: 68px; } .ui-short #odline { width: 84px; } .ui-short #odline > span:first-of-type { max-width: 80px; }
 
   /* 오버드라이브 준비 / 알림: 아래 줄(무기·스킬 슬롯) 위 가운데 */
-  #odcall { bottom: calc(var(--sab) + 114px); gap: 8px; padding: 0 12px; font-size: 24px; }
-  #odcall kbd { font-size: 24px; padding: 0 8px 2px; }
   #toast { bottom: calc(var(--sab) + 160px); }
   #skip { bottom: calc(var(--sab) + 114px); }
   /* 적 소개 카드: 스킬 슬롯 위로 */
@@ -764,6 +753,81 @@
     #rack { top: calc(var(--sat) + 84px); }
     body #tut, body #tuttip { top: calc(var(--sat) + 148px) !important; }
   }
+
+  /* ==== 화면 정리 (v10): 글보다 그림. 가운데는 비우고 알림 자리는 셋뿐
+       위 가운데 = 띠 배너(한 번에 하나), 왼쪽 위 = 알림 줄(#feed, 최대 3줄), 오른쪽 아래 = 카드 한 장(적 소개 또는 팁) ==== */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #feed { position: fixed; left: calc(var(--sal) + 10px); top: calc(var(--sat) + 74px); display: grid; gap: 4px; justify-items: start; pointer-events: none; zoom: var(--uiz); }
+  .fl { display: flex; align-items: center; gap: 7px; padding: 3px 9px 3px 5px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(9, 11, 17, .8); border-left: 3px solid var(--accent); text-shadow: 0 1px 0 #000; }
+  .fl img { width: 20px; height: 20px; } .fl em { font-style: normal; color: var(--accent); } .fl em:empty { display: none; }
+  .fl.in { animation: flin .16s steps(3) both; } .fl.out { opacity: .4; }
+  @keyframes flin { from { transform: translateX(-18px); opacity: 0; } }
+
+  #banner.pix { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0 !important; border-image: none !important; font-size: 12px !important; padding: 5px 24px !important; letter-spacing: .04em;
+    background: linear-gradient(90deg, transparent, rgba(9, 11, 17, .92) 18% 82%, transparent) !important; box-shadow: none !important; max-width: 80vw !important; white-space: nowrap; }
+  #banner[hidden] { display: none; }
+  #banner::before, #banner::after { display: none; }
+  #banner span { font-size: 24px; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 #000; } #banner.warn span { color: #ff8b97; }
+  #banner img { width: 30px; height: 30px; }
+  .ui-short #banner span, .ui-narrow #banner span { font-size: 12px; } .ui-short #banner img, .ui-narrow #banner img { width: 20px; height: 20px; }
+
+  /* 위 가운데: 작전 그림 + 막대 + 숫자 + 이 방 보상 */
+  #roombox { min-width: 0; padding: 6px 10px !important; gap: 6px; }
+  #oprow { display: flex; align-items: center; gap: 7px; }
+  #opicon, #rwicon { width: 20px; height: 20px; flex: none; }
+  #rwicon { opacity: .85; padding-left: 7px; border-left: 1px solid #3a4158; }
+  #oprow #roomtime { width: 108px; height: 10px; }
+  #roomtime i { background: var(--oc, var(--accent)) !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45); }
+  #optext { font-size: 12px; color: #fff; min-width: 22px; text-align: center; } #optext:empty { display: none; }
+  #side .px { display: flex; align-items: center; gap: 6px; height: 34px; box-sizing: border-box; padding: 0 9px !important; font-size: 12px; color: #fff; min-width: 0; }
+  #side .px[hidden] { display: none; } #side .px img { width: 20px; height: 20px; } #side .px b { font-size: 12px; }
+  #pausebtn { width: 34px !important; height: 34px !important; }
+
+  /* 아래 오른쪽 기술 칸: 그림 + 키. 상태는 채움/밝기로 */
+  .sk, #spline, #modeline, #odline { width: 56px !important; height: 56px !important; padding: 0 !important; display: grid; place-items: center; align-content: center; gap: 4px; }
+  .sk > img { width: 30px; height: 30px; position: relative; z-index: 1; opacity: .5; }
+  .sk.ready > img, #modeline > img, #odline.full > img, #odline.on > img { opacity: 1; }
+  #dashline > img { width: 24px; height: 24px; }
+  #odpip { left: 0 !important; right: 0 !important; bottom: 0 !important; top: 0; height: auto !important; background: none !important; box-shadow: none !important; }
+  #odpip i { inset: auto 0 0 0 !important; width: 100% !important; height: 0; background: linear-gradient(0deg, #a8420c, #ff8a2a) !important; opacity: .55; }
+  #odline.full #odpip i, #odline.on #odpip i { opacity: .85; }
+  #odkey { z-index: 2; color: #fff !important; right: 3px !important; top: 3px !important; }
+
+  /* 아래 왼쪽 무기 칸: 그림 + 레벨 눈금 + 재장전 막대 */
+  .rslot .in { width: 56px !important; height: 62px !important; padding-top: 3px; gap: 3px; position: relative; }
+  .rslot img { width: 40px; height: 38px; object-fit: contain; }
+  .rslot img.man { position: absolute; right: 2px; top: 3px; width: 10px; height: 10px; opacity: .9; }
+  .rslot .lvp { display: flex; gap: 2px; height: 5px; align-items: center; } .rslot .lvp i { width: 6px; height: 4px; background: #2a3042; } .rslot .lvp i.on { background: var(--c); } .rslot .lvp img { width: 10px; height: 10px; }
+  .rslot .cd { width: 46px; height: 3px; margin: 1px 0 0; }
+  .rslot .evo { position: absolute; left: 3px; top: 2px; max-width: none; display: flex; align-items: center; color: #fff; } .rslot .evo img { width: 16px; height: 16px; }
+  .rslot .evo:empty { display: none; }
+
+  /* 오른쪽 아래 카드 한 장: 적 소개 (얼굴 + 이름 + 대응 그림) */
+  #intro { width: auto !important; max-width: 260px; padding: 5px 12px 5px 6px; display: flex; align-items: center; gap: 9px; bottom: calc(var(--sab) + 78px); }
+  #intro[hidden] { display: none; }
+  #intro .face { width: 52px; height: 52px; background: rgba(255, 93, 108, .14); }
+  #intro b { font-size: 12px !important; margin: 0 0 4px; color: #fff; }
+  #intro .hint { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ffd86a; white-space: nowrap; } #intro .hint img { width: 20px; height: 20px; }
+  #tuttip { display: flex !important; align-items: center; gap: 10px; text-align: left !important; } #tuttip[hidden] { display: none !important; }
+  #tuttip > img { width: 36px; height: 36px; flex: none; }
+  #tuttip div { display: grid; gap: 3px; } #tuttip b { font-size: 12px !important; line-height: 1.2 !important; } #tuttip p { font-weight: 400 !important; }
+  @media (pointer: fine) {
+    body #tuttip { left: auto !important; right: calc(var(--sar) + 10px) !important; transform: none !important; bottom: calc(var(--sab) + 78px) !important; max-width: 300px !important; animation: introIn .25s steps(4) both; }
+  }
+
+  /* 연속 처치: 처치 수 밑에 작게, 크게 튀는 건 숫자만 */
+  #combo { top: calc(var(--sat) + 64px) !important; right: calc(var(--sar) + 12px); opacity: 1; } #combo span { display: none; }
+  #combo b { font-size: 24px; } #combo.big b { font-size: 36px; }
+  body.bossing #combo { top: calc(var(--sat) + 84px) !important; }
+
+  /* 폰: 단추도 그림만 */
+  #pad button img { width: 40px; height: 40px; display: block; margin: 0 auto; position: relative; z-index: 1; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .55)); }
+  #atkbtn img { width: 50px !important; height: 50px !important; } #modebtn img { width: 32px !important; height: 32px !important; }
+  @media (pointer: coarse) {
+    #feed { top: calc(var(--sat) + 122px); }
+    .rslot .in { width: 40px !important; height: 44px !important; } .rslot img { width: 28px; height: 26px; } .rslot .lvp i { width: 4px; } .rslot .cd { width: 32px; } .rslot img.man { display: none; }
+    #intro { bottom: calc(var(--sab) + 206px); }
+  }
 </style>
 </head>
 <body>
@@ -783,9 +847,12 @@
       <div id="hpline"><img id="hpicon" class="px-img" alt="체력"><div id="hpbar" class="track"><div id="hplag"></div><div id="hpfill"></div><span id="hptext" class="px">100 / 100</span></div></div>
       <span id="shieldpip" hidden>방어막</span>
     </div>
-    <div id="mid"><div id="roombox" class="pix"><div id="roomname">사막 폐허</div><div id="roomop" hidden></div><div id="roompath" class="screenbox"></div><div id="roomtime" class="track" hidden><i></i></div><div id="chipline">정비 포인트 0</div></div></div>
+    <div id="mid"><div id="roombox" class="pix"><div id="roomname" class="sr"></div>
+      <div id="oprow"><img id="opicon" class="px-img" alt=""><div id="roomtime" class="track" hidden><i></i></div><b id="optext" class="px"></b><img id="rwicon" class="px-img" alt="방 보상" hidden></div>
+      <div id="roompath" class="screenbox"></div></div></div>
     <div id="side">
-      <div id="kills" class="pix px">0<span>처치</span></div>
+      <div id="chipline" class="pix px" title="정비 포인트" hidden><img id="chipicon" class="px-img" alt="정비 포인트"><b>0</b></div>
+      <div id="kills" class="pix px" title="처치"><img id="killicon" class="px-img" alt="처치"><b>0</b></div>
       <button type="button" id="pausebtn" class="pix" aria-label="일시정지">
         <svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h2v7H1zM4 0h2v7H4z"/></svg>
       </button>
@@ -795,11 +862,12 @@
 </div>
 
 <div id="skills" hidden>
-  <div class="sk" id="dashline"><kbd class="k">SPACE</kbd><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 2h1v1h1v1h1v1H3v1H2v1H1zM5 2h1v1h1v1h1v1H7v1H6v1H5z"/></svg><span>대시</span><span id="pipwrap"></span></div>
-  <div class="sk" id="spline"><kbd class="k">K</kbd><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v3h1V2h1v1H6v1h3v1H6v1h1v1H6V6H5v3H4V6H3v1H2V6h1V5H0V4h3V3H2V2h1v1h1z"/></svg><span id="spname">특수기</span><i class="cd" id="sppip"></i></div>
-  <div class="sk" id="modeline"><kbd class="k">E</kbd><b id="modename">보행</b><span>변형</span></div>
-  <div class="sk" id="odline"><kbd class="k">Q</kbd><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h2v1H6v2h2v1H7v1H6v1H5v1H4v1H3V8h1V6H2V5h1V4h1V3h1z"/></svg><span>오버드라이브</span><span id="odkey">0%</span><span id="odpip"><i></i></span></div>
+  <div class="sk" id="dashline" title="대시"><kbd class="k">SPACE</kbd><img id="dashicon" class="px-img" alt="대시"><span id="pipwrap"></span></div>
+  <div class="sk" id="spline" title="특수기"><kbd class="k">K</kbd><img id="spicon" class="px-img" alt="특수기"><i class="cd" id="sppip"></i></div>
+  <div class="sk" id="modeline" title="변형"><kbd class="k">E</kbd><img id="modeicon" class="px-img" alt="변형"></div>
+  <div class="sk" id="odline" title="오버드라이브"><kbd class="k">Q</kbd><span id="odpip"><i></i></span><img id="odicon" class="px-img" alt="오버드라이브"><b id="odkey" class="px"></b></div>
 </div>
+<div id="feed" aria-live="polite"></div>
 <div id="rack" hidden></div>
 <div id="intro" hidden></div>
 <div id="banner" class="pix dark" hidden></div>
@@ -807,7 +875,6 @@
 <div id="cutin" hidden></div>
 <div id="toast" class="pix dark" hidden></div>
 <div id="skip" class="pix dark" hidden>장착 중 (공격/대시로 건너뛰기)</div>
-<button type="button" id="odcall" class="pix" hidden><kbd>Q</kbd>오버드라이브!<small>준비 완료</small></button>
 
 <div id="dots" class="pix" role="group" aria-label="도트 크기">
   <span class="dots-label lbl">DOT</span>
@@ -816,11 +883,11 @@
   <button type="button" class="btn" id="dot-plus" aria-label="도트 크게">+</button>
 </div>
 <div id="pad" hidden>
-  <button type="button" id="dashbtn"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 2h1v1h1v1h1v1H3v1H2v1H1zM5 2h1v1h1v1h1v1H7v1H6v1H5z"/></svg>대시</button>
-  <button type="button" id="spbtn"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v3h1V2h1v1H6v1h3v1H6v1h1v1H6V6H5v3H4V6H3v1H2V6h1V5H0V4h3V3H2V2h1v1h1z"/></svg><span>특수</span><i></i></button>
-  <button type="button" id="modebtn"><span id="modebtnlbl">보행</span><small>변형</small></button>
-  <button type="button" id="odbtn" hidden aria-label="오버드라이브"><span><b>OD!</b>오버드라이브</span></button>
-  <button type="button" id="atkbtn"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 0h2v2H8v1H7v1H6v1H5v1H4V5H3V4h1V3h1V2h1V1h1zM1 5h1v1h1v1h1v1H3v1H2V8H1v1H0V8h1V7H0V6h1z"/></svg>공격</button>
+  <button type="button" id="dashbtn" aria-label="대시"><img id="bdash" class="px-img" alt=""></button>
+  <button type="button" id="spbtn" aria-label="특수기"><img id="bsp" class="px-img" alt=""><i></i></button>
+  <button type="button" id="modebtn" aria-label="변형"><img id="modebtnicon" class="px-img" alt=""></button>
+  <button type="button" id="odbtn" hidden aria-label="오버드라이브"><img id="bod" class="px-img" alt=""></button>
+  <button type="button" id="atkbtn" aria-label="공격"><img id="batk" class="px-img" alt=""></button>
 </div>
 <div id="stick" hidden><div id="knob"></div></div>
 

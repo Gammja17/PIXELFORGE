@@ -194,7 +194,7 @@ export class Renderer {
         .set('uUseTex', mat.texture ? 1 : 0)
         .set('uTex', mat.texture || this.white)
         .set('uOpacity', mat.opacity ?? 1)
-        .set('uRim', mat.rim || 0);
+        .set('uRim', mat.rim || 0).set('uGloss', mat.gloss || 0);
       gl.bindVertexArray(g.vao);
       gl.drawArrays(gl.TRIANGLES, 0, g.count);
       this.stats.drawCalls++;
@@ -210,7 +210,7 @@ export class Renderer {
         ip.set('uModel', m.world)
           .set('uMatColor', mat.color).set('uEmissive', mat.emissive).set('uOutline', mat.outline ? 1 : 0)
           .set('uWind', mat.wind * st.windStrength).set('uUseTex', mat.texture ? 1 : 0).set('uTex', mat.texture || this.white)
-          .set('uOpacity', mat.opacity ?? 1).set('uRim', mat.rim || 0);
+          .set('uOpacity', mat.opacity ?? 1).set('uRim', mat.rim || 0).set('uGloss', mat.gloss || 0);
         gl.bindVertexArray(g.vao);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, g.count, m.count);
         this.stats.drawCalls++;
@@ -264,7 +264,7 @@ export class Renderer {
       const pp = this.p.particle.use();
       const sun = scene.sun;
       const light = v3.add(v3.scale(v3.add(scene.ambientSky, scene.ambientGround), 0.5), v3.scale(sun.color, sun.intensity * Math.max(0, this.sunDir[1]) * 0.8));
-      pp.set('uView', camera.view).set('uViewProj', camera.viewProj).set('uLight', light)
+      pp.set('uPx', Math.max(1, (canvasH / scale / 180) * 0.85)).set('uView', camera.view).set('uViewProj', camera.viewProj).set('uLight', light)
         .set('uFogColor', scene.fog.color).set('uFog', [scene.fog.near, scene.fog.far]);
       for (const ps of scene.particles) {
         const n = ps.upload(gl);
@@ -287,12 +287,13 @@ export class Renderer {
       gl.viewport(0, 0, bw, bh);
       this.p.bloomExtract.use().set('uColor', T.scene.textures[0]).set('uInvRes', [1 / bw, 1 / bh]);
       fullscreen();
+      const bk = Math.max(1, canvasH / scale / 200); // 번짐 폭을 해상도와 무관하게
       const blur = this.p.blur.use().set('uInvRes', [1 / bw, 1 / bh]);
       for (let i = 0; i < 2; i++) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, T.bloomB.fb);
-        blur.set('uImage', T.bloomA.textures[0]).set('uDir', [1, 0]); fullscreen();
+        blur.set('uImage', T.bloomA.textures[0]).set('uDir', [bk, 0]); fullscreen();
         gl.bindFramebuffer(gl.FRAMEBUFFER, T.bloomA.fb);
-        blur.set('uImage', T.bloomB.textures[0]).set('uDir', [0, 1]); fullscreen();
+        blur.set('uImage', T.bloomB.textures[0]).set('uDir', [0, bk]); fullscreen();
       }
     }
 

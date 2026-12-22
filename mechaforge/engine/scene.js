@@ -16,7 +16,7 @@ export class Material {
    *  opacity   0~1, 베이어 디더링으로 표현하는 반투명 (이펙트 페이드에 사용)
    *  rim       0~1, 행성 대기처럼 실루엣 가장자리만 빛나는 껍질
    */
-  constructor({ color = [1, 1, 1], emissive = 0, outline = true, wind = 0, texture = null, castShadow = true, opacity = 1, rim = 0 } = {}) {
+  constructor({ color = [1, 1, 1], emissive = 0, outline = true, wind = 0, texture = null, castShadow = true, opacity = 1, rim = 0, gloss = 0 } = {}) {
     this.color = toColor(color);
     this.emissive = emissive;
     this.outline = outline;
@@ -24,6 +24,7 @@ export class Material {
     this.texture = texture;
     this.castShadow = castShadow;
     this.opacity = opacity; // 1 미만이면 디더링으로 반투명
+    this.gloss = gloss;     // 0~1, 금속 광택: 해를 비추는 면이 번쩍이고 윤곽이 살짝 밝다
     this.rim = rim;         // 대기 껍질용: 가장자리만 보이게
   }
 }

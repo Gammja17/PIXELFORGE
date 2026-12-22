@@ -241,8 +241,8 @@ export class Enemies {
       if (e.affix.swift) e.speed *= 1.6;
       if (e.affix.armored) { e.hp = e.maxHp *= 1.7; e.mass = T.mass * 4; }
       if (e.affix.shielded) e.shield = e.shieldMax = e.maxHp * 0.5;
-      this.game.ui.toast(`정예 기체 출현 [${keys.map((k) => AFFIXES[k].name).join(', ')}]! 처치하면 부품 획득`);
-    } else if (elite) this.game.ui.toast('정예 기체 출현! 처치하면 부품 획득');
+      this.game.ui.toast(`정예: ${keys.map((k) => AFFIXES[k].name).join(', ')}`, 'elite');
+    } else if (elite) this.game.ui.toast('정예 출현', 'elite');
     this.list.push(e);
     // 처음 만난 적: 오른쪽에 소개 카드 (컨셉, 공략, 노획 부품)
     const g = this.game;
@@ -358,7 +358,7 @@ export class Enemies {
     this.warn.visible = true;
     this.warn.position = [x, 0.05, z];
     this.warn.scale = [3.2, 1, 3.2];
-    g.ui.banner('경고: 대형 기체 강하!', true);
+    g.ui.banner('대형 기체 강하', true, 'boss');
     g.sfx.play('alarm');
     g.ui.bossBar(1, V.name);
     g.ui.enemyIntro?.(V.id, true);
@@ -370,7 +370,7 @@ export class Enemies {
     B.reborn = true; B.inv = true; B.hp = 1; B.state = 'reborn'; B.st = 0; B.kx = B.kz = 0; B.vy = 0; B.y = 0;
     this.warn.visible = false;
     g.shots.enemyList.length = 0; this.tracks = []; this.strikes = [];
-    g.ui.banner(B.V.breakText, true); g.sfx.play('alarm');
+    g.ui.banner(B.V.breakText, true, 'i_break'); g.sfx.play('alarm');
     g.hitStop(0.15); g.slowMo(1.0); fx.addTrauma(0.9);
     fx.explosion(B.x, 1.5, B.z, 2.6, { color: [1, 0.55, 0.3] }); g.sfx.play('bigboom');
   }
@@ -391,7 +391,7 @@ export class Enemies {
     if (B.swapped) B.y += (1.4 - B.y) * Math.min(1, dt * 3);
     if (B.st > 2.6) {
       B.inv = false; B.maxHp *= 0.55; B.hp = B.maxHp; B.state = 'walk'; B.st = 0; B.pattern = 0; B.flash = 0;
-      g.ui.bossBar(1, B.V.mk2); g.ui.banner(`${B.V.mk2} 기동!`, true); g.sfx.play('overdrive');
+      g.ui.bossBar(1, B.V.mk2); g.ui.banner(`${B.V.mk2} 기동!`, true, 'boss'); g.sfx.play('overdrive');
     }
   }
 
@@ -480,7 +480,7 @@ export class Enemies {
     if (B.state === 'reborn') this.updateReborn(B, dt);
     else if (mk2Turn) { const y = B.y; move = this.updateMk2(B, dt, { dx, dz, d, toP }); if (!B.reborn) B.y = y; }
     const P2 = B.hp < B.maxHp * 0.5; // 2페이즈: 패턴 간격이 짧아지고 탄이 늘어난다
-    if (P2 && !B.p2 && !B.reborn) { B.p2 = true; g.ui.banner(`${B.V.short} 출력 상승!`, true); g.sfx.play('alarm'); fx.ring(B.x, 0.2, B.z, 8, [1, 0.3, 0.4], 0.6); this.ring(B.x, B.z, 32, 5, 12, 'orb', 0, 1.4); }
+    if (P2 && !B.p2 && !B.reborn) { B.p2 = true; g.ui.banner(`${B.V.short} 출력 상승!`, true, 'i_warn'); g.sfx.play('alarm'); fx.ring(B.x, 0.2, B.z, 8, [1, 0.3, 0.4], 0.6); this.ring(B.x, B.z, 32, 5, 12, 'orb', 0, 1.4); }
     const fireRing = (n, speed, off = 0) => this.ring(B.x, B.z, n, speed, 12, 'orb', off, 1.4);
     if (B.state === 'reborn' || mk2Turn) { /* updateReborn / updateMk2 */ } else if (B.state === 'drop' || B.state === 'stompFall') {
       B.vy -= 60 * dt; B.y += B.vy * dt;
@@ -657,7 +657,7 @@ export class Enemies {
       this.boss = null;
       this.warn.visible = false;
       g.ui.bossBar(0);
-      g.ui.banner('타이탄 격파!');
+      g.ui.banner('타이탄 격파!', false, 'trophy');
       for (let i = 0; i < 30; i++) g.pickups.gem(B.x + (Math.random() - 0.5) * 5, B.z + (Math.random() - 0.5) * 5, 5);
       return;
     }

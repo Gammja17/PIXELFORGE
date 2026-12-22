@@ -12,7 +12,7 @@ export class Engine {
    * @param canvas HTMLCanvasElement
    * @param opts.pixelSize  저해상도 픽셀 1칸의 크기 (CSS 픽셀). 클수록 더 도트스러움
    */
-  constructor(canvas, { pixelSize = 3, pixelScale = 0, stick = true } = {}) {
+  constructor(canvas, { pixelSize = 3, pixelScale = 0, lines = 0, stick = true } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('이 브라우저는 WebGL2를 지원하지 않습니다.');
     this.canvas = canvas;
@@ -23,6 +23,8 @@ export class Engine {
     this.input = new Input(canvas, { stick });
     this.pixelSize = pixelSize;
     this.pixelScale = pixelScale; // 0이면 pixelSize × dpr 사용
+    this.lines = lines;           // 0보다 크면 자동 배율: 저해상도 세로 줄 수가 이 값에 가깝도록 정수 배율을 고른다 (pixelScale 을 정하면 그게 우선)
+    this.coarser = 0;             // 자동 배율에서 성능 때문에 더 굵게 할 단계
     this.raw = false; // true면 픽셀화 없이 원본 3D로 렌더 (비교용)
     this.time = 0;
     this.fps = 60;
@@ -37,6 +39,7 @@ export class Engine {
   get scale() {
     if (this.raw) return 1;
     if (this.pixelScale) return Math.max(1, Math.round(this.pixelScale));
+    if (this.lines) return Math.max(1, Math.round(this.canvas.height / this.lines)) + this.coarser;
     return Math.max(1, Math.round(this.pixelSize * this.dpr));
   }
 

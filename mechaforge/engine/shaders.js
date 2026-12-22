@@ -151,6 +151,7 @@ in float vEmis;
 uniform mat4 uView;
 uniform vec3 uMatColor;
 uniform float uOutline;
+uniform float uGloss;     // 금속 광택 (면 단위로 끊긴 반사 + 윤곽 역광)
 uniform float uRim;       // 1이면 대기 껍질: 가장자리만 디더링으로 보임
 uniform vec3 uViewDir;
 uniform float uUseTex;
@@ -179,6 +180,13 @@ void main(){
     n = normalize(vec3(0.0, 1.0, 0.0) + n * 0.6); // 스프라이트는 위쪽을 보는 것처럼 조명
   }
   vec3 lit = shade(base, n, vWorld);
+  if (uGloss > 0.0) {
+    float sp = max(dot(n, normalize(uSunDir + uViewDir)), 0.0);
+    float sh = dot(n, uSunDir) > 0.0 ? shadowAt(vWorld, dot(n, uSunDir)) : 0.0;
+    lit += (uSunColor * 0.8 + 0.12) * (sp > 0.975 ? 0.42 : (sp > 0.9 ? 0.14 : 0.0)) * uGloss * mix(0.35, 1.0, sh) * (0.35 + base * 0.65);
+    float rimL = 1.0 - max(dot(n, uViewDir), 0.0);
+    lit += (uSkyAmb * 0.9 + 0.06) * smoothstep(0.55, 0.8, rimL) * max(n.y * 0.6 + 0.5, 0.0) * uGloss * (0.3 + base * 0.7);
+  }
   lit = mix(lit, base * 1.15, vEmis);
   oColor = vec4(applyFog(lit, vDepth), vEmis);
   oNormal = encodeNormal(n, uView, uOutline);
@@ -376,6 +384,7 @@ layout(location=2) in vec2 aAlphaSize;
 uniform mat4 uModel;
 uniform mat4 uView;
 uniform mat4 uViewProj;
+uniform float uPx;   // 이펙트 크기 배율: 점 크기는 세로 180줄 화면 기준 값
 out vec4 vColor;
 out float vAlpha;
 out float vDepth;
@@ -386,7 +395,7 @@ void main(){
   vec4 w = uModel * vec4(aPos, 1.0);
   vDepth = -(uView * w).z;
   gl_Position = uViewProj * w;
-  gl_PointSize = max(1.0, floor(aAlphaSize.y + 0.5));
+  gl_PointSize = max(1.0, floor(aAlphaSize.y * uPx + 0.5));
   vSize = gl_PointSize;
 }`;
 

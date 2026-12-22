@@ -33,7 +33,7 @@ const xpNeedFor = (L) => Math.floor(10 + (L - 1) * 9 + Math.pow(L - 1, 1.95));
 export class Game {
   constructor(canvas, overlay, ui) {
     this.ui = ui;
-    this.engine = new Engine(canvas, { pixelScale: 4, stick: true });
+    this.engine = new Engine(canvas, { lines: 360, pixelScale: store.get('dots', 0), stick: true }); // 도트 크기: 기본은 자동 (세로 약 360줄), 도트 버튼으로 고정
     this.scene = this.engine.scene;
     this.overlay = overlay;
     this.octx = overlay.getContext('2d');
@@ -183,7 +183,7 @@ export class Game {
       this.state = 'play';
       this.ui.fade(false);
       const Z = ZONES[this.rooms.zone];
-      this.ui.banner(this.rooms.reward === 'boss' ? `경고: ${FINAL_BOSSES[this.rooms.bossKind]?.short || '타이탄'}의 방` : `${Z.name} ${this.rooms.depth}/${this.rooms.last}`, this.rooms.reward === 'boss');
+      this.ui.banner(this.rooms.reward === 'boss' ? `${FINAL_BOSSES[this.rooms.bossKind]?.short || '타이탄'}의 방` : `${Z.name} ${this.rooms.depth}/${this.rooms.last}`, this.rooms.reward === 'boss');
     }, 260);
   }
 
@@ -232,11 +232,11 @@ export class Game {
     if (tr) lo.transcend = true;
     p.rebuild(true);
     for (const s of gained) this.ui.cutin('SET AWAKEN', `세트 각성: ${SETS[s].name}`, null, 'evo');
-    if (gained.length) { this.ui.banner(SETS[gained[0]].desc); this.sfx.play('evolve'); }
-    if (lost.length) this.ui.toast(`세트 해제: ${lost.map((s) => SETS[s].name).join(', ')}`);
+    if (gained.length) { this.ui.banner(SETS[gained[0]].desc, false, 'i_star'); this.sfx.play('evolve'); }
+    if (lost.length) this.ui.toast(`세트 해제: ${lost.map((s) => SETS[s].name).join(', ')}`, 'i_break');
     if (tr) {
       this.ui.cutin('TRANSCEND', TRANSCEND.name, null, 'od');
-      setTimeout(() => this.ui.banner(TRANSCEND.desc), gained.length * 1350 + 200);
+      setTimeout(() => this.ui.banner(TRANSCEND.desc, false, 'i_star'), gained.length * 1350 + 200);
       this.sfx.play('overdrive'); this.sfx.play('bigboom');
       this.slowMo(1.2);
       this.enemies.blast(p.x, p.z, 8, 200 * p.stats.dmgMul, false, 0.1);
@@ -276,7 +276,7 @@ export class Game {
     this.refreshSets();
     this.player.invuln = Math.max(this.player.invuln, 0.8);
   }
-  addChips(n, why) { this.chips = (this.chips || 0) + n; if (why) this.ui.toast(`정비 포인트 +${n} (${why})`); }
+  addChips(n, why) { this.chips = (this.chips || 0) + n; if (why) this.ui.toast(`+${n}`, 'i_gear'); }
   // 기지에서 할 수 있는 일 목록
   stationParts() {
     const lo = this.player.loadout, out = [];
@@ -291,7 +291,7 @@ export class Game {
   stationAct(act, kind, id) {
     const p = this.player, lo = p.loadout;
     const cost = act === 'up' ? 1 : act === 'evo' ? 2 : act === 'repair' ? 1 : 0;
-    if ((this.chips || 0) < cost) { this.sfx.play('hurt', { vol: 0.4 }); this.ui.toast('정비 포인트가 부족해요'); return false; }
+    if ((this.chips || 0) < cost) { this.sfx.play('hurt', { vol: 0.4 }); this.ui.toast('포인트 부족', 'i_gear'); return false; }
     this.chips -= cost;
     if (act === 'up' || act === 'evo') this.meta.count('stationUps');
     if (act === 'repair') { p.heal(p.stats.maxHp * 0.4); this.sfx.play('tune'); return true; }
@@ -327,11 +327,11 @@ export class Game {
   salvageInstall(kind, id, from) {
     const p = this.player;
     const c = this.salvageChoice(kind, id);
-    if (!c) { this.addXp(this.xpNeed * 0.35); p.heal(p.stats.maxHp * 0.15); this.ui.toast('장착할 자리가 없어 분해: 경험치 + 수리'); this.sfx.play('crate'); return; }
+    if (!c) { this.addXp(this.xpNeed * 0.35); p.heal(p.stats.maxHp * 0.15); this.ui.toast('자리 없음, 분해해서 경험치로', 'xp'); this.sfx.play('crate'); return; }
     const r = applyChoice(this, c);
     this.state = 'install';
     this.installer.start(r.mode, r.key, `${c.name}${c.isNew ? '' : ` Lv${c.level}`}`, { from });
-    this.ui.toast(`노획: ${c.name}`);
+    this.ui.toast(`노획: ${c.name}`, 'i_pick');
   }
 
   endInstall() {

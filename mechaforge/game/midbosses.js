@@ -177,7 +177,7 @@ export class MidBoss {
     e.ctrl = true; e.guard = this; e.hp = e.maxHp = hp; e.spawnT = 1; e.y = 16; e.under = true;
     this.vy = 0; this.state = 'drop'; this.st = 0; this.pat = (R() * 3) | 0; this.yaw = 0; this.spin = 0; this.lasers = [];
     this.marks = [];
-    game.ui.banner(`중간 보스 강하: ${this.name}`, true);
+    game.ui.banner(this.name, true, 'boss');
     game.ui.enemyIntro?.(kind, true);
     game.sfx.play('alarm');
   }
@@ -187,7 +187,7 @@ export class MidBoss {
   onKill() {
     const g = this.game, e = this.e;
     this.dead = true;
-    g.ui.banner(`${this.name} 격파!`);
+    g.ui.banner(`${this.name} 격파!`, false, 'trophy');
     g.sfx.play('bigboom'); g.hitStop(0.12); g.slowMo(0.6); g.fx.addTrauma(0.8);
     g.fx.explosion(e.x, 1.2, e.z, 2.4, { color: [1, 0.5, 0.4] });
     for (let i = 0; i < 12; i++) g.pickups.gem(e.x + (R() - 0.5) * 3, e.z + (R() - 0.5) * 3, 4);

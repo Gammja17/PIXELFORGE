@@ -143,7 +143,7 @@ export class Player {
     fx.light([this.x, 1.5, this.z], col, 5, 1, 0.25);
     for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28; fx.sparks.emit({ position: [this.x, 1.2 * this.size, this.z], velocity: [Math.cos(a) * 4, Math.random() * 4, Math.sin(a) * 4], life: 0.3, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 1 }); }
     g.sfx.play('clank'); g.sfx.play('tune', { vol: 0.6 });
-    g.ui.toast(MODES[next].name);
+    g.ui.toast(MODES[next].name, 'i_' + next);
   }
   // 모드별 자세 (애니메이션 뒤에 덧씌움)
   applyModePose(dt) {
@@ -250,7 +250,7 @@ export class Player {
       fx.addTrauma(0.04);
     }
     if (Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 1.6 * this.size, Math.random() * 2.5 * this.size, this.z + (Math.random() - 0.5) * 1.6 * this.size], velocity: [0, 3, 0], life: 0.4, size: 3, sizeEnd: 1, color: [1, 0.85, 0.4], colorEnd: [1, 0.3, 0.1], emissive: 1, gravity: 0 });
-    if (this.odT <= 0) { this.odT = 0; this.ups._od = 0; this.refreshStats(); g.ui.toast('오버드라이브 종료'); }
+    if (this.odT <= 0) { this.odT = 0; this.ups._od = 0; this.refreshStats(); g.ui.toast('종료', 'i_od'); }
   }
 
   lookAt(yaw, hold = 0.45) { this.aimGoal = yaw; this.aimHold = hold; }
@@ -294,7 +294,7 @@ export class Player {
       fx.ring(this.x, 1.2, this.z, 2.6, [0.5, 0.9, 1], 0.3);
       fx.light([this.x, 1.5, this.z], [0.5, 0.9, 1], 5, 1, 0.3);
       fx.hitSpark([this.x, 1.4, this.z], [0.5, 0.9, 1], 10);
-      g.ui.toast('실드가 공격을 막았다'); g.sfx.play('shield');
+      g.ui.toast('막음', 'i_shield'); g.sfx.play('shield');
       return true;
     }
     const d = Math.max(1, Math.round((dmg - this.stats.armor) * (this.odT > 0 ? 0.35 : 1) * (this.stats.dmgTaken || 1)));
@@ -316,7 +316,7 @@ export class Player {
       // 비상 재기동: 런마다 한 번
       this.revived = true; this.hp = Math.round(this.stats.maxHp * 0.4); this.invuln = 2.5;
       g.enemies.blast(this.x, this.z, 6, 80 * this.stats.dmgMul, false, 0.05);
-      g.ui.banner('비상 재기동!'); g.sfx.play('overdrive'); g.slowMo(0.8);
+      g.ui.banner('비상 재기동!', false, 'power'); g.sfx.play('overdrive'); g.slowMo(0.8);
     }
     if (this.hp <= 0) { this.hp = 0; g.gameOver(); }
     return true;

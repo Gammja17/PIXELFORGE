@@ -66,14 +66,14 @@ export const REWARDS = {
 };
 // 특수 방: 일반 전투 방(깊이 2부터)에 가끔 붙는다. 버티면 정비 포인트 +1
 export const SPECIALS = {
-  dark:  { name: '정전 구역', desc: '정전! 기체 조명 밖은 어둠 속이다' },
-  storm: { name: '수축 방어막', desc: '방어막 수축! 붉은 고리 밖은 피해를 입는다' },
-  sandstorm: { name: '모래 폭풍', desc: '모래 폭풍! 돌풍이 나도 적도 한쪽으로 날린다. 벽 쪽으로 몰아넣어라' },
-  press:     { name: '압착 라인', desc: '압착기 가동! 노란 표식에 내리꽂힌다. 적을 표식 위로 끌어들여라' },
-  resonance: { name: '공명 수정', desc: '공명 수정! 적을 잡을수록 공명이 차고, 가득 차면 번개가 쏟아진다' },
-  eruption:  { name: '분화 구역', desc: '분화! 붉은 표식에 용암 덩어리가 떨어진다' },
-  blizzard:  { name: '눈보라', desc: '눈보라! 시야가 흐리다. 한파가 몰아치면 적이 잠깐 얼어붙는다' },
-  lowgrav:   { name: '저중력 구역', desc: '저중력! 맞은 적이 훨씬 멀리 날아간다' },
+  dark:  { name: '정전 구역', icon: 'i_dark', desc: '정전! 주위만 보인다' },
+  storm: { name: '수축 방어막', icon: 'i_area', desc: '붉은 고리 안으로!' },
+  sandstorm: { name: '모래 폭풍', icon: 'i_wind', desc: '돌풍에 모두 밀린다!' },
+  press:     { name: '압착 라인', icon: 'i_warn', desc: '노란 표식을 피하라!' },
+  resonance: { name: '공명 수정', icon: 'power', desc: '처치할수록 번개가 찬다!' },
+  eruption:  { name: '분화 구역', icon: 'i_warn', desc: '붉은 표식을 피하라!' },
+  blizzard:  { name: '눈보라', icon: 'i_snow', desc: '한파에 적이 언다!' },
+  lowgrav:   { name: '저중력 구역', icon: 'i_fly', desc: '저중력! 적이 멀리 날아간다' },
 };
 // 구역마다 고유 기믹 방 (그 구역에서만 나온다)
 export const ZONE_GIMMICK = {
@@ -380,9 +380,7 @@ export class Rooms {
     // 작전 시작 (플레이어 위치가 정해진 뒤: 비콘, 거점은 플레이어에게서 떨어진 곳에)
     this.k0 = g.stats.kills;
     this.dmg0 = { ...(g.stats.byWeapon || {}) };
-    if (this.op) { OPS[this.op].begin(this); setTimeout(() => g.ui.banner(OPS[this.op]?.banner || ''), 700); }
-    // 새 구역에 들어서면 그 구역 세력 알림
-    if (zoneId !== this.lastZone && FACTIONS[zoneId] && depth > 0) { const F = FACTIONS[zoneId]; setTimeout(() => g.ui.toast(`이 구역 세력: ${F.name} (${F.troops.map((t) => BESTIARY[t]?.role).join(', ')})`), 2200); }
+    if (this.op) { OPS[this.op].begin(this); setTimeout(() => g.ui.banner(OPS[this.op]?.banner || '', false, OPS[this.op]?.icon), 700); }
     this.lastZone = zoneId;
     g.ui.roomInfo(this);
   }
@@ -392,7 +390,7 @@ export class Rooms {
     const tot = d.reduce((a, [, v]) => a + v, 0);
     if (!tot) return;
     const top = d.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${g.srcName ? g.srcName(k) : k} ${Math.round((v / tot) * 100)}%`);
-    setTimeout(() => g.ui.toast(`이번 방 피해  ${top.join('   ')}`), 900);
+    setTimeout(() => g.ui.toast(top[0], 'i_dmg'), 900);
   }
   glowMat(opacity = 1) { return new Material({ emissive: 1, outline: false, castShadow: false, opacity }); }
   // 작전 진행도 [0~1, 문구], 화면 표지
@@ -469,7 +467,7 @@ export class Rooms {
   }
   surge() {
     const g = this.game, en = g.enemies, p = g.player, d = this.depth;
-    g.ui.banner('대규모 접근!', true);
+    g.ui.banner('대규모 접근!', true, 'i_horde');
     g.sfx.play('alarm');
     const packs = 10 + Math.min(6, d), n = Math.round((5 + d * 1.1) * Math.min(1.6, en.k.dens));
     for (let i = 0; i < packs; i++) {
@@ -567,7 +565,7 @@ export class Rooms {
     this.phase = 'exits';
     for (const d of this.doors) d.open = true;
     const g = this.game;
-    g.ui.banner('출구 개방! 다음 보상을 고르세요');
+    g.ui.banner('출구 개방', false, 'i_door');
     g.sfx.play('door');
     for (const d of this.doors) { g.fx.light([d.x, 1.5, d.z], [0.5, 0.9, 1], 5, 0.9, 0.6); g.fx.ring(d.x, 0.15, d.z, 3, [0.5, 0.9, 1], 0.4); }
   }
@@ -577,7 +575,7 @@ export class Rooms {
     // 지형: 위험 요소, 소품, 적 길찾기
     this.hazards.update(dt);
     this.flow.update(dt, p.x, p.z);
-    if (this.special && !this.told && this.phase === 'fight') { this.told = true; g.ui.toast(SPECIALS[this.special].desc); }
+    if (this.special && !this.told && this.phase === 'fight') { this.told = true; g.ui.banner(SPECIALS[this.special].desc, true, SPECIALS[this.special].icon); }
     // 웨이브 진행
     if (this.phase === 'fight') {
       if (this.reward === 'guardian') {
@@ -588,7 +586,7 @@ export class Rooms {
           this.guardOn = false; en.guardian = null;
           en.detonateAll();
           this.phase = 'reward';
-          g.ui.banner('구역 제압!'); g.sfx.play('clear'); g.addChips(3, '수호자 격파');
+          g.ui.banner('구역 제압!', false, 'trophy'); g.sfx.play('clear'); g.addChips(3, '수호자 격파');
           this.spawnPrize();
         }
       } else if (this.reward === 'boss') {
@@ -606,7 +604,7 @@ export class Rooms {
         if (OPS[this.op].update(this, dt)) {
           this.phase = 'reward';
           en.detonateAll();
-          g.ui.banner('작전 완료!');
+          g.ui.banner('작전 완료!', false, 'i_ok');
           this.dmgReport();
           g.addChips(1);
           if (this.special) g.addChips(1, `${SPECIALS[this.special].name} 돌파`);
@@ -647,10 +645,10 @@ export class Rooms {
     g.fx.explosion(P.x, 0.8, P.z, 0.6, { color: P.col, ring: true, scorch: false, debris: [0.4, 0.4, 0.45] });
     P.mesh.visible = false; P.glow.visible = false;
     this.colliders = this.colliders.filter((c) => !c.prize);
-    if (r === 'supply') { g.player.heal(g.player.stats.maxHp * 0.4); g.addXp(g.xpNeed * 0.4); g.ui.toast('보급: 수리 40% + 경험치'); }
-    else if (r === 'xp') { g.addXp(g.xpNeed * 1.05); g.ui.toast('데이터 코어: 경험치 대량 획득'); }
+    if (r === 'supply') { g.player.heal(g.player.stats.maxHp * 0.4); g.addXp(g.xpNeed * 0.4); g.ui.toast('수리 40% + 경험치', 'supply'); }
+    else if (r === 'xp') { g.addXp(g.xpNeed * 1.05); g.ui.toast('경험치 대량', 'xp'); }
     else if (r === 'part' || r === 'elite') g.offerCards('part', '부품 캐시');
-    else if (r === 'cargo') { g.player.heal(g.player.stats.maxHp * 0.25); g.ui.toast('수송선 화물: 수리 25%'); }
+    else if (r === 'cargo') { g.player.heal(g.player.stats.maxHp * 0.25); g.ui.toast('수리 25%', 'cargo'); }
     else if (r === 'guardian') { g.player.heal(g.player.stats.maxHp * 0.5); g.offerCards('part', '수호자 잔해'); }
     else if (r === 'system') g.offerCards('system', '시스템 튜닝');
     else if (r === 'workshop') { g.player.heal(g.player.stats.maxHp * 0.3); g.addChips(2, '정비 기지'); g.openStation(); }

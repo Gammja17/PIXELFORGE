@@ -7,13 +7,14 @@ import { computeStats, MODES, STAT_UPS } from './player.js';
 import { ZONES, REWARDS, FACTIONS, ZONE_GIMMICK } from './rooms.js';
 import { OPS } from './ops.js';
 import { pixURL } from './icons.js';
+import { Node, Mesh, Material } from '../engine/index.js';
 import { RESEARCH, researchCost, exportSave, parseSave, applySave, saveSummary } from './meta.js';
 import { THREATS, PILOTS, ACHIEVEMENTS, REWARD_PAINTS, runMods, threatScrapMul, rewardText } from './progress.js';
 import { SETS, setProgress, setOf } from './sets.js';
 import { applySkin } from './skin.js';
 import { applyStatMods } from './runhooks.js';
 import { cardImage } from './upgrades.js';
-import { BESTIARY } from './bestiary.js';
+import { BESTIARY, HINTS } from './bestiary.js';
 import { FINAL_BOSSES } from './enemies.js';
 import { ARCHETYPES, ARCH_IDS, archUnlocked, archStatMods } from './archetypes.js';
 import { GALMURI } from './font-data.js';
@@ -51,28 +52,75 @@ function start() {
   addEventListener('resize', layout);
   let bannerT = 0, toastT = 0, frameN = 0, cutT = 0, cutBusy = 0, lowOn = false;
   const introQ = []; let introOn = false;
+  const icon = (name, u = 2) => (name ? `<img class="px-img" alt="" src="${pixURL(name, u)}">` : '');
+  // 적 모습 썸네일: 게임 속 모델을 그대로 그린다
+  const enemyThumb = (type) => {
+    const M = game?.enemies.meshes[type];
+    if (!M) return pixURL('boss', 5);
+    return game.thumbs.get('en-' + type, () => {
+      const n = new Node();
+      n.add(new Mesh(M.body.geometry, new Material({ color: BESTIARY[type]?.tint || [1.1, 1.05, 1.1] })), new Mesh(M.glow.geometry, new Material({ emissive: 1 })));
+      return n;
+    }, { size: 56, dots: 56 });
+  };
   function nextIntro() {
-    const q = introQ.shift(), el = $('intro');
+    const el = $('intro');
+    // 팁이 떠 있으면 같은 자리라 기다린다. 전투가 아니면 버린다
+    if (introQ.length && $('tuttip') && !$('tuttip').hidden) { introOn = true; el.hidden = true; setTimeout(nextIntro, 600); return; }
+    const q = introQ.shift();
     if (!q) { introOn = false; el.hidden = true; return; }
     introOn = true;
-    const { B, boss } = q, D = B.drop, dn = D ? (D[0] === 'weapon' ? WEAPONS[D[1]]?.name : MODULES[D[1]]?.name) : '';
+    const { B, boss, type } = q, H = HINTS[type];
     el.className = boss ? 'boss' : '';
-    el.innerHTML = `<span class="role">${boss ? 'WARNING' : 'NEW CONTACT'}  ${B.role}</span><b>${B.name}</b><p>${B.what}</p><p class="how">공략: ${B.how}</p>${dn ? `<p class="drop">노획: ${dn}</p>` : ''}`;
+    el.innerHTML = `<img class="px-img face" alt="" src="${enemyThumb(type)}"><div><b>${B.name}</b>${H ? `<span class="hint">${icon(H[0])}${H[1]}</span>` : ''}</div>`;
     el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
-    setTimeout(nextIntro, boss ? 6000 : 4200);
+    setTimeout(nextIntro, boss ? 4200 : 3000);
   }
-  $('hpicon').src = pixURL('heart', 2);
+  // ---- 알림 줄 (왼쪽 위, 체력 밑): 아이콘 + 짧은 말. 최대 3줄, 같은 말은 횟수만 올린다. 기체를 절대 가리지 않는다 ----
+  const feed = [];
+  function pushFeed(text, ic) {
+    const same = feed.find((f) => f.text === text);
+    if (same) { same.n++; same.t = 2.6; same.el.lastChild.textContent = `×${same.n}`; same.el.classList.remove('in'); void same.el.offsetWidth; same.el.classList.add('in'); return; }
+    const el = document.createElement('div');
+    el.className = 'fl in'; el.innerHTML = `${icon(ic || 'i_star')}<span></span><em></em>`; el.children[1].textContent = text;
+    $('feed').appendChild(el);
+    feed.push({ text, el, t: 2.6, n: 1 });
+    while (feed.length > 3) feed.shift().el.remove();
+  }
+  function tickFeed(dt) {
+    for (let i = feed.length - 1; i >= 0; i--) { const f = feed[i]; f.t -= dt; f.el.classList.toggle('out', f.t < 0.3); if (f.t <= 0) { f.el.remove(); feed.splice(i, 1); } }
+  }
+  const clearFeed = () => { for (const f of feed) f.el.remove(); feed.length = 0; bannerQ.length = 0; };
+  const FIELD = new Set(['play', 'install', 'levelup', 'transition', 'dying']);
+  // ---- 띠 배너 (위쪽): 한 번에 하나, 적어도 0.9초는 보이고 다음 것으로 ----
+  const bannerQ = [];
+  function showBanner({ text, warn, ic }) {
+    const b = $('banner');
+    b.innerHTML = `${icon(ic, 3)}<span></span>`; b.lastChild.textContent = text;
+    b.classList.toggle('warn', warn); b.hidden = false;
+    b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+    bannerT = warn ? 2.2 : 1.7; bannerAge = 0;
+  }
+  let bannerAge = 9;
+  $('hpicon').src = pixURL('heart', 2); $('killicon').src = pixURL('i_skull', 2); $('chipicon').src = pixURL('i_gear', 2);
+  for (const [id, ic] of [['dashicon', 'i_dash'], ['spicon', 'i_burst'], ['odicon', 'i_od']]) $(id).src = pixURL(ic, 3);
+  for (const [id, ic] of [['bdash', 'i_dash'], ['bsp', 'i_burst'], ['bod', 'i_od'], ['batk', 'i_dmg']]) $(id).src = pixURL(ic, 4);
   const cutQueue = [];
   const doorEls = new Map();
 
   const ui = {
-    banner(text, warn = false) { const b = $('banner'); b.textContent = text; b.hidden = false; b.classList.toggle('warn', warn); bannerT = warn ? 2.4 : 1.8; },
-    toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; toastT = 1.6; },
+    banner(text, warn = false, ic = null) {
+      if (!text) return;
+      const q = { text, warn, ic };
+      if (bannerT > 0 && bannerAge < 0.9) { bannerQ.push(q); if (bannerQ.length > 3) bannerQ.shift(); } else showBanner(q);
+    },
+    toast(text, ic = null) { if (FIELD.has(game?.state)) { pushFeed(text, ic); return; } const t = $('toast'); t.textContent = text; t.hidden = false; toastT = 1.6; },
     // 적 소개 카드: 처음 만난 적/보스의 컨셉, 공략, 노획 부품 (차례로 하나씩)
     enemyIntro(type, boss = false) {
       const B = BESTIARY[type];
       if (!B) return;
-      introQ.push({ B, boss });
+      if (introQ.length > 2) introQ.shift();
+      introQ.push({ B, boss, type });
       if (!introOn) nextIntro();
     },
     hurtFlash() { const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 200); },
@@ -87,8 +135,12 @@ function start() {
       // 조작 안내 막대는 처음 두 방까지만 (그 뒤엔 화면만 가림)
       const Z = ZONES[rooms.zone];
       const O = OPS[rooms.op];
-      $('roomname').innerHTML = `${Z.name} <span style="color:var(--accent)">${rooms.reward === 'start' ? '출격 지점' : REWARDS[rooms.reward]?.name || ''}</span>`;
-      $('roomop').hidden = !O; if (O) { $('roomop').style.color = O.color; $('roomop').dataset.name = O.name; }
+      $('roomname').textContent = `${Z.name} ${O?.name || REWARDS[rooms.reward]?.name || ''}`; // 화면 낭독기용
+      const boss = rooms.reward === 'boss' || rooms.reward === 'guardian';
+      $('opicon').src = pixURL(O?.icon || (boss ? 'boss' : REWARDS[rooms.reward]?.icon || 'part'), 2); $('opicon').dataset.base = O?.icon || '';
+      $('oprow').style.setProperty('--oc', O?.color || (boss ? 'var(--pink)' : 'var(--accent)'));
+      $('rwicon').hidden = !O; if (O) $('rwicon').src = pixURL(REWARDS[rooms.reward]?.icon || 'part', 2);
+      $('optext').textContent = '';
       const path = $('roompath');
       path.innerHTML = '';
       for (let i = 0; i <= rooms.last; i++) {
@@ -175,7 +227,7 @@ function start() {
     },
     // Enter 출격: 업적 창이 열려 있거나 방금 Enter 로 닫았으면 무시
     launch() { if (['achv', 'credits', 'savebox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.startRun(); },
-    comboMilestone(m) { const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'big'); setTimeout(() => c.classList.remove('big'), 600); ui.toast(`${m} 연속 처치!`); },
+    comboMilestone(m) { /* 숫자만 크게 */ const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'big'); setTimeout(() => c.classList.remove('big'), 600); },
     comboEnd() { $('combo').classList.add('fade'); },
     // 컷인: 화면을 가로지르는 띠 + 큰 글자 (진화, 오버드라이브)
     // 정비 드론 기지
@@ -197,14 +249,17 @@ function start() {
     },
     frame(g) {
       const dt = 1 / 60;
+      tickFeed(dt);
+      bannerAge += dt;
       if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
-      // 배너는 HUD(보스 체력 막대 포함) 밑으로. banner 는 zoom 이 걸려 있어서 px 를 uiz 로 나눈다
-      if (bannerT > 0) { const hb = $('hud').hidden ? 0 : $('hud').getBoundingClientRect().bottom; $('banner').style.top = `${Math.max(innerHeight * 0.24, hb + 12) / uiz}px`; }
+      if (bannerQ.length && (bannerT <= 0 || bannerAge > 0.9)) showBanner(bannerQ.shift());
+      // 배너는 HUD(보스 체력 막대 포함) 바로 밑. banner 는 zoom 이 걸려 있어서 px 를 uiz 로 나눈다
+      if (bannerT > 0) { const hb = $('hud').hidden ? 0 : $('hud').getBoundingClientRect().bottom; $('banner').style.top = `${(hb + 8) / uiz}px`; }
       if (toastT > 0 && (toastT -= dt) <= 0) $('toast').hidden = true;
       // 알림은 아래 줄(무기/스킬 슬롯, 오버드라이브 안내, 튜토리얼/팁) 위에 쌓는다. 없으면 CSS 기본 자리
       if (toastT > 0) {
         let b = innerHeight;
-        for (const id of ['rack', 'skills', 'odcall', 'tut', 'tuttip']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) b = Math.min(b, el.getBoundingClientRect().top); }
+        for (const id of ['rack', 'skills', 'tut', 'tuttip']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) b = Math.min(b, el.getBoundingClientRect().top); }
         $('toast').style.bottom = b < innerHeight ? `${(innerHeight - b + 8) / uiz}px` : '';
       }
       $('skip').hidden = g.state !== 'install';
@@ -220,7 +275,7 @@ function start() {
       // 체력 30% 미만: 체력 막대 깜빡임 + 화면 가장자리 붉게
       const low = (g.state === 'play' || g.state === 'install') && p.hp > 0 && p.hp < p.stats.maxHp * 0.3;
       if (low !== lowOn) { lowOn = low; $('hpbox').classList.toggle('low', low); $('lowhp').classList.toggle('on', low); }
-      if (g.state === 'hangar') { $('odcall').hidden = true; drawCallouts(g); return; }
+      if (g.state === 'hangar') { if (feed.length) clearFeed(); drawCallouts(g); return; }
       drawDoors(g); drawPins(g); drawRack(g);
       const cb = $('combo');
       if (g.combo >= 5 && g.comboT > 0) {
@@ -237,26 +292,27 @@ function start() {
       $('spline').classList.toggle('ready', sp <= 0);
       $('spbtn').querySelector('i').style.height = `${sp * 100}%`;
       const md = p.mode;
-      if ($('modeline').dataset.m !== md) { $('modeline').dataset.m = md; $('modeline').className = 'sk ' + md; $('modename').textContent = MODES[md].name.split(' ')[0]; $('modebtnlbl').textContent = MODES[md].name.split(' ')[0]; }
+      if ($('modeline').dataset.m !== md) { $('modeline').dataset.m = md; $('modeline').className = 'sk ' + md; $('modeicon').src = pixURL('i_' + md, 3); $('modebtnicon').src = pixURL('i_' + md, 3); $('modeline').title = MODES[md].name; }
       const odOn = p.odT > 0, odFull = p.od >= 1 && !odOn;
-      $('odpip').firstChild.style.width = `${(odOn ? p.odT / 8 : p.od) * 100}%`;
+      $('odpip').firstChild.style.height = `${(odOn ? p.odT / 8 : p.od) * 100}%`;
       $('odline').classList.toggle('full', odFull); $('odline').classList.toggle('on', odOn);
       $('odbtn').hidden = !coarse || !odFull || g.state !== 'play';
-      $('odcall').hidden = coarse || !odFull || g.state !== 'play';
       const R = g.rooms, oi = R.opInfo?.(), timed = !oi && R.phase === 'fight' && R.duration > 0;
       $('roomtime').hidden = !timed && !oi;
       if (oi) $('roomtime').firstChild.style.width = `${oi[0] * 100}%`;
       else if (timed) $('roomtime').firstChild.style.width = `${Math.min(1, R.roomT / R.duration) * 100}%`;
-      if (oi && (frameN & 7) === 0) $('roomop').textContent = `${$('roomop').dataset.name}  ${oi[1]}`;
-      else if (!oi && R.phase !== 'fight' && !$('roomop').hidden && (frameN & 7) === 0) $('roomop').textContent = `${$('roomop').dataset.name || ''}  완료`;
+      if ((frameN & 7) === 0) {
+        const done = !oi && R.phase !== 'fight' && $('opicon').dataset.base;
+        $('optext').textContent = oi ? oi[1] : '';
+        if (oi || done) { const want = pixURL(done ? 'i_ok' : oi[2] || $('opicon').dataset.base, 2); if ($('opicon').src !== want) $('opicon').src = want; }
+      }
       if (++frameN % 6) return;
-      $('chipline').textContent = `정비 포인트 ${g.chips || 0}`;
+      $('chipline').lastChild.textContent = g.chips || 0; $('chipline').hidden = !(g.chips > 0);
       $('hptext').textContent = `${Math.max(0, Math.ceil(p.hp))} / ${Math.round(p.stats.maxHp)}`;
-      $('odkey').textContent = odOn ? `${Math.ceil(p.odT)}초` : odFull ? '준비!' : `${Math.floor(p.od * 100)}%`;
+      $('odkey').textContent = odOn ? Math.ceil(p.odT) : '';
       $('xplv').textContent = `LV ${g.level}`;
-      $('kills').firstChild.textContent = g.stats.kills;
-      $('spname').textContent = g.weapons.specialName;
-      $('spbtn').querySelector('span').textContent = g.weapons.specialName.split(' ').pop();
+      $('kills').lastChild.textContent = g.stats.kills;
+      $('spline').title = g.weapons.specialName;
       const wrap = $('pipwrap');
       if (wrap.children.length !== p.stats.dashCharges) wrap.innerHTML = '<span class="pip"><i></i></span>'.repeat(p.stats.dashCharges);
       [...wrap.children].forEach((el, i) => { el.firstChild.style.width = i < p.charges ? '100%' : i === p.charges ? `${(p.chargeT / p.stats.dashCd) * 100}%` : '0%'; el.classList.toggle('full', i < p.charges); });
@@ -307,10 +363,8 @@ function start() {
 
   // 출구 문 위의 보상 표지 (하데스처럼 다음 방 보상을 미리 보여줌)
   // ---- 무기 슬롯 (아머드코어식): 장착 자리, 무기 그림, 레벨, 재장전 막대. 쏘는 순간 그 칸이 번쩍 ----
-  const MOUNT = { armR: 'R-ARM', armL: 'L-ARM', shR: 'R-SHLD', shL: 'L-SHLD', back: 'BACK', hpR: 'R-HIP', hpL: 'L-HIP' };
   const MORDER = ['armR', 'armL', 'shR', 'shL', 'back', 'hpR', 'hpL'];
   let rackKey = '', rackEls = [];
-  const rackArc = (w) => (WEAPONS[w.id].prefer === 'arm' && w.slot.startsWith('arm') ? '수동' : ARCS[ARC_FREE.has(w.id) ? 'any' : slotArc(w.slot)].name);
   function drawRack(g) {
     const box = $('rack'), on = g.state === 'play' || g.state === 'install';
     box.hidden = !on;
@@ -322,7 +376,10 @@ function start() {
       rackEls = ws.map((w) => {
         const W = WEAPONS[w.id], c = W.color || [1, 1, 1], el = document.createElement('div');
         el.className = 'rslot'; el.style.setProperty('--c', `rgb(${c.map((v) => Math.round(v * 255)).join(',')})`);
-        el.innerHTML = `<div class="in"><span class="mnt">${MOUNT[w.slot] || ''}</span><img class="px-img" alt="" src="${cardImage(g, { kind: 'weapon', id: w.id })}"><b>${W.tag}</b><span class="lv">${w.evo ? 'EVO' : 'LV' + w.level} ${rackArc(w)}</span><span class="evo"></span><span class="cd"><i></i></span></div>`;
+        const man = W.prefer === 'arm' && w.slot.startsWith('arm');
+        el.title = `${weaponName(w)} Lv ${w.level}`;
+        el.innerHTML = `<div class="in"><img class="px-img" alt="${W.name}" src="${cardImage(g, { kind: w.evo ? 'evolve' : 'weapon', id: w.id })}">${man ? `<img class="px-img man" alt="직접 조작" src="${pixURL('i_mouseL', 1)}">` : ''}`
+          + `<span class="lvp">${w.evo ? icon('i_star', 1) : Array.from({ length: MAX_LEVEL }, (_, k) => `<i class="${k < w.level ? 'on' : ''}"></i>`).join('')}</span><span class="cd"><i></i></span><span class="evo"></span></div>`;
         box.appendChild(el);
         return { el, w, bar: el.querySelector('.cd i'), evo: el.querySelector('.evo') };
       });
@@ -336,8 +393,12 @@ function start() {
       r.el.classList.toggle('oc', g.time - (w.ocT ?? -9) < 0.15);
       // 최대 레벨: 진화에 필요한 모듈 (있으면 진화 대기)
       const E = EVOLUTIONS[w.id], need = E && !w.evo && w.level >= MAX_LEVEL ? E.need : null, has = need && (g.player.loadout.modules || {})[need];
-      const et = need ? (has ? '진화 준비' : `+${MODULES[need]?.name || need}`) : '';
-      if (r.evo.textContent !== et) { r.evo.textContent = et; r.el.classList.toggle('evoready', !!has); }
+      const et = need ? (has ? 'EVO' : need) : '';
+      if (r.et !== et) {
+        r.et = et; r.el.classList.toggle('evoready', !!has); r.el.classList.toggle('evowant', !!need && !has);
+        // 최대 레벨: 진화에 필요한 부품 그림 (+ 부품), 있으면 별
+        r.evo.innerHTML = !et ? '' : has ? icon('i_star', 1) : `+<img class="px-img" alt="${MODULES[need]?.name}" src="${cardImage(g, { kind: 'module', id: need })}">`;
+      }
     }
   }
 
@@ -765,7 +826,6 @@ function start() {
   renderHangar();
   $('dots').hidden = coarse;
   $('launch').addEventListener('click', () => game.startRun());
-  $('odcall').addEventListener('click', () => { game.btn.overdrive = true; $('view').focus(); });
 
   // ---- 소리 ----
   const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) $(id).textContent = game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'; };
@@ -841,6 +901,13 @@ function start() {
   });
   addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse' && e.button === 0) game.btn.attack = false; });
   canvas.addEventListener('pointerleave', () => { mouseT = -10; inside = false; });
+  // 자동 도트: 전투 중 2.5초 넘게 42fps 를 밑돌면 한 단계 굵게 (최대 2단계)
+  let slowT = 0;
+  const watchFps = (dt) => {
+    if (engine.pixelScale || engine.coarser >= 2 || game.state !== 'play' || document.hidden) { slowT = 0; return; }
+    slowT = engine.fps < 42 ? slowT + dt : Math.max(0, slowT - dt * 2);
+    if (slowT > 2.5) { engine.coarser++; slowT = -4; }
+  };
   const prevUpdate = engine.onUpdate;
   engine.onUpdate = (dt, t) => {
     const p = game.player, inp = engine.input;
@@ -851,15 +918,17 @@ function start() {
     const cur = !coarse && (game.state === 'play' || game.state === 'install') ? CROSS : '';
     if (cur !== lastCur) { canvas.style.cursor = lastCur = cur; } // 격납고(grab)는 CSS 커서 그대로
     if (p.mouseActive) updateAim();
+    watchFps(dt);
     prevUpdate(dt, t);
   };
 
   // ---- 도트 크기 ----
-  const showDots = () => { $('dot-val').textContent = `×${engine.pixelScale}`; };
-  const setDots = (v) => { engine.pixelScale = Math.max(2, Math.min(12, v)); showDots(); };
-  $('dot-minus').addEventListener('click', () => setDots(engine.pixelScale - 1));
-  $('dot-plus').addEventListener('click', () => setDots(engine.pixelScale + 1));
-  addEventListener('keydown', (e) => { if (e.target?.tagName === 'TEXTAREA') return; if (e.key === '['|| e.key === '-') setDots(engine.pixelScale - 1); if (e.key === ']' || e.key === '=') setDots(engine.pixelScale + 1); });
+  //  0 = 자동 (화면 높이에 맞춤 + 느린 기기면 스스로 한 단계 굵게), 1~8 = 고정
+  const showDots = () => { $('dot-val').textContent = engine.pixelScale ? `×${engine.pixelScale}` : '자동'; };
+  const setDots = (v) => { engine.pixelScale = Math.max(0, Math.min(8, v)); try { localStorage.setItem('mechaforge.dots', JSON.stringify(engine.pixelScale)); } catch { /* 무시 */ } showDots(); };
+  $('dot-minus').addEventListener('click', () => setDots(engine.scale - 1));
+  $('dot-plus').addEventListener('click', () => setDots(engine.scale + 1));
+  addEventListener('keydown', (e) => { if (e.target?.tagName === 'TEXTAREA') return; if (e.key === '['|| e.key === '-') setDots(engine.scale - 1); if (e.key === ']' || e.key === '=') setDots(engine.scale + 1); });
   showDots();
 
   engine.start();

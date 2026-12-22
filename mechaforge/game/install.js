@@ -163,7 +163,7 @@ export class Installer {
     fx.hitSpark(this.target, [0.6, 0.9, 1], 14);
     fx.addTrauma(0.25);
     g.sfx.play('clank');
-    g.ui.toast(`장착 완료: ${this.label}`);
+    g.ui.toast(this.label, 'i_ok');
   }
 
   finish() {
@@ -175,7 +175,7 @@ export class Installer {
     this.active = false;
     if (this.kind === 'tune' || this.kind === 'weld') {
       g.fx.ring(p.x, 0.15, p.z, 2.6, this.kind === 'tune' ? [0.4, 1, 0.6] : [0.6, 0.9, 1], 0.3);
-      g.ui.toast(`${this.kind === 'tune' ? '튜닝 완료' : '강화 완료'}: ${this.label}`);
+      g.ui.toast(this.label, 'i_ok');
     }
     g.endInstall();
   }

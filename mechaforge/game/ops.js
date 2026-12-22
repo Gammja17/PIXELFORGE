@@ -15,12 +15,12 @@ const TAU = Math.PI * 2;
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
 
 export const OPS = {
-  survive:  { name: '방어선', color: '#8fd3ff', short: '시간 동안 버티기', banner: '방어선! 시간이 다 될 때까지 버텨라' },
-  horde:    { name: '섬멸전', color: '#ff8a4a', short: '떼거리 쓸어버리기', banner: '섬멸전! 몰려오는 떼거리를 전부 쓸어버려라' },
-  control:  { name: '거점 장악', color: '#5effc8', short: '거점 3곳 점령', banner: '거점 장악! 빛나는 원 안에 서서 거점을 점령하라' },
-  sabotage: { name: '파괴 공작', color: '#ff5ad2', short: '전송 비콘 파괴', banner: '파괴 공작! 적을 불러내는 비콘을 모두 부숴라' },
-  duel:     { name: '정예 결투', color: '#ffd24a', short: '정예와 1:1', banner: '정예 결투! 강적이 하나씩 나온다' },
-  raid:     { name: '수송선 습격', color: '#ffe066', short: '도망치는 황금 드론', banner: '수송선 습격! 황금 드론이 도망가기 전에 잡아라' },
+  survive:  { name: '방어선', color: '#8fd3ff', short: '시간 동안 버티기', icon: 'i_clock', banner: '버텨라!' },
+  horde:    { name: '섬멸전', color: '#ff8a4a', short: '떼거리 쓸어버리기', icon: 'i_horde', banner: '쓸어버려라!' },
+  control:  { name: '거점 장악', color: '#5effc8', short: '거점 3곳 점령', icon: 'i_flag', banner: '원 안에서 점령!' },
+  sabotage: { name: '파괴 공작', color: '#ff5ad2', short: '전송 비콘 파괴', icon: 'i_beacon', banner: '비콘을 부숴라!' },
+  duel:     { name: '정예 결투', color: '#ffd24a', short: '정예와 1:1', icon: 'i_duel', banner: '정예 결투!' },
+  raid:     { name: '수송선 습격', color: '#ffe066', short: '도망치는 황금 드론', icon: 'cargo', banner: '황금 드론을 잡아라!' },
 };
 
 // 문 뒤 방의 작전 고르기 (보상 → 작전). 같은 방에 두 문이 같은 작전이면 하나를 바꾼다
@@ -122,10 +122,10 @@ OPS.survive.update = (R, dt) => {
   for (const m of d >= 6 ? [0.3, 0.58, 0.85] : [0.38, 0.78]) if (k >= m && !R.marks.has(m)) { R.marks.add(m); R.surge(); }
   for (const m of d >= 6 ? [0.2, 0.5, 0.8] : d >= 3 ? [0.3, 0.65] : [0.5]) if (k >= m && !R.marks.has('e' + m)) { R.marks.add('e' + m); R.spawnElite(); }
   for (const m of R.midAt) if (k >= m && !R.marks.has('m' + m)) { R.marks.add('m' + m); R.spawnMid(); }
-  if (k >= 1 && midOn) { if (!R.waitMid) { R.waitMid = true; g.ui.banner('중간 보스를 격파하라!', true); } return false; }
+  if (k >= 1 && midOn) { if (!R.waitMid) { R.waitMid = true; g.ui.banner('중간 보스를 격파!', true, 'boss'); } return false; }
   return k >= 1;
 };
-OPS.survive.info = (R) => [Math.min(1, R.roomT / R.duration), `남은 시간 ${Math.max(0, Math.ceil(R.duration - R.roomT))}초`];
+OPS.survive.info = (R) => [Math.min(1, R.roomT / R.duration), `${Math.max(0, Math.ceil(R.duration - R.roomT))}`];
 
 // 섬멸전: 떼거리만, 목표 처치 수. 25% 마다 포위 접근
 OPS.horde.begin = (R) => { R.target = Math.round(300 + R.depth * 110); R.duration = 0; };
@@ -136,7 +136,7 @@ OPS.horde.update = (R, dt) => {
   if (k >= 0.55 && !R.marks.has('e')) { R.marks.add('e'); R.spawnElite(); }
   return k >= 1;
 };
-OPS.horde.info = (R) => [Math.min(1, kills(R) / R.target), `처치 ${Math.min(R.target, kills(R))} / ${R.target}`];
+OPS.horde.info = (R) => [Math.min(1, kills(R) / R.target), `${Math.max(0, R.target - kills(R))}`];
 
 // 거점 장악: 거점 3곳 (방 바닥에 빛나는 원). 점령하면 주변 적이 날아간다
 const CP_R = 3.2;
@@ -196,7 +196,7 @@ OPS.control.update = (R, dt) => {
     g.fx.ring(P.x, 0.15, P.z, CP_R * 2, [0.4, 1, 0.8], 0.5);
     g.sfx.play('levelup'); g.sfx.play('boom');
     R.cp++;
-    if (R.cp < 3) g.ui.banner(`거점 점령! (${R.cp}/3) 다음 거점으로`);
+    if (R.cp < 3) g.ui.banner(`점령 ${R.cp}/3`, false, 'i_flag');
   }
   // 거점 연출: 지금 거점은 밝게 깜빡, 끝난 거점은 초록, 남은 거점은 흐리게
   R.cpMesh.forEach((m, i) => {
@@ -209,9 +209,9 @@ OPS.control.update = (R, dt) => {
   return R.cp >= 3 && en.mids.length === 0;
 };
 OPS.control.info = (R) => {
-  if (R.cp >= 3) return [1, '중간 보스를 격파하라'];
+  if (R.cp >= 3) return [1, '', 'boss'];
   const P = R.points[R.cp];
-  return [(R.cp + P.fill) / 3, `거점 ${R.cp + 1}/3  ${Math.floor(P.fill * 100)}%${R.cpSlow ? '  적이 막는 중!' : ''}`];
+  return [(R.cp + P.fill) / 3, `${R.cp}/3`, R.cpSlow ? 'i_warn' : null];
 };
 OPS.control.pins = (R) => (R.cp < 3 ? [{ x: R.points[R.cp].x, y: 1.5, z: R.points[R.cp].z, label: '거점', color: '#5effc8' }] : []);
 
@@ -231,7 +231,7 @@ OPS.sabotage.update = (R, dt) => {
   R.stream(dt, 0.45 + dead * 0.1);
   if (dead > R.bDead) {
     R.bDead = dead;
-    if (left) g.ui.banner(`비콘 파괴! (${dead}/${R.beacons.length})`);
+    if (left) g.ui.banner(`비콘 ${dead}/${R.beacons.length}`, false, 'i_beacon');
     if (dead === 1) R.spawnElite();
     if (dead === Math.ceil(R.beacons.length / 2) && R.depth >= 3) R.spawnMid();
   }
@@ -239,7 +239,7 @@ OPS.sabotage.update = (R, dt) => {
 };
 OPS.sabotage.info = (R) => {
   const left = R.beacons.filter((e) => !e.dead).length;
-  return [(R.beacons.length - left) / Math.max(1, R.beacons.length), left ? `비콘 ${R.beacons.length - left} / ${R.beacons.length} 파괴` : '중간 보스를 격파하라'];
+  return [(R.beacons.length - left) / Math.max(1, R.beacons.length), left ? `${R.beacons.length - left}/${R.beacons.length}` : '', left ? null : 'boss'];
 };
 OPS.sabotage.pins = (R) => R.beacons.filter((e) => !e.dead).map((e) => ({ x: e.x, y: 2.6, z: e.z, label: '비콘', color: '#ff5ad2' }));
 
@@ -256,17 +256,17 @@ OPS.duel.update = (R, dt) => {
   R.nextT -= dt;
   if (R.spawned < R.total && (alive === 0 || (alive < 2 && R.nextT <= 0))) {
     if (alive === 0) R.nextT = Math.min(R.nextT, 1.2);
-    if (R.nextT <= 0) { R.spawnElite(); R.spawned++; R.nextT = 12; if (R.spawned > 1) g.ui.toast(`정예 ${R.spawned} / ${R.total}`); }
+    if (R.nextT <= 0) { R.spawnElite(); R.spawned++; R.nextT = 12; if (R.spawned > 1) g.ui.toast(`정예 ${R.spawned}/${R.total}`, 'elite'); }
   }
   if (R.spawned >= R.total && alive === 0 && R.midDone < R.mids && en.mids.length === 0) {
-    R.midDone++; R.spawnMid(); g.ui.banner('마지막 상대! 중간 보스', true);
+    R.midDone++; R.spawnMid(); g.ui.banner('마지막 상대!', true, 'boss');
   }
   R.alive = alive;
   return R.spawned >= R.total && alive === 0 && R.midDone >= R.mids && en.mids.length === 0;
 };
 OPS.duel.info = (R) => {
   const done = Math.max(0, R.spawned - (R.alive || 0));
-  return [(done + R.midDone * 0.5) / (R.total + R.mids * 0.5), done >= R.total && R.mids ? '중간 보스를 격파하라' : `정예 ${done} / ${R.total} 격파`];
+  return [(done + R.midDone * 0.5) / (R.total + R.mids * 0.5), done >= R.total && R.mids ? '' : `${done}/${R.total}`, done >= R.total && R.mids ? 'boss' : null];
 };
 
 // 수송선 습격: 24초. 황금 드론이 세 번에 나눠 들어온다
@@ -277,17 +277,17 @@ OPS.raid.update = (R, dt) => {
   for (const [m, n] of [[0, 3], [0.3, 2 + (R.depth >= 4)], [0.6, 2]]) if (k >= m && !R.marks.has('c' + m)) {
     R.marks.add('c' + m);
     for (const [x, z] of spots(R, n, 8, 4)) { const e = en.spawn('cargo', x, z, { force: true }); if (e) { R.cargoes.push(e); R.cargoTotal++; } }
-    if (m > 0) g.ui.toast('황금 드론 추가 출현!');
+    if (m > 0) g.ui.toast('황금 드론 추가!', 'cargo');
   }
   if (k >= 1) {
     // 못 잡은 드론은 순간이동으로 도망
     for (const e of R.cargoes) if (!e.dead) { e.dead = true; g.fx.flare([e.x, 1.2, e.z], 'star4', [1, 0.95, 0.6], 2.5, 0.3, { rot: 0 }); g.fx.streaks([e.x, 1.2, e.z], 6, [1, 0.9, 0.4], { speed: [8, 14] }); }
     const bonus = Math.floor(R.caught / 2);
     if (bonus) g.addChips(bonus, `수송선 ${R.caught}대 격추`);
-    else g.ui.toast(`수송선 ${R.caught}대 격추`);
+    else g.ui.toast(`${R.caught}대 격추`, 'cargo');
     return true;
   }
   return false;
 };
-OPS.raid.info = (R) => [Math.min(1, R.roomT / R.duration), `격추 ${R.caught || 0} / ${R.cargoTotal || 0}  ${Math.max(0, Math.ceil(R.duration - R.roomT))}초`];
+OPS.raid.info = (R) => [Math.min(1, R.roomT / R.duration), `${R.caught || 0}/${R.cargoTotal || 0}`];
 OPS.raid.pins = (R) => R.cargoes.filter((e) => !e.dead).map((e) => ({ x: e.x, y: 2, z: e.z, label: '', color: '#ffe066' }));

@@ -209,7 +209,7 @@ export class Guardian {
       game.sfx.play('door');
     }
     game.ui.bossBar(1, this.name);
-    game.ui.banner(`경고: 구역 수호자 ${this.name}`, true);
+    game.ui.banner(`수호자 ${this.name}`, true, 'boss');
     game.ui.enemyIntro?.(this.kind, true);
     game.sfx.play('alarm');
   }
@@ -229,37 +229,37 @@ export class Guardian {
     const g = this.game;
     if (e === this.main) return this.die();
     if (this.kind === 'worm') {
-      g.ui.toast('마디 파괴! 머리 장갑이 약해진다');
+      g.ui.toast('마디 파괴, 머리 약화', 'i_break');
       if (this.segs.filter((s) => s.dead).length % 4 === 1) g.pickups.salvage('module', 'armor', e.x, e.z, '샌드웜 마디', true);
       g.hitStop(0.05); g.fx.addTrauma(0.3);
     } else if (this.kind === 'spider') {
       const left = this.legs.filter((l) => !l.dead).length;
-      g.ui.toast(left ? `다리 파괴! 몸통 장갑 약화 (남은 다리 ${left})` : '다리 전부 파괴!');
+      g.ui.toast(left ? `다리 파괴 ${4 - left}/4` : '다리 전부 파괴!', 'i_break');
       if (left === 3 || left === 1) g.pickups.salvage('module', left === 3 ? 'booster' : 'armor', e.x, e.z, '거미 다리', true);
       g.hitStop(0.08); g.fx.addTrauma(0.45); g.sfx.play('bigboom');
-      if (left === 1) g.ui.banner('거미 전차 주저앉음! 도약 불가', true);
-      if (!left) g.ui.banner('몸통 노출! 지금이다');
+      if (left === 1) g.ui.banner('도약 불가!', false, 'i_break');
+      if (!left) g.ui.banner('몸통 노출!', false, 'focus');
     } else if (this.kind === 'hydra') {
       const left = this.heads.filter((h) => !h.dead).length;
-      g.ui.toast(`${{ laser: '레이저', flak: '산탄', mortar: '박격' }[e.kind]} 머리 절단!`);
+      g.ui.toast(`${{ laser: '레이저', flak: '산탄', mortar: '박격' }[e.kind]} 머리 절단!`, 'i_break');
       this.necks[e.i].forEach((n, i) => { n.doomT = 0.05 + i * 0.07; });
       if (e.kind === 'laser') g.pickups.salvage('weapon', 'laser', e.x, e.z, '히드라 레이저 머리', true);
       else if (e.kind === 'flak') g.pickups.salvage('weapon', 'shotgun', e.x, e.z, '히드라 산탄 머리', true);
       else g.pickups.salvage('weapon', 'cluster', e.x, e.z, '히드라 박격 머리', true);
       g.hitStop(0.08); g.fx.addTrauma(0.45); g.sfx.play('bigboom');
-      if (!left) g.ui.banner('몸통 노출! 지금이다');
+      if (!left) g.ui.banner('몸통 노출!', false, 'focus');
     } else {
-      g.ui.toast(e === this.gun ? '미사일 팔 파괴!' : '집게 팔 파괴!');
+      g.ui.toast(e === this.gun ? '미사일 팔 파괴!' : '집게 팔 파괴!', 'i_break');
       g.pickups.salvage(e === this.gun ? 'weapon' : 'module', e === this.gun ? 'missile' : 'spike', e.x, e.z, e === this.gun ? '크레인 미사일 팔' : '크레인 집게 팔', true);
       g.hitStop(0.08); g.fx.addTrauma(0.45); g.sfx.play('bigboom');
-      if (this.gun.dead && this.claw.dead) g.ui.banner('몸통 노출! 지금이다');
+      if (this.gun.dead && this.claw.dead) g.ui.banner('몸통 노출!', false, 'focus');
     }
   }
   die() {
     const g = this.game;
     this.dead = true;
     this.parts.forEach((p, i) => { if (!p.dead) p.doomT = 0.1 + i * 0.08; });
-    g.ui.bossBar(0); g.ui.banner(`${this.name} 격파!`);
+    g.ui.bossBar(0); g.ui.banner(`${this.name} 격파!`, false, 'trophy');
     g.sfx.play('bigboom'); g.hitStop(0.15); g.slowMo(1.0); g.fx.addTrauma(1);
     const c = this.main;
     for (let i = 0; i < 18; i++) g.pickups.gem(c.x + (R() - 0.5) * 4, c.z + (R() - 0.5) * 4, 5);
@@ -282,7 +282,7 @@ export class Guardian {
     const dx = p.x - this.x, dz = p.z - this.z, d = Math.hypot(dx, dz) || 1, toP = Math.atan2(dx, dz);
     const alive = this.legs.filter((l) => !l.dead), n = alive.length;
     const rage = n <= 2 || B.hp < B.maxHp * 0.5;
-    if (rage && !this.rage) { this.rage = true; g.ui.banner('거미 전차 분노!', true); g.sfx.play('alarm'); }
+    if (rage && !this.rage) { this.rage = true; g.ui.banner('거미 전차 분노!', true, 'i_warn'); g.sfx.play('alarm'); }
     let sp = 0, bodyY = -0.28 * (4 - n); // 다리를 잃을수록 주저앉는다
     if (this.state === 'drop' || this.state === 'fall') {
       this.vy -= 50 * dt; this.y += this.vy * dt;
@@ -472,7 +472,7 @@ export class Guardian {
   updateWorm(dt) {
     const g = this.game, p = g.player, fx = g.fx, en = g.enemies, H = this.head;
     const dx = p.x - this.hx, dz = p.z - this.hz, d = Math.hypot(dx, dz) || 1;
-    if (!this.rage && (this.segs.filter((s) => s.dead).length >= this.total / 2 || H.hp < H.maxHp * 0.5)) { this.rage = true; g.ui.banner('샌드웜 분노!', true); g.sfx.play('alarm'); }
+    if (!this.rage && (this.segs.filter((s) => s.dead).length >= this.total / 2 || H.hp < H.maxHp * 0.5)) { this.rage = true; g.ui.banner('샌드웜 분노!', true, 'i_warn'); g.sfx.play('alarm'); }
     let speed = this.rage ? 5.2 : 4.4, targetY = 0;
     if (this.state === 'swim') {
       // 지그재그로 다가오며 마디에서 탄을 뿌린다

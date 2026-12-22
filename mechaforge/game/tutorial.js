@@ -13,30 +13,32 @@
 //  rooms / pickups / enemies / player / weapons 파일은 고치지 않고 인스턴스 메서드를 감싸기만 한다 (runhooks.js 와 같은 방식)
 //  저장: store 'tutorial' (끝냈거나 건너뜀), store 'tips' ({ id: 1 }), store 'feat' ({ od, mode, hangar: 1 = 열림 })
 
+import { pixURL } from './icons.js';
+
 const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
 const $ = (id) => document.getElementById(id);
 
 // keys: 키보드/마우스, touch: 폰 버튼, btn: 반짝일 터치 버튼 id, feat: 그 기능이 열려 있을 때만 나오는 단계
 const STEPS = [
-  { id: 'move', title: '이동', text: '기체를 움직여 보세요', keys: ['W', 'A', 'S', 'D'], touch: '왼쪽 화면 드래그', need: 8 },
-  { id: 'attack', title: '공격', text: '고철 벌레 5마리 처치', keys: ['J'], mouse: '마우스로 조준 + 왼쪽 클릭', touch: '공격 버튼 (자동 조준)', btn: 'atkbtn', need: 5 },
-  { id: 'dash', title: '대시', text: '대시하는 순간은 무적. 2번 써 보세요', keys: ['Space', 'Shift'], touch: '대시 버튼', btn: 'dashbtn', need: 2 },
-  { id: 'grow', title: '성장', text: '초록 결정을 주우면 레벨 업. 카드 1장 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치', need: 5 },
-  { id: 'special', title: '특수기', text: '큰 한 방. 다시 차면 또 쓸 수 있어요', keys: ['K'], mouse: '오른쪽 클릭', touch: '특수 버튼', btn: 'spbtn' },
-  { id: 'mode', feat: 'mode', title: '변형', text: '보행, 비행, 저격, 섬멸 모드 전환', keys: ['E', 'Tab'], touch: '초록 변형 버튼', btn: 'modebtn' },
-  { id: 'od', feat: 'od', title: '오버드라이브', text: '게이지 가득! 8초간 거대화 + 피해 감소', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn' },
+  { id: 'move', title: '이동', text: '움직여 보기', keys: ['W', 'A', 'S', 'D'], touch: '왼쪽 화면 드래그', need: 8 },
+  { id: 'attack', title: '공격', text: '벌레 5마리 처치', keys: ['J'], mouse: '마우스로 조준 + 왼쪽 클릭', touch: '공격 버튼 (자동 조준)', btn: 'atkbtn', need: 5 },
+  { id: 'dash', title: '대시', text: '대시 중엔 무적. 2번!', keys: ['Space', 'Shift'], touch: '대시 버튼', btn: 'dashbtn', need: 2 },
+  { id: 'grow', title: '성장', text: '초록 결정을 모아 카드 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치', need: 5 },
+  { id: 'special', title: '특수기', text: '큰 한 방!', keys: ['K'], mouse: '오른쪽 클릭', touch: '특수 버튼', btn: 'spbtn' },
+  { id: 'mode', feat: 'mode', title: '변형', text: '모드 바꾸기', keys: ['E', 'Tab'], touch: '초록 변형 버튼', btn: 'modebtn' },
+  { id: 'od', feat: 'od', title: '오버드라이브', text: '8초간 거대화!', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn' },
 ];
 const CARD = { title: '레벨 업!', text: '카드 1장을 골라 기체 강화', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치' };
 const TIPS = {
-  salvage: { title: '부품 노획!', text: '빛기둥 속 부품에 다가가면 바로 장착' },
-  crate: { title: '부품 상자!', text: '주우면 부품 카드 3장 중 하나 선택' },
-  mid: { title: '중간 보스 등장!', text: '쓰러뜨려야 방이 끝나요', warn: true },
-  door: { title: '출구 선택', text: '문 위 표지 = 다음 방 보상. 원하는 문으로 들어가세요' },
-  evo: { title: '진화 카드!', text: '최대 레벨 무기 + 맞는 부품 = 진화. 강력해요' },
-  od: { title: '오버드라이브 준비!', text: '8초간 거대화 + 피해 감소', keys: ['Q'], touch: 'OD 버튼' },
+  salvage: { icon: 'i_pick', title: '부품 줍기', text: '빛기둥으로 다가가기' },
+  crate: { icon: 'supply', title: '부품 상자', text: '3장 중 1장 고르기' },
+  mid: { icon: 'boss', title: '중간 보스', text: '쓰러뜨려야 방이 끝나요', warn: true },
+  door: { icon: 'i_door', title: '출구 고르기', text: '문 위 그림이 다음 보상' },
+  evo: { icon: 'i_star', title: '진화!', text: '최대 레벨 무기 + 맞는 부품' },
+  od: { icon: 'i_od', title: '오버드라이브', text: '8초간 거대화', keys: ['Q'], touch: '' },
   // 새 기능 해금 알림 (feat 이 열리는 순간)
-  newOd: { tag: 'NEW', title: '새 기능: 오버드라이브', text: '게이지 가득! 지금 눌러 보세요. 8초간 거대화 + 피해 감소', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn', t: 7 },
-  newMode: { tag: 'NEW', title: '새 기능: 변형', text: '보행 → 비행 → 저격 → 섬멸. 누를 때마다 모드가 바뀌어요', keys: ['E'], touch: '초록 변형 버튼', btn: 'modebtn', t: 7 },
+  newOd: { tag: 'NEW', icon: 'i_od', title: '오버드라이브', text: '8초간 거대화', keys: ['Q'], touch: '', btn: 'odbtn', t: 6 },
+  newMode: { tag: 'NEW', icon: 'i_fly', title: '변형', text: '누를 때마다 모드 전환', keys: ['E'], touch: '', btn: 'modebtn', t: 6 },
 };
 // 기능 → 열리는 깊이, 잠겨 있을 때 숨기는 HUD
 const FEATS = { od: { depth: 2, tip: 'newOd' }, mode: { depth: 3, tip: 'newMode' } };
@@ -54,6 +56,7 @@ const CSS = `
 #tut .tk, #tuttip .tk { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 12px; font-weight: 700; }
 #tut .tk span, #tuttip .tk span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 #tut .tk em, #tuttip .tk em { font-style: normal; font: 700 11px var(--font-tech, monospace); letter-spacing: .12em; color: var(--muted, #9a978f); margin-right: 2px; }
+#tut .tk img { width: 20px; height: 20px; margin-left: 6px; }
 #tut kbd, #tuttip kbd { font: 800 15px var(--font-tech, monospace); color: #15161b; background: var(--accent, #ffc93d); box-shadow: inset 0 -3px 0 #a87a10, 0 0 0 2px #000; padding: 1px 7px 3px; min-width: 14px; }
 #tut .tb { display: block; width: 100%; max-width: 260px; height: 6px; background: #000; box-shadow: 0 0 0 1px #4a4c57; }
 #tut .tb i { display: block; height: 100%; width: 0; background: var(--cyan, #5fe0ff); transition: width .15s steps(4); }
@@ -88,7 +91,7 @@ const CSS = `
 #tuttip.compact b { font-size: 12px; } #tuttip.compact p { font-size: 12px; } #tuttip.compact .tk { font-size: 12px; }
 #tuttip.new .tg { background: var(--accent, #ffc93d); }
 /* 아직 안 열린 기능: 자리는 그대로 두고 감춘다 (HUD 배치가 흔들리지 않게) */
-body.lock-od #odline, body.lock-od #odbtn, body.lock-od #odcall, body.lock-mode #modeline, body.lock-mode #modebtn { visibility: hidden !important; }
+body.lock-od #odline, body.lock-od #odbtn, body.lock-mode #modeline, body.lock-mode #modebtn { visibility: hidden !important; }
 
 `;
 
@@ -131,11 +134,9 @@ export function installTutorial(game, store) {
   q('.tx').addEventListener('click', (e) => { e.stopPropagation(); finish(true); });
 
   const kbd = (k) => `<kbd>${k}</kbd>`;
-  const keyLine = (S) => {
-    const keys = S.keys?.length || S.mouse ? `<span><em>키보드</em>${(S.keys || []).map(kbd).join('')}${S.mouse ? ` ${S.keys?.length ? '/ ' : ''}${S.mouse}` : ''}</span>` : '';
-    const touch = S.touch ? `<span><em>터치</em>${S.touch}</span>` : '';
-    return g.touch ? touch + keys : keys + touch;
-  };
+  // 지금 쓰는 조작 장치 것만 보여 준다. 마우스는 그림으로
+  const mouse = (S) => (S.mouse ? `<img class="px-img" alt="${S.mouse}" src="${pixURL(S.mouse === '오른쪽 클릭' ? 'i_mouseR' : 'i_mouseL', 2)}">` : '');
+  const keyLine = (S) => (g.touch ? (S.touch ? `<span>${S.touch}</span>` : '') : `<span>${(S.keys || []).map(kbd).join('')}${mouse(S)}</span>`);
 
   // 격납고: 출격 버튼 줄에 '튜토리얼' 버튼 (없으면 격납고 화면 아래에)
   const replayBtn = document.createElement('button');
@@ -254,7 +255,7 @@ export function installTutorial(game, store) {
     tipNow = id; tipT = T.t || 4.5;
     if (T.btn) glow(T.btn); // 새 기능: 그 버튼/슬롯을 반짝여서 어디 있는지 보여 준다
     tipEl.className = 'pix dark' + (T.warn ? ' warn' : '') + (T.tag === 'NEW' ? ' new' : '') + (g.state === 'levelup' ? ' low' : '') + (panel.classList.contains('compact') ? ' compact' : '');
-    tipEl.innerHTML = `<span class="tg">${T.tag || 'TIP'}</span><b>${T.title}</b><p>${T.text}</p>${T.keys || T.touch ? `<div class="tk">${keyLine(T)}</div>` : ''}`;
+    tipEl.innerHTML = `<img class="px-img" alt="" src="${pixURL(T.icon, 4)}"><div><b>${T.title}</b><p>${T.text}</p></div>${T.keys && !g.touch ? `<span class="tk">${T.keys.map(kbd).join('')}</span>` : ''}`;
     tipEl.hidden = false;
     tipEl.style.animation = 'none'; void tipEl.offsetWidth; tipEl.style.animation = '';
   }
@@ -268,7 +269,7 @@ export function installTutorial(game, store) {
     // 데스크톱: 아래 줄(무기 슬롯, 스킬 슬롯, 오버드라이브 안내) 바로 위. 패널은 zoom(--uiz) 이 걸려 있어서 화면 px 를 zoom 으로 나눈다
     const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
     let bot = innerHeight;
-    for (const id of ['rack', 'skills', 'odcall']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) bot = Math.min(bot, el.getBoundingClientRect().top); } // 고정 위치라 offsetParent 가 없다
+    for (const id of ['rack', 'skills']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) bot = Math.min(bot, el.getBoundingClientRect().top); } // 고정 위치라 offsetParent 가 없다
     if (bot < innerHeight) st.setProperty('--tut-bot', `${Math.round((innerHeight - bot + 10) / z)}px`); else st.removeProperty('--tut-bot');
     const hp = box('hpbox'), side = box('side'), xp = box('xprow');
     if (compact && hp && side && side.left - hp.right > 280) {
@@ -295,7 +296,7 @@ export function installTutorial(game, store) {
     tut = null; replay = false; glow(null); panel.hidden = tipEl.hidden = true; tipQ = []; tipNow = null;
     orig(...a);
     // 첫 출격을 마치고 돌아오면 격납고 고급 탭이 열린다
-    if (!feat.hangar && life().runs > 0) { feat.hangar = 1; store.set('feat', feat); g.ui.toast('격납고 새 탭 열림: 계열, 파일럿, 위협, 연구'); }
+    if (!feat.hangar && life().runs > 0) { feat.hangar = 1; store.set('feat', feat); g.ui.toast('새 탭 4개 열림', 'i_star'); }
   });
   // 깊이에 맞춰 기능 해금 (방에 들어선 순간)
   wrap(rooms, 'enter', (orig, ...a) => { orig(...a); for (const id in FEATS) if (!feat[id] && rooms.depth >= FEATS[id].depth) unlock(id); });
@@ -338,7 +339,7 @@ export function installTutorial(game, store) {
       return;
     }
     if (tipNow && (tipT -= dt) <= 0) { if (TIPS[tipNow].btn) glow(null); tipNow = null; }
-    if (!tipNow && tipQ.length && panel.hidden) showTip(tipQ.shift());
+    if (!tipNow && tipQ.length && panel.hidden && $('intro').hidden) showTip(tipQ.shift());
     tipEl.hidden = !tipNow;
   });
 

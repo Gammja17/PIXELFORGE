@@ -73,8 +73,8 @@ export class Pickups {
     if (big) {
       // 뜯어내는 순간: 잠깐 느려지고 금빛 섬광, 노획 알림
       g.slowMo?.(0.45); g.fx.starPx([x, 1.4, z], 8, [1, 0.85, 0.3], 1.6, 0.3, Math.random()); g.fx.ring(x, 0.15, z, 3.2, [1, 0.85, 0.3], 0.4);
-      g.ui.banner(`노획! ${src}의 ${name}`);
-    } else g.ui.toast(`${src ? src + '의 ' : ''}${name} 떨어짐! 가까이 가서 줍기`);
+      g.ui.banner(`노획: ${name}`, false, 'i_pick');
+    } else g.ui.toast(name, 'i_pick');
     g.sfx.play('clank', { vol: 0.6 });
     g.fx.ring(x, 0.15, z, 2, [1, 0.8, 0.3], 0.3);
     return true;
@@ -152,10 +152,10 @@ export class Pickups {
       if (d < (it.kind === 'crate' ? 3.5 : 2.2)) { it.x += (dx / d) * 10 * dt; it.z += (dz / d) * 10 * dt; }
       if (d < p.r + 0.5) {
         this.items.splice(i, 1);
-        if (it.kind === 'kit') { p.heal(p.stats.maxHp * 0.3); g.ui.toast('수리 키트 +30%'); }
-        else if (it.kind === 'magnet') { for (const q of this.gems) q.pull = true; g.ui.toast('자석: 모든 결정 회수'); }
-        else if (it.kind === 'crate') { g.pendingCrates = (g.pendingCrates || 0) + 1; g.ui.toast('정예 기체 부품 노획!'); }
-        else if (it.kind === 'core') { p.heal(p.stats.maxHp); g.addXp(g.xpNeed - g.xp + 1); g.ui.toast('보스 코어: 완전 수리 + 레벨 업'); }
+        if (it.kind === 'kit') { p.heal(p.stats.maxHp * 0.3); g.ui.toast('+30%', 'heart'); }
+        else if (it.kind === 'magnet') { for (const q of this.gems) q.pull = true; g.ui.toast('결정 회수', 'magnet'); }
+        else if (it.kind === 'crate') { g.pendingCrates = (g.pendingCrates || 0) + 1; g.ui.toast('부품 상자', 'supply'); }
+        else if (it.kind === 'core') { p.heal(p.stats.maxHp); g.addXp(g.xpNeed - g.xp + 1); g.ui.toast('완전 수리 + 레벨 업', 'heart'); }
         fx.ring(p.x, 0.15, p.z, 2.5, ITEM_COLORS[it.kind], 0.3);
         fx.light([p.x, 1.5, p.z], ITEM_COLORS[it.kind], 4, 0.8, 0.3);
         continue;
