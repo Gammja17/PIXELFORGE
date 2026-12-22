@@ -4,7 +4,7 @@
 //  벽에 밀릴 때 흐름장(Flow) 방향으로 벽을 따라 미끄러져 틈으로 돌아 나온다.
 //  문 앞(반경 4.5)과 방 중앙(보상 상자, 반경 3.4)은 항상 비워 둔다.
 
-import { Geometry } from '../engine/index.js';
+import { styleFor } from './scenery.js';
 
 const TAU = Math.PI * 2;
 
@@ -17,146 +17,18 @@ export const LAYOUTS = {
   lanes:   { name: '삼중 통로' },
   bunkers: { name: '참호' },
   split:   { name: '전선' },
+  courts:  { name: '네 안뜰' },
+  islands: { name: '바위섬' },
+  zigzag:  { name: '엇갈린 방벽' },
+  spiral:  { name: '소용돌이' },
+  gates:   { name: '관문' },
 };
 
 export function pickLayout(R, reward, prev) {
   if (reward === 'start' || reward === 'workshop') return 'open';
   if (reward === 'boss' || reward === 'guardian') return 'open'; // 수호자는 충돌체를 무시하고 움직인다
-  const pool = ['open', 'pillars', 'cross', 'ring', 'lanes', 'bunkers', 'split'].filter((k) => k !== prev);
+  const pool = Object.keys(LAYOUTS).filter((k) => k !== prev);
   return R.pick(pool);
-}
-
-// ---- 구역별 벽 조각 ----
-//  piece(x, z, yaw, len, h): 길이 len 짜리 벽 한 칸, pillar(x, z, h): 기둥
-function styleFor(ctx) {
-  const { zone, Z, R, geo, glow, colliders, lights } = ctx;
-  const pick = (a) => a[(R() * a.length) | 0];
-  const rockAt = (x, z, r, col) => geo.merge(Geometry.icosphere(r, 0, col || pick(Z.wall), { jitter: 0.3, seed: (R() * 1e6) | 0, squashY: 0.8 }), { position: [x, r * 0.3, z], rotation: [0, R() * 6, 0] });
-  const S = {
-    desert: {
-      // 무너진 사암 벽: 칸마다 높이가 다르고 가끔 이가 빠져 있다
-      piece(x, z, yaw, len, h) {
-        const hh = h * R.range(0.55, 1.05);
-        geo.merge(Geometry.box(0.95, hh, len, pick(Z.stone)), { position: [x, 0, z], rotation: [0, yaw, R.range(-0.04, 0.04)] });
-        if (R() < 0.3) rockAt(x + R.range(-0.5, 0.5), z + R.range(-0.5, 0.5), 0.3);
-      },
-      pillar(x, z, h) {
-        geo.merge(Geometry.cylinder(0.5, 0.58, h, 6, pick(Z.stone)), { position: [x, 0, z] });
-        geo.merge(Geometry.box(1.2, 0.3, 1.2, pick(Z.stone)), { position: [x, h, z] });
-      },
-      prop(x, z) {
-        if (R() < 0.5) { geo.merge(Geometry.cylinder(0.42, 0.48, R.range(1.6, 3.2), 6, pick(Z.stone)), { position: [x, 0, z] }); colliders.push({ x, z, r: 0.55, block: true }); }
-        else { rockAt(x, z, R.range(0.8, 1.3)); colliders.push({ x, z, r: 0.95 }); if (R() < 0.6) rockAt(x + 1, z + 0.6, 0.4); }
-      },
-    },
-    factory: {
-      // 강철 방벽: 위에 노랑/검정 경고 줄
-      piece(x, z, yaw, len, h) {
-        geo.merge(Geometry.box(0.9, h, len, pick(Z.wall)), { position: [x, 0, z], rotation: [0, yaw, 0] });
-        geo.merge(Geometry.box(0.96, 0.14, len * 0.5, [0.85, 0.7, 0.2]), { position: [x - Math.sin(yaw) * len * 0.25, h, z - Math.cos(yaw) * len * 0.25], rotation: [0, yaw, 0] });
-        geo.merge(Geometry.box(0.96, 0.14, len * 0.5, [0.16, 0.16, 0.18]), { position: [x + Math.sin(yaw) * len * 0.25, h, z + Math.cos(yaw) * len * 0.25], rotation: [0, yaw, 0] });
-      },
-      pillar(x, z, h) {
-        geo.merge(Geometry.box(0.9, h, 0.9, [0.3, 0.32, 0.36]), { position: [x, 0, z] });
-        geo.merge(Geometry.box(1.3, 0.2, 1.3, [0.85, 0.7, 0.2]), { position: [x, 0, z] });
-        glow.merge(Geometry.box(0.2, 0.2, 0.94, [1, 0.55, 0.15]), { position: [x, h - 0.4, z] });
-      },
-      prop(x, z) {
-        const t = R();
-        if (t < 0.4) { const yaw = R() < 0.5 ? 0 : Math.PI / 2; geo.merge(Geometry.box(1.3, 1.3, 2.6, pick(Z.stone)), { position: [x, 0, z], rotation: [0, yaw, 0] }); colliders.push({ x, z, r: 0.9, block: true }, { x: x + (yaw ? 0.8 : 0), z: z + (yaw ? 0 : 0.8), r: 0.8, block: true }, { x: x - (yaw ? 0.8 : 0), z: z - (yaw ? 0 : 0.8), r: 0.8, block: true }); }
-        else if (t < 0.7) { for (let k = 0; k < 3; k++) geo.merge(Geometry.cylinder(0.3, 0.3, 2.2, 7, [0.4, 0.42, 0.46]), { position: [x - 1.1, 0.3 + (k > 1 ? 0.5 : 0), z + (k % 2) * 0.62 - (k > 1 ? -0.31 : 0)], rotation: [0, 0, Math.PI / 2] }); colliders.push({ x, z: z + 0.3, r: 0.85 }); } // 파이프 더미
-        else { geo.merge(Geometry.box(1.6, 1.5, 1.6, [0.4, 0.42, 0.46]), { position: [x, 0, z] }); geo.merge(Geometry.cylinder(0.15, 0.15, 2.2, 5, [0.6, 0.6, 0.62]), { position: [x + 0.5, 1.5, z] }); glow.merge(Geometry.box(0.5, 0.3, 0.05, [0.3, 1, 0.6]), { position: [x, 0.8, z + 0.82] }); colliders.push({ x, z, r: 1.05, block: true }); }
-      },
-    },
-    crystal: {
-      // 수정 능선: 바위 + 빛나는 수정 가시
-      piece(x, z, yaw, len, h) {
-        rockAt(x, z, R.range(0.6, 0.8));
-        if (R() < 0.6) for (let k = 0; k < 2; k++) glow.merge(Geometry.cone(0.16 + R() * 0.12, h * R.range(0.8, 1.5), 5, pick(Z.stone)), { position: [x + R.range(-0.3, 0.3), 0, z + R.range(-0.3, 0.3)], rotation: [R.range(-0.4, 0.4), R() * 6, R.range(-0.4, 0.4)] });
-      },
-      pillar(x, z, h) {
-        const c = pick(Z.stone);
-        for (let k = 0; k < 4; k++) glow.merge(Geometry.cone(0.3 + R() * 0.15, h * R.range(0.7, 1.2), 5, c), { position: [x + R.range(-0.25, 0.25), 0, z + R.range(-0.25, 0.25)], rotation: [R.range(-0.3, 0.3), R() * 6, R.range(-0.3, 0.3)] });
-        rockAt(x, z, 0.6);
-      },
-      prop(x, z) {
-        if (R() < 0.6) { const c = pick(Z.stone); for (let k = 0; k < 3; k++) glow.merge(Geometry.cone(0.18 + R() * 0.15, R.range(1.6, 3) * (0.6 + R() * 0.5), 5, c), { position: [x + R.range(-0.3, 0.3), 0, z + R.range(-0.3, 0.3)], rotation: [R.range(-0.4, 0.4), R() * 6, R.range(-0.4, 0.4)] }); colliders.push({ x, z, r: 0.6, block: true }); if (lights.length < 3) lights.push({ position: [x, 1.5, z], color: c, radius: 5, intensity: 0.55 }); }
-        else { rockAt(x, z, R.range(0.8, 1.2)); colliders.push({ x, z, r: 0.9 }); }
-      },
-    },
-    foundry: {
-      // 현무암 벽 + 갈라진 틈 사이로 새어 나오는 쇳물 빛
-      piece(x, z, yaw, len, h) {
-        const hh = h * R.range(0.8, 1.05);
-        geo.merge(Geometry.box(1, hh, len, pick(Z.wall)), { position: [x, 0, z], rotation: [0, yaw, 0] });
-        if (R() < 0.55) glow.merge(Geometry.box(1.04, 0.08, len * R.range(0.3, 0.8), pick(Z.stone)), { position: [x, hh * R.range(0.3, 0.7), z], rotation: [0, yaw, 0] });
-      },
-      pillar(x, z, h) {
-        geo.merge(Geometry.cylinder(0.55, 0.7, h, 7, pick(Z.wall)), { position: [x, 0, z] });
-        glow.merge(Geometry.cylinder(0.5, 0.5, 0.22, 7, [1, 0.55, 0.15]), { position: [x, h, z] }); // 도가니 쇳물
-      },
-      prop(x, z) {
-        const t = R();
-        if (t < 0.4) { // 쇳물 도가니
-          geo.merge(Geometry.cylinder(0.85, 0.7, 1.1, 8, [0.3, 0.27, 0.27]), { position: [x, 0, z] });
-          glow.merge(Geometry.cylinder(0.72, 0.72, 0.06, 8, [1, 0.6, 0.2]), { position: [x, 1.08, z] });
-          colliders.push({ x, z, r: 0.95, block: true });
-          if (lights.length < 3) lights.push({ position: [x, 1.8, z], color: [1, 0.5, 0.2], radius: 5, intensity: 0.6 });
-        } else if (t < 0.7) { rockAt(x, z, R.range(0.8, 1.2)); colliders.push({ x, z, r: 0.95 }); }
-        else { geo.merge(Geometry.box(2.2, 0.5, 1, [0.36, 0.3, 0.28]), { position: [x, 0, z], rotation: [0, R() * 3, 0] }); geo.merge(Geometry.box(0.9, 0.4, 0.6, [0.42, 0.36, 0.3]), { position: [x, 0.5, z], rotation: [0, R() * 3, 0] }); colliders.push({ x, z, r: 1 }); } // 주괴 더미
-      },
-    },
-    tundra: {
-      // 얼음 벽 + 눈 덮인 윗면
-      piece(x, z, yaw, len, h) {
-        const hh = h * R.range(0.75, 1.05);
-        geo.merge(Geometry.box(0.95, hh, len, pick(Z.wall)), { position: [x, 0, z], rotation: [0, yaw, R.range(-0.05, 0.05)] });
-        geo.merge(Geometry.box(1.05, 0.16, len + 0.05, [0.9, 0.93, 0.97]), { position: [x, hh, z], rotation: [0, yaw, 0] });
-      },
-      pillar(x, z, h) {
-        for (let k = 0; k < 3; k++) geo.merge(Geometry.cone(0.42 + R() * 0.15, h * R.range(0.7, 1.1), 5, pick(Z.wall)), { position: [x + R.range(-0.2, 0.2), 0, z + R.range(-0.2, 0.2)], rotation: [R.range(-0.2, 0.2), R() * 6, R.range(-0.2, 0.2)] });
-        geo.merge(Geometry.cylinder(0.75, 0.85, 0.2, 7, [0.9, 0.93, 0.97]), { position: [x, 0, z] });
-      },
-      prop(x, z) {
-        const t = R();
-        if (t < 0.45) { rockAt(x, z, R.range(0.8, 1.2), pick(Z.wall)); geo.merge(Geometry.icosphere(0.7, 0, [0.92, 0.95, 0.98], { squashY: 0.35, seed: (R() * 1e6) | 0 }), { position: [x, 0.7, z] }); colliders.push({ x, z, r: 0.95 }); }
-        else if (t < 0.75) { // 얼어붙은 메카 잔해
-          const y = R() * 6;
-          geo.merge(Geometry.box(1.4, 0.9, 1.1, [0.36, 0.38, 0.44]), { position: [x, -0.1, z], rotation: [0.25, y, 0.2] });
-          geo.merge(Geometry.box(1.5, 0.15, 1.2, [0.92, 0.95, 0.98]), { position: [x, 0.75, z], rotation: [0.25, y, 0.2] });
-          geo.merge(Geometry.cylinder(0.12, 0.12, 1.6, 5, [0.3, 0.32, 0.38]), { position: [x - 0.4, 0.4, z], rotation: [0.2, y, 1.2] });
-          colliders.push({ x, z, r: 0.95, block: true });
-        } else { for (let k = 0; k < 3; k++) geo.merge(Geometry.cone(0.35, R.range(1.2, 2.2), 5, pick(Z.stone)), { position: [x + R.range(-0.4, 0.4), 0, z + R.range(-0.4, 0.4)], rotation: [R.range(-0.3, 0.3), 0, R.range(-0.3, 0.3)] }); colliders.push({ x, z, r: 0.7, block: true }); }
-      },
-    },
-    orbital: {
-      // 격벽 판넬: 위쪽에 청록 표시등 띠
-      piece(x, z, yaw, len, h) {
-        geo.merge(Geometry.box(0.8, h, len, pick(Z.wall)), { position: [x, 0, z], rotation: [0, yaw, 0] });
-        geo.merge(Geometry.box(0.9, 0.12, len, [0.22, 0.24, 0.3]), { position: [x, 0, z], rotation: [0, yaw, 0] });
-        glow.merge(Geometry.box(0.84, 0.08, len * 0.9, pick(Z.stone)), { position: [x, h - 0.25, z], rotation: [0, yaw, 0] });
-      },
-      pillar(x, z, h) {
-        geo.merge(Geometry.cylinder(0.5, 0.5, h, 8, [0.4, 0.42, 0.5]), { position: [x, 0, z] });
-        for (const y of [0.6, h - 0.5]) glow.merge(Geometry.cylinder(0.53, 0.53, 0.12, 8, [0.3, 0.9, 1]), { position: [x, y, z] });
-      },
-      prop(x, z) {
-        const t = R();
-        if (t < 0.4) { // 제어 콘솔
-          geo.merge(Geometry.box(1.6, 1, 0.9, [0.36, 0.38, 0.46]), { position: [x, 0, z] });
-          glow.merge(Geometry.box(1.2, 0.45, 0.05, pick(Z.stone)), { position: [x, 0.6, z + 0.46] });
-          glow.merge(Geometry.box(0.05, 0.45, 0.6, pick(Z.stone)), { position: [x + 0.81, 0.6, z] });
-          colliders.push({ x, z, r: 0.95, block: true });
-        } else if (t < 0.7) { // 누운 화물 포드
-          const yaw = R() * 3;
-          geo.merge(Geometry.cylinder(0.6, 0.6, 2.2, 8, [0.62, 0.64, 0.7]), { position: [x - Math.sin(yaw) * 1.1, 0.6, z - Math.cos(yaw) * 1.1], rotation: [Math.PI / 2, yaw, 0] });
-          glow.merge(Geometry.cylinder(0.62, 0.62, 0.15, 8, [1, 0.6, 0.2]), { position: [x, 0.6, z], rotation: [Math.PI / 2, yaw, 0] });
-          colliders.push({ x: x + Math.sin(yaw) * 0.5, z: z + Math.cos(yaw) * 0.5, r: 0.75 }, { x: x - Math.sin(yaw) * 0.5, z: z - Math.cos(yaw) * 0.5, r: 0.75 });
-        } else { geo.merge(Geometry.cylinder(0.12, 0.2, 3.4, 5, [0.5, 0.52, 0.58]), { position: [x, 0, z] }); geo.merge(Geometry.box(1.2, 0.08, 0.08, [0.5, 0.52, 0.58]), { position: [x, 2.8, z] }); glow.merge(Geometry.icosphere(0.14, 0, [1, 0.3, 0.3]), { position: [x, 3.45, z] }); colliders.push({ x, z, r: 0.4, block: true }); } // 안테나
-      },
-    },
-  };
-  return { ...S[zone], rock: rockAt };
 }
 
 // ---- 레이아웃 만들기 ----
@@ -237,12 +109,50 @@ export function buildLayout(kind, ctx) {
     const g1 = R.range(0.14, 0.26), g2 = R.range(0.74, 0.86);
     wall(-(hx - 2), hz - 2, hx - 2, -(hz - 2), [[g1 - 0.06, g1 + 0.06], [0.43, 0.57], [g2 - 0.06, g2 + 0.06]]);
     covers(3);
+  } else if (kind === 'courts') {
+    // 네 모서리에 ㄱ자 안뜰: 방 가운데 십자길은 넓고, 안뜰은 입구 둘
+    for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const cx = hx * 0.36, cz = hz * 0.36, g = R.range(0.3, 0.6);
+      wall(sx * cx, sz * cz, sx * (hx - 2), sz * cz, [[g, g + 0.26]]); wall(sx * cx, sz * (cz + 1), sx * cx, sz * (hz - 2), [[g, g + 0.26]]);
+    }
+    covers(3);
+  } else if (kind === 'islands') {
+    // 큰 덩어리 네댓 개: 돌아서 피할 섬
+    const n = 4 + ((R() * 2) | 0);
+    for (let i = 0; i < n; i++) { const p = spot(ctx, ok, 4); if (!p) continue; const y = R() < 0.5 ? 0 : Math.PI / 2, rows = 2 + ((R() * 2) | 0), hk = H * R.range(1, 1.35);
+      for (let u = 0; u < rows; u++) for (let v = 0; v < 3; v++) { const du = (u - (rows - 1) / 2) * 0.92, dv = (v - 1) * 1.02, x = p[0] + Math.cos(y) * du + Math.sin(y) * dv, z = p[1] - Math.sin(y) * du + Math.cos(y) * dv; if (!ok(x, z)) continue; st.piece(x, z, y, 1.05, hk); colliders.push({ x, z, r: 0.62, block: true }); } }
+    covers(2);
+  } else if (kind === 'zigzag') {
+    // 짧은 벽이 좌우로 엇갈려 S자 길을 만든다
+    const alongX = R() < 0.5, L = alongX ? hx : hz, W2 = alongX ? hz : hx;
+    [-0.62, -0.3, 0.3, 0.62].forEach((k, i) => { const s = i % 2 ? 1 : -1, c = k * L; if (alongX) wall(c, s * (W2 - 2), c, -s * W2 * 0.12); else wall(s * (W2 - 2), c, -s * W2 * 0.12, c); });
+    covers(3);
+  } else if (kind === 'spiral') {
+    // 두 팔이 가운데서 감아 나가는 소용돌이
+    const d = R() < 0.5 ? 1 : -1;
+    for (const off of [Math.PI / 4, Math.PI * 1.25]) for (let i = 0, ang = 0; ang < 2.5; i++) {
+      const r = 4.6 + ang * (a - 7) / 2.5, q = off + d * ang, x = Math.sin(q) * r, z = Math.cos(q) * r; ang += 1 / r;
+      if (ok(x, z)) { st.piece(x, z, q + Math.PI / 2, 1.1, H); colliders.push({ x, z, r: 0.62, block: true }); }
+    }
+    covers(3);
+  } else if (kind === 'gates') {
+    // 네 방향 관문: 문에서 가운데로 오는 길목마다 기둥 한 쌍과 날개 벽
+    for (const [ux, uz, L] of [[1, 0, hx], [-1, 0, hx], [0, 1, hz], [0, -1, hz]]) for (const s of [-1, 1]) {
+      const r = L * 0.52, P = (w) => [ux * r + uz * s * w, uz * r + ux * s * w]; pillar(...P(2.4)); wall(...P(3.5), ...P(5.4));
+    }
+    covers(4);
   } else {
     covers(R() < 0.5 ? 2 : 0);
   }
-  // 구역 소품 (개활지는 많이, 구조물이 있는 방은 조금)
-  const nProps = ctx.nProps ?? (kind === 'open' ? 5 + ((R() * 4) | 0) : 1 + ((R() * 3) | 0));
-  for (let i = 0; i < nProps; i++) { const p = spot(ctx, ok, 2.5); if (p) st.prop(p[0], p[1]); }
+  // 랜드마크: 화면 뒤쪽(-x, -z) 빈자리에 하나 (기체를 가리지 않게)
+  if (ctx.landmark) for (let k = 0; k < 60; k++) {
+    const x = -hx + R.range(3.4, hx * 0.75), z = -hz + R.range(3.4, hz * 0.75);
+    if (ok(x, z, 1.6) && !colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 3.3)) { st.landmark(x, z); break; }
+  }
+  // 구역 소품 (개활지는 많이, 구조물이 있는 방은 조금). 종류는 겹치지 않게 돌아가며
+  const nProps = ctx.nProps ?? (kind === 'open' ? 6 + ((R() * 4) | 0) : 2 + ((R() * 3) | 0));
+  for (let i = 0, j = (R() * 9) | 0; i < nProps; i++, j++) { const p = spot(ctx, ok, 2.6); if (p) st.props[j % st.props.length](p[0], p[1]); }
+  st.decals();
   ctx.ok = ok;
   return st;
 }

@@ -30,13 +30,13 @@ export const ZONES = {
     pattern: 'checker', edge: 'box', lamp: [1, 0.55, 0.15], music: ['level2', 1], guardian: 'crane', cover: 'crate', haz: { belt: 2, barrel: 3, elec: 1 },
   },
   crystal: {
-    name: '수정 협곡', sun: { dir: [0.3, 0.8, 0.5], color: [0.62, 0.72, 1], k: 0.5 }, sky: [0.22, 0.2, 0.42], gnd: [0.12, 0.1, 0.2], fog: [0.05, 0.04, 0.1],
-    floor: [[0.3, 0.27, 0.42], [0.26, 0.24, 0.38], [0.22, 0.2, 0.33]], wall: [[0.24, 0.22, 0.34], [0.3, 0.27, 0.4]], stone: [[0.45, 0.95, 1], [1, 0.45, 0.9]],
+    name: '수정 협곡', sun: { dir: [0.3, 0.8, 0.5], color: [0.72, 0.78, 1], k: 0.66 }, sky: [0.32, 0.31, 0.5], gnd: [0.17, 0.15, 0.26], fog: [0.05, 0.04, 0.1],
+    floor: [[0.36, 0.34, 0.5], [0.31, 0.3, 0.46], [0.28, 0.25, 0.41]], wall: [[0.34, 0.32, 0.48], [0.42, 0.38, 0.55]], stone: [[0.45, 0.95, 1], [1, 0.45, 0.9]],
     pattern: 'noise', edge: 'rock', shards: true, music: ['level3', 1], guardian: 'crane', cover: 'crystal', haz: { pylon: 2.5, mine: 1 },
   },
   foundry: {
-    name: '용암 주조소', sun: { dir: [0.5, 0.6, 0.4], color: [1, 0.6, 0.42], k: 0.55 }, sky: [0.3, 0.17, 0.15], gnd: [0.2, 0.1, 0.08], fog: [0.1, 0.04, 0.03],
-    floor: [[0.27, 0.22, 0.22], [0.23, 0.19, 0.19], [0.36, 0.2, 0.14]], wall: [[0.2, 0.17, 0.18], [0.26, 0.21, 0.2]], stone: [[1, 0.45, 0.12], [1, 0.7, 0.2]],
+    name: '용암 주조소', sun: { dir: [0.5, 0.6, 0.4], color: [1, 0.74, 0.56], k: 0.72 }, sky: [0.34, 0.25, 0.27], gnd: [0.22, 0.13, 0.12], fog: [0.1, 0.04, 0.03],
+    floor: [[0.36, 0.31, 0.32], [0.31, 0.27, 0.29], [0.42, 0.27, 0.22]], wall: [[0.32, 0.28, 0.31], [0.4, 0.34, 0.34]], stone: [[1, 0.45, 0.12], [1, 0.7, 0.2]],
     pattern: 'basalt', edge: 'rock', embers: true, music: ['level2', 0.92], guardian: 'crane', cover: 'slag', haz: { lava: 4, belt: 1, barrel: 2 },
   },
   tundra: {
@@ -157,7 +157,7 @@ export function pickZones(seed) {
 export class Rooms {
   constructor(game) {
     this.game = game;
-    this.meshes = [];
+    this.meshes = []; this.anims = []; this.animT = 0;
     this.colliders = [];
     this.doors = [];
     this.lights = [];
@@ -232,11 +232,20 @@ export class Rooms {
 
   clear() {
     for (const m of this.meshes) { this.game.scene.remove(m); if (m.geometry !== this.barGeo) m.geometry.dispose(this.game.engine.gl); }
-    this.meshes = []; this.colliders = []; this.doors = [];
+    this.meshes = []; this.anims = []; this.colliders = []; this.doors = [];
     this.hazards.clear();
     this.flow.solid = null; this.flow.ready = false;
   }
   addMesh(geo, mat) { const m = this.game.scene.add(new Mesh(geo, mat)); this.meshes.push(m); return m; }
+
+  // 움직이는 장식 (scenery.js): 일반 부분과 빛나는 부분을 같은 자세로
+  addAnim(geo, glow, pos, fn) {
+    const o = { position: pos, rotation: [0, 0, 0], scale: [1, 1, 1], fn, m: [] };
+    if (geo) o.m.push(this.addMesh(geo, new Material()));
+    if (glow) o.m.push(this.addMesh(glow, new Material({ emissive: 0.9, castShadow: false })));
+    this.anims.push(o); this.poseAnim(o, 0);
+  }
+  poseAnim(o, dt) { o.fn(o, this.animT, dt); for (const m of o.m) { m.position = o.position; m.rotation = o.rotation; m.scale = o.scale; } }
 
   // ---- 방 만들기 ----
   enter(reward, entrySide = 'E', op = null, zone = null) {
@@ -343,7 +352,7 @@ export class Rooms {
 
     // 내부: 레이아웃(벽, 기둥, 엄폐물, 소품) → 구역 위험 요소
     const H = this.hazards;
-    const ctx = { R, hx, hz, zone: zoneId, Z, depth, reward, geo, glow, colliders: this.colliders, lights: this.lights, nProps: reward === 'workshop' ? 2 : boss ? 4 : undefined, hazMul: curveAt(depth).haz, cover: (x, z) => H.addProp(Z.cover, x, z) };
+    const ctx = { R, hx, hz, zone: zoneId, Z, depth, reward, geo, glow, colliders: this.colliders, lights: this.lights, nProps: reward === 'workshop' ? 2 : boss ? 4 : undefined, hazMul: curveAt(depth).haz, landmark: combat || boss || reward === 'guardian', anim: (a, b, pos, fn) => this.addAnim(a, b, pos, fn), cover: (x, z) => H.addProp(Z.cover, x, z) };
     H.begin(ctx);
     buildLayout(layout, ctx);
     H.populate(ctx);
@@ -575,6 +584,7 @@ export class Rooms {
     const g = this.game, en = g.enemies, p = g.player;
     // 지형: 위험 요소, 소품, 적 길찾기
     this.hazards.update(dt);
+    this.animT += dt; for (const o of this.anims) this.poseAnim(o, dt);
     this.flow.update(dt, p.x, p.z);
     if (this.special && !this.told && this.phase === 'fight') { this.told = true; g.ui.banner(SPECIALS[this.special].desc, true, SPECIALS[this.special].icon); }
     // 웨이브 진행
