@@ -502,8 +502,8 @@ export class Game {
     let lx = 0, lz = 0;
     const L = (this.camLead ||= [0, 0]), R = this.rooms;
     if (!hangar && !install && R) {
-      const mx = R.hx * 0.35, mz = R.hz * 0.35;
-      lx = (clamp(p.x, -mx, mx) - p.x) * 0.45; lz = (clamp(p.z, -mz, mz) - p.z) * 0.45;
+      const mx = R.hx * 0.3, mz = R.hz * 0.3;
+      lx = (clamp(p.x, -mx, mx) - p.x) * 0.6; lz = (clamp(p.z, -mz, mz) - p.z) * 0.6;
       const big = this.enemies.boss || this.enemies.guardian;
       const bx = big?.x ?? big?.hx, bz = big?.z ?? big?.hz; // 샌드웜은 머리 위치
       if (big && !big.dead && bx !== undefined) { lx += (bx - p.x) * 0.22; lz += (bz - p.z) * 0.22; }

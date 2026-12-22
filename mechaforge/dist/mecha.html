@@ -13993,7 +13993,10 @@ function installTutorial(game, store) {
     const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
     let bot = innerHeight;
     for (const id of ['rack', 'skills']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) bot = Math.min(bot, el.getBoundingClientRect().top); } // 고정 위치라 offsetParent 가 없다
-    if (bot < innerHeight) st.setProperty('--tut-bot', `${Math.round((innerHeight - bot + 10) / z)}px`); else st.removeProperty('--tut-bot');
+    // 무기 슬롯과 스킬 슬롯 사이 가운데가 비어 있으면 그 줄까지 내려서 기체 발밑을 가리지 않는다
+    const rk = $('rack')?.getBoundingClientRect(), sk = $('skills')?.getBoundingClientRect(), need = 200 * z;
+    if (bot < innerHeight && sk?.width && sk.left - innerWidth / 2 > need && innerWidth / 2 - (rk?.right || 0) > need) st.setProperty('--tut-bot', '10px');
+    else if (bot < innerHeight) st.setProperty('--tut-bot', `${Math.round((innerHeight - bot + 10) / z)}px`); else st.removeProperty('--tut-bot');
     const hp = box('hpbox'), side = box('side'), xp = box('xprow');
     if (compact && hp && side && side.left - hp.right > 280) {
       st.setProperty('--tut-top', `${Math.round((xp?.bottom || 0) + 4)}px`);
@@ -15284,8 +15287,8 @@ class Game {
     let lx = 0, lz = 0;
     const L = (this.camLead ||= [0, 0]), R = this.rooms;
     if (!hangar && !install && R) {
-      const mx = R.hx * 0.35, mz = R.hz * 0.35;
-      lx = (clamp(p.x, -mx, mx) - p.x) * 0.45; lz = (clamp(p.z, -mz, mz) - p.z) * 0.45;
+      const mx = R.hx * 0.3, mz = R.hz * 0.3;
+      lx = (clamp(p.x, -mx, mx) - p.x) * 0.6; lz = (clamp(p.z, -mz, mz) - p.z) * 0.6;
       const big = this.enemies.boss || this.enemies.guardian;
       const bx = big?.x ?? big?.hx, bz = big?.z ?? big?.hz; // 샌드웜은 머리 위치
       if (big && !big.dead && bx !== undefined) { lx += (bx - p.x) * 0.22; lz += (bz - p.z) * 0.22; }
