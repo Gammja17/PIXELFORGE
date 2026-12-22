@@ -42,7 +42,7 @@ export class Fx {
     this.numbers = [];
 
     // 그을음 자국 (바닥 원판, 오래된 것부터 덮어씀)
-    this.scorch = scene.add(new InstancedMesh(Geometry.cylinder(0.5, 0.5, 0.02, 7, [1, 1, 1]), new Material({ outline: false, castShadow: false }), 48));
+    this.scorch = scene.add(new InstancedMesh(Geometry.cylinder(0.5, 0.5, 0.02, 7, [1, 1, 1]), new Material({ outline: false, castShadow: false }), 20));
     this.scorchN = 0;
     // 파편 (튀는 작은 상자)
     this.debrisMesh = scene.add(new InstancedMesh(Geometry.box(0.2, 0.2, 0.2), new Material({ castShadow: true }), 160));
@@ -108,9 +108,22 @@ export class Fx {
   scorchMark(x, z, size) {
     const i = this.scorchN++ % this.scorch.capacity;
     const s = size * rr(0.9, 1.2);
-    const c = rr(0.2, 0.26);
-    this.scorch.setAt(i, m4.fromTRS([x, 0.015 + (i % 7) * 0.002, z], [0, R() * 6, 0], [s, 1, s]), [c, c * 0.82, c * 0.85], 0);
+    const k = rr(0.5, 0.62), f = this.floor || [0.4, 0.38, 0.4]; // 그 구역 바닥색을 어둡게 한 자국
+    const q = (this.marks ||= [])[i] = { x, y: 0.015 + (i % 7) * 0.002, z, r: R() * 6, s, t: 0, c: [f[0] * k, f[1] * k, f[2] * k] };
+    this.scorch.setAt(i, m4.fromTRS([x, q.y, z], [0, q.r, 0], [s, 1, s]), q.c, 0);
     this.scorch.count = Math.min(this.scorchN, this.scorch.capacity);
+  }
+
+  clearMarks() { this.marks = []; this.scorchN = 0; this.scorch.count = 0; }
+  // 그을음은 8초 뒤 줄어들며 사라진다 (바닥이 얼룩으로 덮이지 않게)
+  fadeMarks(dt) {
+    (this.marks || []).forEach((q, i) => {
+      if (!q || q.t > 10) return;
+      q.t += dt;
+      if (q.t < 8) return;
+      const s = q.s * Math.max(0, 1 - (q.t - 8) / 2);
+      this.scorch.setAt(i, m4.fromTRS([q.x, q.y, q.z], [0, q.r, 0], [s, 1, s]), q.c, 0); this.scorch.dirty = true;
+    });
   }
 
   chunk(x, y, z, color, power = 6) {
@@ -256,6 +269,7 @@ export class Fx {
   }
 
   number(p, value, { color = [1, 1, 1], big = false, key = null } = {}) {
+    if (value < 0.5) return;
     // 같은 적을 연달아 때리면 숫자 하나에 더해 간다 (화면이 숫자로 덮이지 않게)
     const old = key && this.numbers.find((n) => n.key === key && n.t < 0.45);
     if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.big = true; old.color = color; old.life = 0.9; } return; }
@@ -266,7 +280,7 @@ export class Fx {
   update(dt, realDt) {
     const sdt = dt;
     if (this.timers?.length) { const due = []; this.timers = this.timers.filter((q) => ((q.t -= sdt) > 0 ? true : (due.push(q.fn), false))); for (const f of due) f(); }
-    this.updateFlashes(sdt);
+    this.updateFlashes(sdt); this.fadeMarks(sdt);
     // 점광원 감쇠
     for (let i = this.lights.length - 1; i >= 0; i--) {
       const l = this.lights[i];

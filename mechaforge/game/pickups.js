@@ -45,6 +45,11 @@ export class Pickups {
       o.value += value;
       return;
     }
+    // 바닥에 많이 깔리면 옆에 놓인 결정에 합친다: 초록 점 여럿 대신 큰 결정 하나
+    if (this.gems.length > 40) {
+      const lim = this.gems.length > 90 ? 9 : 3.2;
+      for (const o of this.gems) if (!o.pull && (o.x - x) ** 2 + (o.z - z) ** 2 < lim) { o.value += value; o.vy = 3; return; }
+    }
     const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 2;
     this.gems.push({ x, z, y: 0.6, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 4, value, t: Math.random() * 6, pull: false });
   }

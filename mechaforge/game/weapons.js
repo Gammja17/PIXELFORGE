@@ -693,8 +693,8 @@ function smearGeo(span, col, thick) {
   for (let i = 0; i < N; i++) {
     const t0 = i / N, t1 = (i + 1) / N;
     const a0 = -span * (1 - t0), a1 = -span * (1 - t1);
-    const w0 = Math.pow(t0, 1.4) * thick, w1 = Math.pow(t1, 1.4) * thick;
-    const c0 = [col[0] + (1 - col[0]) * t0 * 0.35, col[1] + (1 - col[1]) * t0 * 0.35, col[2] + (1 - col[2]) * t0 * 0.35];
+    const tw = (t) => Math.pow(t, 1.3) * Math.min(1, (1 - t) * 5 + 0.25) * thick, w0 = tw(t0), w1 = tw(t1); // 꼬리도 칼끝도 뾰족한 초승달
+    const c0 = col.map((v) => v * (0.6 + t0 * 0.4)); // 띠는 무기 색 그대로, 흰색은 날 끝 한 줄만
     // 바깥 띠 (무기 색) + 안쪽 심 (흰색)
     g.quad(pt(a0, 1 - w0), pt(a1, 1 - w1), pt(a1, 1 + w1 * 0.15), pt(a0, 1 + w0 * 0.15), c0, null, [0, 1, 0]);
     g.quad(pt(a0, 1 - w0 * 0.22, 0.01), pt(a1, 1 - w1 * 0.22, 0.01), pt(a1, 1, 0.01), pt(a0, 1, 0.01), [0.8 + col[0] * 0.2, 0.8 + col[1] * 0.2, 0.8 + col[2] * 0.2], null, [0, 1, 0]);
@@ -730,7 +730,7 @@ export class WeaponSystem {
   constructor(game) {
     this.game = game; this.list = []; this.bits = []; this.bitT = 0; this.combo = 0; this.comboT = 0; this.swingLock = 0; this.specialT = 0; this.barrage = 0;
     this.smears = [];
-    for (let i = 0; i < 14; i++) { const m = game.scene.add(new Mesh(smearGeo(1, [1, 1, 1], 0.4), new Material({ emissive: 0.85, outline: false, castShadow: false }))); m.visible = false; this.smears.push({ m, t: 1, life: 0.1 }); }
+    for (let i = 0; i < 14; i++) { const m = game.scene.add(new Mesh(smearGeo(1, [1, 1, 1], 0.4), new Material({ emissive: 0.6, outline: false, castShadow: false }))); m.visible = false; this.smears.push({ m, t: 1, life: 0.1 }); }
     // 회전 톱날 + 회전 포탑 빔 (기체를 따라다니는 무기)
     this.sawMesh = game.scene.add(new InstancedMesh(sawGeo(), new Material({ emissive: 0.15 }), 16));
     this.turretBeams = [];
@@ -744,8 +744,10 @@ export class WeaponSystem {
     this.burns = new Map(); this.waves = [];
   }
   // 칼날 궤적 하나 찍기
-  smear(x, y, z, yaw, radius, span, dir, col, thick, life = 0.12) {
-    const s = this.smears.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+  // own: 휘두르는 동안 같은 잔상 하나를 계속 늘린다 (프레임마다 새로 겹치면 하얗게 뭉친다)
+  smear(x, y, z, yaw, radius, span, dir, col, thick, life = 0.12, own = null) {
+    const s = (own?.smear?.own === own && own.smear) || this.smears.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+    s.own = own; if (own) own.smear = s;
     s.m.geometry = smearGeo(span, col, thick);
     s.m.position = [x, y, z]; s.m.rotation = [0, yaw, 0]; s.m.scale = [radius * dir, 1, radius];
     s.m.visible = true; s.t = 0; s.life = life;
@@ -1305,7 +1307,7 @@ export class WeaponSystem {
     w.swing += dt;
     const k1 = Math.min(1, w.swing / T);
     const si = p.mech.slotInfo[w.slot];
-    if (k0 >= 1) { if (si) { const b = si.base || (w.evo ? 1.45 : 1); si.inner.rotation[1] = 0; si.inner.scale = [b, b, b]; } w.swing = undefined; if (w.fist) this.fistSwing = null; return; }
+    if (k0 >= 1) { if (si) { const b = si.base || (w.evo ? 1.45 : 1); si.inner.rotation[1] = 0; si.inner.scale = [b, b, b]; } w.swing = undefined; if (w.smear) { w.smear.own = null; w.smear = null; } if (w.fist) this.fistSwing = null; return; }
     // 처음엔 빠르게, 끝에서 감속 (휘두르는 손맛)
     const ease = (k) => 1 - Math.pow(1 - k, 3);
     const a0 = w.swingYaw - (w.swingArc / 2) * w.dir;
@@ -1315,7 +1317,7 @@ export class WeaponSystem {
     const span = Math.min(w.swingArc * ease(k1), w.fist ? 1.1 : 1.7) + 0.05;
     const col = w.col || (w.fist ? [1, 0.6, 0.2] : w.evo ? [0.85, 0.75, 1] : [0.45, 0.68, 1]);
     const sz = p.size || 1;
-    if (moved > 0.01 || k0 <= 0) this.smear(p.x, 1.05 * sz, p.z, aNow, w.swingR * (w.fist ? 0.85 : 1), span, w.dir, col, w.thick || (w.fin ? 0.4 : w.fist ? 0.35 : 0.42), w.fin ? 0.16 : 0.11);
+    if (moved > 0.01 || k0 <= 0) this.smear(p.x, 1.05 * sz, p.z, aNow, w.swingR * (w.fist ? 0.85 : 1), span, w.dir, col, w.thick || (w.fin ? 0.3 : 0.24), w.fin ? 0.14 : 0.1, w);
     // 칼끝 불꽃 몇 개
     if (!w.fist && Math.random() < 0.7) fx.sparks.emit({ position: [p.x + Math.sin(aNow) * w.swingR, 1.05 * sz, p.z + Math.cos(aNow) * w.swingR], velocity: [Math.sin(aNow + w.dir * 1.57) * 4, 1.5, Math.cos(aNow + w.dir * 1.57) * 4], life: 0.2, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 0.5 });
     // 상체가 칼을 따라 비틀림

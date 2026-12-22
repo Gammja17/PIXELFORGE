@@ -300,16 +300,20 @@ export function installTelemetry(game, store) {
     if (R.phase === 'exits' && R.doors.length) {
       bot.door ||= R.doors[(Math.random() * R.doors.length) | 0];
       tx = bot.door.x * 1.4; tz = bot.door.z * 1.4; // 문 너머까지
-      // 나선, 갈림길 방은 직선으로 못 간다: 문에서 퍼뜨린 길찾기를 따라간다
-      if (bot.flowRoom !== R.depth) { bot.flowRoom = R.depth; bot.flow = new Flow(); bot.flow.build(R.hx, R.hz, R.colliders); }
-      const D = bot.door, L = (v, h) => Math.max(-h + 0.7, Math.min(h - 0.7, v));
-      if (Math.hypot(p.x - D.x, p.z - D.z) > 3.5) { bot.flow.update(dt, L(D.x, R.hx), L(D.z, R.hz)); const f = bot.flow.dir(p.x, p.z); if (f) { tx = p.x + (f.x ?? f[0]) * 3; tz = p.z + (f.z ?? f[1]) * 3; } }
     } else if (P && !P.taken && P.y === 0) { tx = P.x; tz = P.z; }
     else if (R.phase === 'fight' && R.op === 'control' && R.points?.[R.cp]) { tx = R.points[R.cp].x; tz = R.points[R.cp].z; }
     else {
       let best = null, bd = 1e9;
       for (const e of en.list) { if (e.dead || e.under) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; best = e; } }
       if (best) { tx = best.x; tz = best.z; near = true; }
+    }
+    // 나선, 갈림길 방은 직선으로 못 간다: 목표에서 퍼뜨린 길찾기를 따라간다
+    if (tx != null && !near && Math.hypot(tx - p.x, tz - p.z) > 3.5) {
+      if (bot.flowRoom !== R.depth) { bot.flowRoom = R.depth; bot.flow = new Flow(); bot.flow.build(R.hx, R.hz, R.colliders); }
+      const L = (v, h) => Math.max(-h + 0.7, Math.min(h - 0.7, v));
+      bot.flow.update(dt, L(tx, R.hx), L(tz, R.hz));
+      const f = bot.flow.dir(p.x, p.z);
+      if (f) { tx = p.x + f[0] * 3; tz = p.z + f[1] * 3; }
     }
     let x = 0, z = 0;
     if (tx != null) {
@@ -432,7 +436,7 @@ export function installTelemetry(game, store) {
     };
     // 렌더는 30프레임에 한 번만 (headless 소프트웨어 렌더러는 느리다)
     let draw = true;
-    wrap(eng.renderer, 'render', (orig, ...a) => { if (draw) orig(...a); });
+    wrap(eng.renderer, 'render', (orig, ...a) => { if (draw || a[1] !== eng.camera) orig(...a); }); // 아이콘 그리기는 건너뛰지 않는다
     eng.stop();
     driving = true;
 

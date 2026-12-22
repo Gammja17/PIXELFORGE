@@ -514,7 +514,10 @@ export class Enemies {
     m.root.rotation[1] = B.yaw;
     animateMech(m, B.anim, { move, dt, t: g.time, legs: B.legs || 'walker', aimRel: 0 });
     const f = B.flash > 0;
-    for (const mesh of m.meshes) { mesh.material.emissive = f ? 0.7 : 0; mesh.material.color = f ? [2.2, 2.2, 2.2] : [1, 1, 1]; }
+    // 공격 예고는 밝게 번쩍, 맞은 것은 짧고 옅게 (계속 맞아도 모델이 보이게)
+    B.hitF = Math.max(0, (B.hitF || 0) - dt);
+    const hf = B.hitF > 0;
+    for (const mesh of m.meshes) { mesh.material.emissive = f ? 0.5 : hf ? 0.12 : 0; mesh.material.color = f ? [1.9, 1.6, 1.6] : hf ? [1.35, 1.25, 1.25] : [1, 1, 1]; }
   }
 
   // ---- 피격 ----
@@ -548,7 +551,8 @@ export class Enemies {
     if (e.ampT > g.time) dmg *= 0.7;
     e.hp -= dmg;
     // 하얀 번쩍임은 0.18초에 한 번만 (지속 피해가 계속 들어와도 하얗게 덮이지 않게). 치명타와 큰 공격은 항상
-    if (crit || !quiet || g.time - (e.lastFlash || -9) > 0.18) { e.flash = 0.09; e.lastFlash = g.time; }
+    const bigE = e.boss || e.guard || e.mid;
+    if (bigE ? g.time - (e.lastFlash || -9) > 0.2 : crit || !quiet || g.time - (e.lastFlash || -9) > 0.18) { if (e.boss) e.hitF = 0.06; else e.flash = bigE ? 0.045 : 0.09; e.lastFlash = g.time; }
     // 맞은 자리 모양 이펙트: 치명타는 8갈래 금빛 섬광 + 육각, 일반은 십자 + 맞은 방향으로 튀는 줄기, 잔탄은 가끔만
     if (crit || !quiet || Math.random() < 0.3) {
       const hp = [e.x - dirX * e.r * 0.5, (e.y || 0) + (e.boss ? 2.2 : 0.8), e.z - dirZ * e.r * 0.5], dir = (dirX || dirZ) ? [dirX, dirZ] : null;

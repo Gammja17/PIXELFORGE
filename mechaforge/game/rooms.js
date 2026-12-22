@@ -367,7 +367,7 @@ export class Rooms {
 
     this.addMesh(geo, new Material());
     if (glow.vertexCount) this.addMesh(glow, new Material({ emissive: 0.9, castShadow: false }));
-    g.fx.extraLights = this.lights;
+    g.fx.extraLights = this.lights; g.fx.floor = Z.floor[1]; g.fx.clearMarks();
     this.flow.build(hx, hz, this.colliders);
     if (special) H.setupSpecial(special);
 
