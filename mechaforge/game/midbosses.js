@@ -14,104 +14,26 @@ import { BESTIARY } from './bestiary.js';
 
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
 const R = Math.random, TAU = Math.PI * 2;
-const STEEL = [0.4, 0.42, 0.48], DARK = [0.18, 0.18, 0.22], RED = [0.62, 0.2, 0.22], TEAL = [0.2, 0.5, 0.52], AMBER = [0.85, 0.55, 0.15], VIO = [0.42, 0.26, 0.55];
 
 // ---- 모델 (enemies.js 의 ENEMY_TYPES 에 합쳐진다) ----
 export const MIDBOSS_TYPES = {
   warden: {
     name: '나선 포대', hp: 1, speed: 0, r: 1.5, dmg: 16, xp: 30, mass: 50, fly: 0, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.5, 1.7, 0.6, 8, DARK), [0, 0, 0]);
-      add(g, Geometry.cylinder(1.2, 1.4, 0.9, 8, STEEL), [0, 0.6, 0]);
-      add(g, Geometry.cylinder(0.9, 1.1, 0.5, 8, RED), [0, 1.5, 0]);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU;
-        add(g, Geometry.cylinder(0.16, 0.16, 1.1, 6, DARK), [Math.sin(a) * 1.05, 1.75, Math.cos(a) * 1.05], [Math.PI / 2, a, 0]);
-        add(glow, Geometry.box(0.22, 0.12, 0.12, [1, 0.3, 0.6]), [Math.sin(a) * 1.55, 1.7, Math.cos(a) * 1.55], [0, a, 0]);
-      }
-      add(glow, Geometry.icosphere(0.42, 0, [1, 0.25, 0.55]), [0, 2.1, 0]);
-      return { g, glow };
-    },
   },
   lancer: {
     name: '레이저 랜서', hp: 1, speed: 0, r: 1.3, dmg: 14, xp: 30, mass: 40, fly: 0.6, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(1.0, 1, TEAL, { squashY: 0.7 }), [0, 0.9, 0]);
-      for (const s of [-1, 1]) {
-        add(g, Geometry.box(1.6, 0.18, 0.9, DARK), [s * 1.3, 0.85, -0.2], [0, 0, s * 0.25]);
-        add(g, Geometry.box(0.3, 0.3, 1.6, STEEL), [s * 0.75, 0.6, 0.6]);
-        add(glow, Geometry.box(0.2, 0.2, 0.1, [0.4, 1, 1]), [s * 0.75, 0.75, 1.42]);
-      }
-      add(g, Geometry.cylinder(0.22, 0.3, 1.6, 6, STEEL), [0, 0.9, 1.0], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.icosphere(0.3, 0, [0.5, 1, 1]), [0, 0.9, 1.85]);
-      add(glow, Geometry.box(0.7, 0.14, 0.1, [0.5, 1, 1]), [0, 1.35, 0.85]);
-      return { g, glow };
-    },
   },
   hive: {
     name: '하이브 캐리어', hp: 1, speed: 0, r: 1.7, dmg: 16, xp: 30, mass: 60, fly: 0, cap: 3, boom: 2.2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(2.6, 1.0, 2.8, VIO), [0, 0.3, 0]);
-      add(g, Geometry.box(2.0, 0.9, 2.0, DARK), [0, 1.3, -0.2]);
-      for (const s of [-1, 1]) for (const z of [-1, 1]) add(g, Geometry.box(0.5, 0.5, 0.7, DARK), [s * 1.35, 0, z * 1.0]);
-      for (let i = 0; i < 6; i++) {
-        const x = -0.6 + (i % 3) * 0.6, z = -0.6 + Math.floor(i / 3) * 0.8;
-        add(g, Geometry.cylinder(0.22, 0.22, 0.25, 6, STEEL), [x, 2.2, z]);
-        add(glow, Geometry.cylinder(0.14, 0.14, 0.06, 6, [1, 0.4, 0.2]), [x, 2.45, z]);
-      }
-      add(glow, Geometry.box(1.4, 0.2, 0.08, [1, 0.45, 0.25]), [0, 1.0, 1.42]);
-      return { g, glow };
-    },
   },
   mortar: {
     name: '박격 포대', hp: 1, speed: 0, r: 1.5, dmg: 16, xp: 30, mass: 60, fly: 0, cap: 3, boom: 2.2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) add(g, Geometry.box(0.6, 0.7, 2.6, DARK), [s * 1.0, 0, 0]);
-      add(g, Geometry.box(1.8, 0.8, 2.0, AMBER), [0, 0.6, 0]);
-      add(g, Geometry.cylinder(0.75, 0.85, 0.6, 8, STEEL), [0, 1.4, 0]);
-      for (const s of [-1, 1]) add(g, Geometry.cylinder(0.3, 0.36, 1.6, 6, DARK), [s * 0.4, 1.9, 0.2], [-0.5, 0, 0]);
-      for (const s of [-1, 1]) add(glow, Geometry.cylinder(0.2, 0.2, 0.06, 6, [1, 0.6, 0.2]), [s * 0.4, 2.6, -0.2], [-0.5, 0, 0]);
-      add(glow, Geometry.box(0.8, 0.12, 0.08, [1, 0.5, 0.2]), [0, 1.0, 1.02]);
-      return { g, glow };
-    },
   },
   prism: {
     name: '분광 수정체', hp: 1, speed: 0, r: 1.3, dmg: 14, xp: 30, mass: 45, fly: 1.2, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.1, 0.7, 0.35, 6, DARK), [0, -0.9, 0]);
-      add(g, Geometry.cylinder(0.75, 1.1, 0.25, 6, STEEL), [0, -0.55, 0]);
-      add(glow, Geometry.cone(0.75, 1.5, 4, [0.7, 0.5, 1]), [0, 0.2, 0]);                      // 수정 몸통 (위)
-      add(glow, Geometry.cone(0.75, 1.0, 4, [0.45, 0.8, 1]), [0, 0.2, 0], [Math.PI, 0, 0]);   // (아래)
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * TAU;
-        add(g, Geometry.box(0.25, 0.25, 0.9, DARK), [Math.sin(a) * 1.1, -0.2, Math.cos(a) * 1.1], [0, a, 0]);
-        add(glow, Geometry.cone(0.22, 0.9, 4, [1, 0.45, 0.9]), [Math.sin(a) * 1.55, -0.4, Math.cos(a) * 1.55], [0, a, 0.3]);
-      }
-      return { g, glow };
-    },
   },
   reaper: {
     name: '추적 돌격기', hp: 1, speed: 0, r: 1.25, dmg: 18, xp: 30, mass: 40, fly: 0, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, Geometry.box(0.3, 0.7, 0.4, DARK), [sx * 0.75, 0, sz * 0.6], [sz * 0.3, 0, -sx * 0.3]);
-      add(g, Geometry.box(1.5, 0.6, 1.9, RED), [0, 0.6, -0.1]);
-      add(g, Geometry.prism(1.3, 0.5, 1.6, [0.45, 0.14, 0.16]), [0, 1.2, -0.2]);
-      add(g, Geometry.box(0.9, 0.45, 0.7, DARK), [0, 0.75, 0.95]);
-      for (const s of [-1, 1]) {
-        add(g, Geometry.box(0.25, 0.25, 1.0, STEEL), [s * 0.95, 1.1, 0.3]);                       // 팔
-        add(g, Geometry.box(0.08, 0.3, 2.2, [0.85, 0.85, 0.9]), [s * 1.25, 0.9, 0.9], [0, -s * 0.35, 0]); // 낫날
-        add(glow, Geometry.box(0.04, 0.06, 2.0, [1, 0.25, 0.3]), [s * 1.2, 1.22, 0.9], [0, -s * 0.35, 0]);
-      }
-      add(glow, Geometry.box(0.6, 0.08, 0.06, [1, 0.2, 0.25]), [0, 0.98, 1.31]);
-      for (const s of [-1, 1]) add(glow, Geometry.cylinder(0.14, 0.18, 0.1, 6, [1, 0.5, 0.2]), [s * 0.45, 0.7, -1.16], [Math.PI / 2, 0, 0]);
-      return { g, glow };
-    },
   },
 };
 

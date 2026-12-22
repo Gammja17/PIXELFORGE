@@ -18,6 +18,9 @@ export const BESTIARY = {
   grappler: { name: '견인 기체', role: '견인', what: '노란 조준선 뒤 갈고리. 맞으면 끌려간다', how: '선이 깜빡이면 대시로 피하라', drop: ['weapon', 'rod'], tint: [1.1, 1.3, 0.9] },
   leech:    { name: '흡착 드론', role: '흡착', what: '달라붙어 기동을 크게 떨어뜨린다', how: '대시하면 떨어져 나가 기절한다', drop: ['module', 'booster'], tint: [1.4, 0.8, 1.2] },
   amp:      { name: '증폭 탑', role: '증폭', what: '보라 고리 안의 적이 빨라지고 단단해진다', how: '탑부터 부숴라', drop: ['module', 'reactor'], tint: [1.4, 0.85, 0.85] },
+  buzzer:   { name: '톱날 바퀴', role: '도탄', what: '벽에서 세 번 튕기며 질주한다', how: '튕김이 끝나면 기절한다', drop: ['weapon', 'saw'], tint: [1.2, 1.1, 1] },
+  rocketeer: { name: '방사포차', role: '포격', what: '앞길에 로켓을 줄지어 떨어뜨린다', how: '방향을 바꿔 표식을 벗어나라', drop: ['weapon', 'missile'], tint: [1.1, 1.15, 1.25] },
+  roller:   { name: '갑주충', role: '장갑', what: '몸을 말면 공격이 튕긴다. 굴러와 들이받는다', how: '뒤집혔을 때 때려라', drop: ['module', 'armor'], tint: [1.1, 1.2, 1.25] },
   drone:    { name: '정찰 드론', role: '기본', what: '무리 지어 날아와 몸으로 부딪친다', how: '모아서 한 번에', drop: ['weapon', 'funnel'] },
   // ---- 중간 보스 ----
   warden: { name: '나선 포대', role: '중간 보스', what: '회전 나선과 고리 연사', how: '나선의 빈 줄을 타고 접근', drop: ['weapon', 'ricochet'] },
@@ -41,6 +44,7 @@ export const BESTIARY = {
 export const HINTS = {
   bomber: ['i_bomb', '떼로 유인'], tank: ['i_side', '옆으로 피하기'], spinner: ['i_dash', '틈으로 파고들기'], brute: ['i_side', '옆으로 피하기'],
   sniper: ['i_side', '선이 멈추면 옆으로'], shield: ['i_flank', '뒤를 노리기'], assassin: ['i_dash', '표식 뜨면 대시'], splitter: ['i_area', '범위로 한번에'],
+  buzzer: ['i_break', '튕긴 뒤 반격'], rocketeer: ['i_side', '방향 틀기'], roller: ['i_break', '뒤집히면 공격'],
   medic: ['focus', '먼저 처치'], miner: ['i_bomb', '지뢰를 쏴서 폭파'], charger: ['i_side', '벽에 박게 하기'], grappler: ['i_dash', '깜빡이면 대시'],
   leech: ['i_dash', '대시로 떼기'], amp: ['focus', '탑부터 파괴'], drone: ['i_area', '모아서 한번에'],
   warden: ['i_dash', '빈 줄로 접근'], lancer: ['i_side', '선 밖으로'], hive: ['i_bomb', '드론부터 정리'], mortar: ['i_speed', '계속 움직이기'],

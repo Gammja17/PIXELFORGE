@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 
 function bundle(entry) {
-  const mods = new Map(), order = [];
+  const mods = new Map(), order = [], wants = [], gives = new Map();
   function load(path) {
     path = normalize(path);
     if (mods.has(path)) return;
@@ -16,7 +16,7 @@ function bundle(entry) {
     const rel = (p) => normalize(join(dirname(path), p));
     const key = (p) => JSON.stringify(rel(p));
     src = src.replace(/^import\s+\*\s+as\s+(\w+)\s+from\s+'([^']+)';/gm, (_, n, p) => { deps.push(rel(p)); return `const ${n} = __m[${key(p)}];`; });
-    src = src.replace(/^import\s*\{([^}]+)\}\s*from\s*'([^']+)';/gm, (_, names, p) => { deps.push(rel(p)); return `const {${names.replace(/(\w+)\s+as\s+(\w+)/g, '$1: $2')}} = __m[${key(p)}];`; });
+    src = src.replace(/^import\s*\{([^}]+)\}\s*from\s*'([^']+)';/gm, (_, names, p) => { deps.push(rel(p)); wants.push([path, rel(p), names.split(',').map((q) => q.trim().split(/\s+as\s+/)[0]).filter(Boolean)]); return `const {${names.replace(/(\w+)\s+as\s+(\w+)/g, '$1: $2')}} = __m[${key(p)}];`; });
     src = src.replace(/^export\s*\{([^}]+)\}\s*from\s*'([^']+)';/gm, (_, names, p) => {
       deps.push(rel(p));
       names.split(',').map((s) => s.trim()).filter(Boolean).forEach((n) => exportsList.push(`${n}: __m[${key(p)}].${n}`));
@@ -25,11 +25,15 @@ function bundle(entry) {
     src = src.replace(/^export\s*\*\s*from\s*'([^']+)';/gm, (_, p) => { deps.push(rel(p)); exportsList.push(`...__m[${key(p)}]`); return ''; });
     src = src.replace(/^export\s+(const|let|class|function)\s+(\w+)/gm, (_, kw, n) => { exportsList.push(n); return `${kw} ${n}`; });
     if (/^\s*(import|export)\s/m.test(src)) throw new Error(`${path}: 번들러가 처리하지 못한 import/export 구문이 있습니다`);
+    gives.set(path, exportsList);
     deps.forEach(load);
     order.push(path);
     mods.set(path, `__m[${JSON.stringify(path)}] = (() => {\n${src}\nreturn { ${exportsList.join(', ')} };\n})();\n`);
   }
   load(entry);
+  // 가져오는 이름이 실제로 나가는지 확인 (한 줄에 여러 개를 export const 하면 첫 이름만 나가므로 여기서 잡는다)
+  const has = (p, n) => gives.get(p).some((e) => e === n || e.startsWith(`${n}:`) || (e.startsWith('...') && has(JSON.parse(e.slice(7, -1)), n)));
+  for (const [from, p, names] of wants) for (const n of names) if (!has(p, n)) throw new Error(`${from}: '${n}' 이(가) ${p} 에서 나가지 않습니다 (export const 는 하나씩)`);
   return `(() => {\n'use strict';\nconst __m = {};\n${order.map((p) => mods.get(p)).join('\n')}})();\n`.replace(/<\/script/g, '<\\/script');
 }
 

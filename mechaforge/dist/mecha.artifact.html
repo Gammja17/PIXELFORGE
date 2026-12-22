@@ -3512,7 +3512,12 @@ __m["game/shapes.js"] = (() => {
 
 const { Geometry } = __m["engine/index.js"];
 
-const DARK = [0.2, 0.21, 0.26], GREY = [0.58, 0.61, 0.67], STEEL = [0.36, 0.38, 0.45], GLASS = [0.26, 0.44, 0.64], BONE = [0.9, 0.87, 0.78], BRASS = [0.85, 0.62, 0.28];
+const DARK = [0.2, 0.21, 0.26];
+const GREY = [0.58, 0.61, 0.67];
+const STEEL = [0.36, 0.38, 0.45];
+const GLASS = [0.26, 0.44, 0.64];
+const BONE = [0.9, 0.87, 0.78];
+const BRASS = [0.85, 0.62, 0.28];
 const lit = (c, k) => c.map((v) => Math.min(1, v * k));
 
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) => g.merge(part, { position, rotation, scale });
@@ -3615,7 +3620,7 @@ function ik2(ty, tz, L1, L2, bend = 1) {
   return [t0, abs - t0, abs];
 }
 
-return { DARK, lit, add, loft, box, cbox, zcyl, xcyl, zloft, put, seg, pipe, fin, vent, slab, mirror, ring, ik2 };
+return { DARK, GREY, STEEL, GLASS, BONE, BRASS, lit, add, loft, box, cbox, zcyl, xcyl, zloft, put, seg, pipe, fin, vent, slab, mirror, ring, ik2 };
 })();
 
 __m["game/mechgeo.js"] = (() => {
@@ -5092,7 +5097,7 @@ class Shots {
     this.enemyMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.32, 1), new Material({ emissive: 1, castShadow: false }), 300));
     const disc = new Geometry();
     for (let i = 0; i < 10; i++) { const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2; disc.quad([0, 0, 0], [0, 0, 0], [Math.cos(a1) * 0.3, 0, Math.sin(a1) * 0.3], [Math.cos(a0) * 0.3, 0, Math.sin(a0) * 0.3], [0, 0, 0], null, [0, 1, 0]); }
-    this.enemyShadow = sc.add(new InstancedMesh(disc, new Material({ color: [0.05, 0.02, 0.06], castShadow: false, outline: false }), 300));
+    this.enemyShadow = sc.add(new InstancedMesh(disc, new Material({ color: [0.05, 0.02, 0.06], castShadow: false, outline: false, opacity: 0.55 }), 300));
     // 빔 풀
     this.beams = [];
     const bg = beamGeo();
@@ -5230,7 +5235,7 @@ class Shots {
       const col = s.kind === 'orb' ? [1, 0.15, 0.6] : [1, 0.18, 0.22];
       this.enemyMesh.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), col, 1);
       this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, 0, 0], [1, 1, 1]), [1, 0.95, 0.9], 1);
-      this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc, 1, sc]), [1, 1, 1], 0);
+      this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc * 0.7, 1, sc * 0.7]), [1, 1, 1], 0);
       ne++;
     }
     this.enemyMesh.count = this.enemyCore.count = this.enemyShadow.count = ne;
@@ -6180,6 +6185,9 @@ const BESTIARY = {
   grappler: { name: '견인 기체', role: '견인', what: '노란 조준선 뒤 갈고리. 맞으면 끌려간다', how: '선이 깜빡이면 대시로 피하라', drop: ['weapon', 'rod'], tint: [1.1, 1.3, 0.9] },
   leech:    { name: '흡착 드론', role: '흡착', what: '달라붙어 기동을 크게 떨어뜨린다', how: '대시하면 떨어져 나가 기절한다', drop: ['module', 'booster'], tint: [1.4, 0.8, 1.2] },
   amp:      { name: '증폭 탑', role: '증폭', what: '보라 고리 안의 적이 빨라지고 단단해진다', how: '탑부터 부숴라', drop: ['module', 'reactor'], tint: [1.4, 0.85, 0.85] },
+  buzzer:   { name: '톱날 바퀴', role: '도탄', what: '벽에서 세 번 튕기며 질주한다', how: '튕김이 끝나면 기절한다', drop: ['weapon', 'saw'], tint: [1.2, 1.1, 1] },
+  rocketeer: { name: '방사포차', role: '포격', what: '앞길에 로켓을 줄지어 떨어뜨린다', how: '방향을 바꿔 표식을 벗어나라', drop: ['weapon', 'missile'], tint: [1.1, 1.15, 1.25] },
+  roller:   { name: '갑주충', role: '장갑', what: '몸을 말면 공격이 튕긴다. 굴러와 들이받는다', how: '뒤집혔을 때 때려라', drop: ['module', 'armor'], tint: [1.1, 1.2, 1.25] },
   drone:    { name: '정찰 드론', role: '기본', what: '무리 지어 날아와 몸으로 부딪친다', how: '모아서 한 번에', drop: ['weapon', 'funnel'] },
   // ---- 중간 보스 ----
   warden: { name: '나선 포대', role: '중간 보스', what: '회전 나선과 고리 연사', how: '나선의 빈 줄을 타고 접근', drop: ['weapon', 'ricochet'] },
@@ -6203,6 +6211,7 @@ const BESTIARY = {
 const HINTS = {
   bomber: ['i_bomb', '떼로 유인'], tank: ['i_side', '옆으로 피하기'], spinner: ['i_dash', '틈으로 파고들기'], brute: ['i_side', '옆으로 피하기'],
   sniper: ['i_side', '선이 멈추면 옆으로'], shield: ['i_flank', '뒤를 노리기'], assassin: ['i_dash', '표식 뜨면 대시'], splitter: ['i_area', '범위로 한번에'],
+  buzzer: ['i_break', '튕긴 뒤 반격'], rocketeer: ['i_side', '방향 틀기'], roller: ['i_break', '뒤집히면 공격'],
   medic: ['focus', '먼저 처치'], miner: ['i_bomb', '지뢰를 쏴서 폭파'], charger: ['i_side', '벽에 박게 하기'], grappler: ['i_dash', '깜빡이면 대시'],
   leech: ['i_dash', '대시로 떼기'], amp: ['focus', '탑부터 파괴'], drone: ['i_area', '모아서 한번에'],
   warden: ['i_dash', '빈 줄로 접근'], lancer: ['i_side', '선 밖으로'], hive: ['i_bomb', '드론부터 정리'], mortar: ['i_speed', '계속 움직이기'],
@@ -6231,104 +6240,26 @@ const { BESTIARY } = __m["game/bestiary.js"];
 
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
 const R = Math.random, TAU = Math.PI * 2;
-const STEEL = [0.4, 0.42, 0.48], DARK = [0.18, 0.18, 0.22], RED = [0.62, 0.2, 0.22], TEAL = [0.2, 0.5, 0.52], AMBER = [0.85, 0.55, 0.15], VIO = [0.42, 0.26, 0.55];
 
 // ---- 모델 (enemies.js 의 ENEMY_TYPES 에 합쳐진다) ----
 const MIDBOSS_TYPES = {
   warden: {
     name: '나선 포대', hp: 1, speed: 0, r: 1.5, dmg: 16, xp: 30, mass: 50, fly: 0, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.5, 1.7, 0.6, 8, DARK), [0, 0, 0]);
-      add(g, Geometry.cylinder(1.2, 1.4, 0.9, 8, STEEL), [0, 0.6, 0]);
-      add(g, Geometry.cylinder(0.9, 1.1, 0.5, 8, RED), [0, 1.5, 0]);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU;
-        add(g, Geometry.cylinder(0.16, 0.16, 1.1, 6, DARK), [Math.sin(a) * 1.05, 1.75, Math.cos(a) * 1.05], [Math.PI / 2, a, 0]);
-        add(glow, Geometry.box(0.22, 0.12, 0.12, [1, 0.3, 0.6]), [Math.sin(a) * 1.55, 1.7, Math.cos(a) * 1.55], [0, a, 0]);
-      }
-      add(glow, Geometry.icosphere(0.42, 0, [1, 0.25, 0.55]), [0, 2.1, 0]);
-      return { g, glow };
-    },
   },
   lancer: {
     name: '레이저 랜서', hp: 1, speed: 0, r: 1.3, dmg: 14, xp: 30, mass: 40, fly: 0.6, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(1.0, 1, TEAL, { squashY: 0.7 }), [0, 0.9, 0]);
-      for (const s of [-1, 1]) {
-        add(g, Geometry.box(1.6, 0.18, 0.9, DARK), [s * 1.3, 0.85, -0.2], [0, 0, s * 0.25]);
-        add(g, Geometry.box(0.3, 0.3, 1.6, STEEL), [s * 0.75, 0.6, 0.6]);
-        add(glow, Geometry.box(0.2, 0.2, 0.1, [0.4, 1, 1]), [s * 0.75, 0.75, 1.42]);
-      }
-      add(g, Geometry.cylinder(0.22, 0.3, 1.6, 6, STEEL), [0, 0.9, 1.0], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.icosphere(0.3, 0, [0.5, 1, 1]), [0, 0.9, 1.85]);
-      add(glow, Geometry.box(0.7, 0.14, 0.1, [0.5, 1, 1]), [0, 1.35, 0.85]);
-      return { g, glow };
-    },
   },
   hive: {
     name: '하이브 캐리어', hp: 1, speed: 0, r: 1.7, dmg: 16, xp: 30, mass: 60, fly: 0, cap: 3, boom: 2.2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(2.6, 1.0, 2.8, VIO), [0, 0.3, 0]);
-      add(g, Geometry.box(2.0, 0.9, 2.0, DARK), [0, 1.3, -0.2]);
-      for (const s of [-1, 1]) for (const z of [-1, 1]) add(g, Geometry.box(0.5, 0.5, 0.7, DARK), [s * 1.35, 0, z * 1.0]);
-      for (let i = 0; i < 6; i++) {
-        const x = -0.6 + (i % 3) * 0.6, z = -0.6 + Math.floor(i / 3) * 0.8;
-        add(g, Geometry.cylinder(0.22, 0.22, 0.25, 6, STEEL), [x, 2.2, z]);
-        add(glow, Geometry.cylinder(0.14, 0.14, 0.06, 6, [1, 0.4, 0.2]), [x, 2.45, z]);
-      }
-      add(glow, Geometry.box(1.4, 0.2, 0.08, [1, 0.45, 0.25]), [0, 1.0, 1.42]);
-      return { g, glow };
-    },
   },
   mortar: {
     name: '박격 포대', hp: 1, speed: 0, r: 1.5, dmg: 16, xp: 30, mass: 60, fly: 0, cap: 3, boom: 2.2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) add(g, Geometry.box(0.6, 0.7, 2.6, DARK), [s * 1.0, 0, 0]);
-      add(g, Geometry.box(1.8, 0.8, 2.0, AMBER), [0, 0.6, 0]);
-      add(g, Geometry.cylinder(0.75, 0.85, 0.6, 8, STEEL), [0, 1.4, 0]);
-      for (const s of [-1, 1]) add(g, Geometry.cylinder(0.3, 0.36, 1.6, 6, DARK), [s * 0.4, 1.9, 0.2], [-0.5, 0, 0]);
-      for (const s of [-1, 1]) add(glow, Geometry.cylinder(0.2, 0.2, 0.06, 6, [1, 0.6, 0.2]), [s * 0.4, 2.6, -0.2], [-0.5, 0, 0]);
-      add(glow, Geometry.box(0.8, 0.12, 0.08, [1, 0.5, 0.2]), [0, 1.0, 1.02]);
-      return { g, glow };
-    },
   },
   prism: {
     name: '분광 수정체', hp: 1, speed: 0, r: 1.3, dmg: 14, xp: 30, mass: 45, fly: 1.2, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.1, 0.7, 0.35, 6, DARK), [0, -0.9, 0]);
-      add(g, Geometry.cylinder(0.75, 1.1, 0.25, 6, STEEL), [0, -0.55, 0]);
-      add(glow, Geometry.cone(0.75, 1.5, 4, [0.7, 0.5, 1]), [0, 0.2, 0]);                      // 수정 몸통 (위)
-      add(glow, Geometry.cone(0.75, 1.0, 4, [0.45, 0.8, 1]), [0, 0.2, 0], [Math.PI, 0, 0]);   // (아래)
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * TAU;
-        add(g, Geometry.box(0.25, 0.25, 0.9, DARK), [Math.sin(a) * 1.1, -0.2, Math.cos(a) * 1.1], [0, a, 0]);
-        add(glow, Geometry.cone(0.22, 0.9, 4, [1, 0.45, 0.9]), [Math.sin(a) * 1.55, -0.4, Math.cos(a) * 1.55], [0, a, 0.3]);
-      }
-      return { g, glow };
-    },
   },
   reaper: {
     name: '추적 돌격기', hp: 1, speed: 0, r: 1.25, dmg: 18, xp: 30, mass: 40, fly: 0, cap: 3, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, Geometry.box(0.3, 0.7, 0.4, DARK), [sx * 0.75, 0, sz * 0.6], [sz * 0.3, 0, -sx * 0.3]);
-      add(g, Geometry.box(1.5, 0.6, 1.9, RED), [0, 0.6, -0.1]);
-      add(g, Geometry.prism(1.3, 0.5, 1.6, [0.45, 0.14, 0.16]), [0, 1.2, -0.2]);
-      add(g, Geometry.box(0.9, 0.45, 0.7, DARK), [0, 0.75, 0.95]);
-      for (const s of [-1, 1]) {
-        add(g, Geometry.box(0.25, 0.25, 1.0, STEEL), [s * 0.95, 1.1, 0.3]);                       // 팔
-        add(g, Geometry.box(0.08, 0.3, 2.2, [0.85, 0.85, 0.9]), [s * 1.25, 0.9, 0.9], [0, -s * 0.35, 0]); // 낫날
-        add(glow, Geometry.box(0.04, 0.06, 2.0, [1, 0.25, 0.3]), [s * 1.2, 1.22, 0.9], [0, -s * 0.35, 0]);
-      }
-      add(glow, Geometry.box(0.6, 0.08, 0.06, [1, 0.2, 0.25]), [0, 0.98, 1.31]);
-      for (const s of [-1, 1]) add(glow, Geometry.cylinder(0.14, 0.18, 0.1, 6, [1, 0.5, 0.2]), [s * 0.45, 0.7, -1.16], [Math.PI / 2, 0, 0]);
-      return { g, glow };
-    },
   },
 };
 
@@ -6711,12 +6642,10 @@ __m["game/guardians.js"] = (() => {
 //
 //  수호자 방마다 어떤 수호자가 나올지는 런마다 다르다 (pickGuardian).
 
-const { Geometry, rng } = __m["engine/index.js"];
+const { rng } = __m["engine/index.js"];
 const { laserHits } = __m["game/midbosses.js"];
 
-const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
 const R = Math.random, TAU = Math.PI * 2;
-const STEEL = [0.42, 0.43, 0.48], DARK = [0.2, 0.2, 0.24], RUST = [0.6, 0.36, 0.24], SAND = [0.72, 0.6, 0.4], YEL = [0.95, 0.72, 0.18], TEAL = [0.18, 0.42, 0.44];
 
 // 이번 런의 n 번째 수호자 방에 나올 수호자 (첫 방: 샌드웜/거미 전차, 둘째 방: 크레인 워커/히드라 포대)
 // zoneKind: 구역이 정한 수호자(worm/crane). 그 계열 안에서 원판/변종 중 하나를 고른다
@@ -6732,133 +6661,35 @@ function pickGuardian(rooms, zoneKind = null) {
 const GUARDIAN_PARTS = {
   wormHead: {
     name: '샌드웜 머리', hp: 1, speed: 0, r: 1.5, dmg: 8, xp: 20, mass: 60, fly: 0, cap: 1, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(1.25, 1, STEEL, { squashY: 0.85 }), [0, 0.6, 0]);
-      add(g, Geometry.cylinder(1.1, 1.3, 0.5, 8, DARK), [0, 0.6, -0.4], [Math.PI / 2, 0, 0]);
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(g, Geometry.cone(0.18, 0.9, 4, SAND), [Math.cos(a) * 0.8, 0.6 + Math.sin(a) * 0.8, 1.1], [Math.PI / 2 - Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4]); }
-      add(glow, Geometry.icosphere(0.45, 0, [1, 0.35, 0.2]), [0, 0.6, 1.0]);
-      return { g, glow };
-    },
   },
   wormSeg: {
     name: '샌드웜 마디', hp: 1, speed: 0, r: 1.0, dmg: 4, xp: 4, mass: 30, fly: 0, cap: 20, boom: 1.2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.95, 0.95, 0.9, 8, STEEL), [0, 0.6, 0], [Math.PI / 2, 0, 0]);
-      add(g, Geometry.cylinder(1.02, 1.02, 0.2, 8, RUST), [0, 0.6, 0.3], [Math.PI / 2, 0, 0]);
-      for (const s of [-1, 1]) add(g, Geometry.box(0.3, 0.5, 0.5, DARK), [s * 0.95, 0.3, 0]);
-      add(g, Geometry.box(0.25, 0.4, 0.5, SAND), [0, 1.55, 0]);
-      add(glow, Geometry.box(0.3, 0.12, 0.3, [1, 0.5, 0.2]), [0, 1.62, 0.1]);
-      return { g, glow };
-    },
   },
   craneCore: {
     name: '크레인 워커', hp: 1, speed: 0, r: 2.0, dmg: 20, xp: 30, mass: 80, fly: 0, cap: 1, boom: 2.4, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(3.0, 1.4, 2.6, DARK), [0, 1.6, 0]);
-      add(g, Geometry.box(2.6, 0.6, 2.2, YEL), [0, 2.6, 0]);
-      add(g, Geometry.box(1.2, 0.8, 1.0, STEEL), [0, 3.2, 0.3]);
-      for (const [x, z] of [[-1.4, -1.2], [1.4, -1.2], [-1.4, 1.2], [1.4, 1.2]]) {
-        add(g, Geometry.box(0.4, 1.4, 0.4, STEEL), [x * 1.25, 0.7, z * 1.25], [z * 0.3, 0, -x * 0.25]);
-        add(g, Geometry.box(0.7, 0.2, 0.7, DARK), [x * 1.45, 0.1, z * 1.45]);
-      }
-      for (let i = -2; i <= 2; i++) add(g, Geometry.box(0.2, 0.08, 0.05, [0.1, 0.1, 0.1]), [i * 0.5, 2.62, 1.12]);
-      add(glow, Geometry.box(0.8, 0.25, 0.1, [1, 0.3, 0.25]), [0, 3.3, 0.82]);
-      return { g, glow };
-    },
   },
   craneGun: {
     name: '미사일 팔', hp: 1, speed: 0, r: 1.1, dmg: 12, xp: 10, mass: 40, fly: 0, cap: 1, boom: 1.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.5, 0.5, 1.6, STEEL), [0, 2.4, -0.2]);
-      add(g, Geometry.box(1.2, 1.0, 1.2, YEL), [0, 2.8, 0.6]);
-      for (let i = 0; i < 4; i++) add(g, Geometry.cylinder(0.14, 0.14, 0.3, 6, DARK), [-0.3 + (i % 2) * 0.6, 2.6 + Math.floor(i / 2) * 0.45, 1.25], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.box(0.9, 0.08, 0.06, [1, 0.4, 0.2]), [0, 3.25, 1.22]);
-      return { g, glow };
-    },
   },
   craneClaw: {
     name: '집게 팔', hp: 1, speed: 0, r: 1.2, dmg: 22, xp: 10, mass: 40, fly: 0, cap: 1, boom: 1.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.5, 0.5, 1.8, STEEL), [0, 2.2, 0.2]);
-      add(g, Geometry.box(0.8, 0.6, 0.6, YEL), [0, 2.0, 1.1]);
-      for (const s of [-1, 1]) add(g, Geometry.box(0.18, 0.25, 1.1, DARK), [s * 0.35, 1.5, 1.4], [0.6, 0, 0]);
-      add(glow, Geometry.box(0.2, 0.1, 0.06, [1, 0.3, 0.3]), [0, 2.2, 1.42]);
-      return { g, glow };
-    },
   },
   spiderBody: {
     name: '거미 전차', hp: 1, speed: 0, r: 1.9, dmg: 18, xp: 30, mass: 80, fly: 0, cap: 1, boom: 2.4, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.1, 1.1, 0.35, 8, DARK), [0, 1.45, 0.1]);
-      add(g, Geometry.box(1.8, 0.9, 1.7, STEEL), [0, 1.75, 0.25]);
-      add(g, Geometry.box(1.2, 0.35, 1.2, RUST), [0, 2.65, 0.3]);
-      add(g, Geometry.icosphere(1.35, 1, DARK, { squashY: 0.78 }), [0, 2.35, -1.35]);       // 배 (알 주머니)
-      add(glow, Geometry.box(0.35, 0.1, 0.9, [1, 0.2, 0.25]), [0, 3.38, -1.35]);
-      for (const s of [-1, 1]) {
-        add(g, Geometry.cylinder(0.13, 0.13, 1.3, 6, DARK), [s * 0.38, 2.2, 0.9], [Math.PI / 2, 0, 0]);
-        add(glow, Geometry.box(0.1, 0.1, 0.06, [1, 0.5, 0.2]), [s * 0.38, 2.2, 2.22]);
-      }
-      for (const [x, y] of [[-0.42, 1.95], [0.42, 1.95], [-0.2, 2.15], [0.2, 2.15]]) add(glow, Geometry.box(0.14, 0.12, 0.06, [1, 0.15, 0.2]), [x, y, 1.12]);
-      return { g, glow };
-    },
   },
   spiderLeg: {
     // 발끝이 원점, 몸통 쪽이 -z (yaw = 몸통에서 바깥쪽 방향)
     name: '거미 다리', hp: 1, speed: 0, r: 0.85, dmg: 10, xp: 10, mass: 40, fly: 0, cap: 4, boom: 1.4, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cone(0.24, 0.55, 4, DARK), [0, 0.55, 0], [Math.PI, 0, 0]);
-      add(g, Geometry.box(0.32, 2.6, 0.32, STEEL), [0, 0.4, -0.25], [-0.2, 0, 0]);
-      add(g, Geometry.icosphere(0.34, 0, DARK), [0, 2.95, -0.8]);
-      add(g, Geometry.box(0.28, 0.28, 1.4, RUST), [0, 2.45, -1.45], [-0.75, 0, 0]);
-      add(g, Geometry.cylinder(0.08, 0.08, 0.5, 5, DARK), [0, 2.95, -0.55], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.box(0.14, 0.14, 0.14, [1, 0.3, 0.2]), [0, 3.22, -0.8]);
-      return { g, glow };
-    },
   },
   hydraCore: {
     name: '히드라 포대', hp: 1, speed: 0, r: 2.1, dmg: 20, xp: 30, mass: 90, fly: 0, cap: 1, boom: 2.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(2.0, 2.3, 1.0, 8, DARK), [0, 0, 0]);
-      add(g, Geometry.icosphere(1.65, 1, TEAL, { squashY: 0.6 }), [0, 1.1, 0]);
-      add(g, Geometry.cylinder(0.9, 1.1, 0.4, 8, STEEL), [0, 1.8, 0]);
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; add(g, Geometry.box(0.3, 0.6, 0.3, YEL), [Math.sin(a) * 2.1, 0.2, Math.cos(a) * 2.1], [0, a, 0]); }
-      for (let i = 0; i < 3; i++) { const a = (i - 1) * 1.0; add(g, Geometry.cylinder(0.45, 0.55, 0.5, 6, STEEL), [Math.sin(a) * 1.0, 1.75, Math.cos(a) * 1.0]); }
-      add(glow, Geometry.cylinder(0.6, 0.6, 0.1, 8, [0.4, 1, 0.9]), [0, 2.2, 0]);
-      return { g, glow };
-    },
   },
   hydraHead: {
     name: '히드라 머리', hp: 1, speed: 0, r: 1.0, dmg: 14, xp: 12, mass: 40, fly: 0, cap: 3, boom: 1.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.9, 0.7, 1.4, STEEL), [0, -0.3, -0.2]);
-      add(g, Geometry.box(0.8, 0.22, 1.1, DARK), [0, -0.55, 0.25], [0.25, 0, 0]);               // 아래턱
-      add(g, Geometry.prism(0.95, 0.35, 1.2, TEAL), [0, 0.4, -0.25]);
-      for (const s of [-1, 1]) add(g, Geometry.cone(0.1, 0.55, 4, YEL), [s * 0.3, 0.45, -0.6], [-1.2, 0, s * 0.3]);
-      add(g, Geometry.cylinder(0.2, 0.22, 0.4, 6, DARK), [0, -0.15, 0.55], [Math.PI / 2, 0, 0]);
-      for (const s of [-1, 1]) add(glow, Geometry.box(0.16, 0.1, 0.05, [1, 0.3, 0.25]), [s * 0.3, 0.15, 0.51]);
-      add(glow, Geometry.cylinder(0.12, 0.12, 0.05, 6, [1, 0.7, 0.3]), [0, -0.15, 0.96], [Math.PI / 2, 0, 0]);
-      return { g, glow };
-    },
   },
   hydraNeck: {
     // 장식 (맞지 않는다)
     name: '히드라 목', hp: 1, speed: 0, r: 0.1, dmg: 0, xp: 0, mass: 99, fly: 0, cap: 15, boom: 0.5, part: true, inert: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.42, 0, STEEL), [0, 0, 0]);
-      add(g, Geometry.cylinder(0.46, 0.46, 0.14, 6, DARK), [0, -0.07, 0]);
-      add(glow, Geometry.box(0.1, 0.1, 0.1, [0.4, 1, 0.9]), [0, 0.38, 0]);
-      return { g, glow };
-    },
   },
 };
 
@@ -7752,18 +7583,14 @@ __m["game/troops.js"] = (() => {
 //  수리 드론 (medic): 다친 적에게 수리 빔. 플레이어를 피해 다닌다 (먼저 잡을 것)
 //  지뢰 부설기 (miner): 맴돌며 지뢰를 깐다. 지뢰는 쏘면 터지고 (주변 적도 피해), 밟으면 플레이어가 다친다
 //  돌격 기체 (charger): 바닥에 돌진 경로 예고 → 직선 돌진. 벽에 부딪히면 기절
+//  톱날 바퀴 (buzzer): 벽에서 세 번 튕기는 질주 / 방사포차 (rocketeer): 앞길에 줄지어 떨어지는 로켓 / 갑주충 (roller): 말면 단단, 뒤집히면 약점
 
-const { Geometry } = __m["engine/index.js"];
 const { laserHits } = __m["game/midbosses.js"];
 
 const TAU = Math.PI * 2, R = Math.random;
-const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
-const cbox = (g, w, h, d, c, p, r) => add(g, Geometry.box(w, h, d, c), [p[0], p[1] - h / 2, p[2]], r);
 const angDiff = (a, b) => ((a - b + Math.PI * 3) % TAU) - Math.PI;
 const turnTo = (yaw, want, k) => yaw + Math.max(-k, Math.min(k, angDiff(want, yaw)));
 
-const GUN = [0.2, 0.2, 0.24], DARK = [0.16, 0.15, 0.2], STEEL = [0.44, 0.45, 0.5], SLATE = [0.3, 0.34, 0.4];
-const BONE = [0.72, 0.7, 0.64], MOSS = [0.34, 0.44, 0.3], OCHRE = [0.62, 0.46, 0.2], WINE = [0.42, 0.18, 0.26], NAVY = [0.22, 0.26, 0.4];
 
 // 거리 유지 + 옆걸음 (가까우면 물러나고 멀면 다가간다)
 function orbit(c, e, near, far, side = 0.6) {
@@ -7773,20 +7600,89 @@ function orbit(c, e, near, far, side = 0.6) {
 const puff = (fx, x, y, z, col) => { for (let i = 0; i < 8; i++) fx.trail.emit({ position: [x + (R() - 0.5) * 0.8, y + R(), z + (R() - 0.5) * 0.8], velocity: [(R() - 0.5) * 3, 1 + R() * 2, (R() - 0.5) * 3], life: 0.4, size: 3, sizeEnd: 0.5, color: col, colorEnd: [0.2, 0.1, 0.3], emissive: 1, gravity: 0 }); };
 
 const TROOP_TYPES = {
+  // 톱날 바퀴: 경로를 예고한 뒤 벽에서 세 번 튕기며 질주한다. 튕긴 다음 방향도 선으로 보여 준다
+  buzzer: {
+    name: '톱날 바퀴', hp: 34, speed: 3.2, r: 0.5, dmg: 13, xp: 3, mass: 1.6, fly: 0, cap: 14, boom: 0.8,
+    ai(en, e, c) {
+      const g = c.g, fx = g.fx, toP = Math.atan2(c.dx, c.dz), RUN = 13;
+      if (e.state === 'walk') {
+        orbit(c, e, 5, 9, 0.9); e.yaw = turnTo(e.yaw, Math.atan2(c.mx, c.mz), 7 * c.dt);
+        e.cd -= c.dt;
+        if (e.cd <= 0 && c.d < 13 && e.spawnT > 1) { e.state = 'wind'; e.st = 0; }
+      } else if (e.state === 'wind') {
+        c.sp = 0;
+        if (e.st < 0.45) e.yaw = turnTo(e.yaw, toP, 8 * c.dt);
+        en.hazards.line(e.x, e.z, e.yaw, 12 * Math.min(1, e.st / 0.5), 0.5, [1, 0.6, 0.2], 0.35);
+        if (R() < 0.6) fx.sparks.emit({ position: [e.x, 0.1, e.z], velocity: [-Math.sin(e.yaw) * 5 + (R() - 0.5) * 3, 2 + R() * 2, -Math.cos(e.yaw) * 5 + (R() - 0.5) * 3], life: 0.25, size: 2, sizeEnd: 0.5, color: [1, 0.8, 0.4], colorEnd: [1, 0.3, 0.1], emissive: 1 });
+        if (e.st > 0.7) { e.state = 'charge'; e.st = 0; e.hops = 0; e.cx = Math.sin(e.yaw); e.cz = Math.cos(e.yaw); e.lx = e.x - e.cx; e.lz = e.z - e.cz; g.sfx.play('dash', { vol: 0.5, pitch: 1.3 }); }
+      } else if (e.state === 'charge') {
+        c.mx = e.cx; c.mz = e.cz; c.sp = RUN; e.yaw = Math.atan2(e.cx, e.cz);
+        if (R() < 0.7) fx.sparks.emit({ position: [e.x - e.cx * 0.4, 0.08, e.z - e.cz * 0.4], velocity: [-e.cx * 4 + (R() - 0.5) * 3, 1.5 + R() * 2, -e.cz * 4 + (R() - 0.5) * 3], life: 0.22, size: 2, sizeEnd: 0.5, color: [1, 0.85, 0.5], colorEnd: [1, 0.3, 0.1], emissive: 1 });
+        // 막힌 축을 찾아 그 방향만 뒤집는다
+        const mx = e.x - e.lx, mz = e.z - e.lz, want = RUN * c.dt; e.lx = e.x; e.lz = e.z;
+        if (e.st > 0.08 && Math.hypot(mx, mz) < want * 0.72) {
+          if (Math.abs(mx) < Math.abs(e.cx) * want * 0.6) e.cx *= -1;
+          if (Math.abs(mz) < Math.abs(e.cz) * want * 0.6) e.cz *= -1;
+          e.hops++; e.st = 0; fx.hitSpark([e.x, 0.4, e.z], [1, 0.8, 0.4], 8); g.sfx.play('tink', { vol: 0.5, pitch: 0.8 });
+          if (e.hops > 3) { e.state = 'rest'; e.stun = 1.1; e.stunT = 1; }
+        } else if (e.st > 1.1) { e.state = 'rest'; e.st = 0; }
+      } else { c.sp = 0; if (e.st > 0.9) { e.state = 'walk'; e.st = 0; e.cd = 2.6 + R() * 1.6; } }
+    },
+  },
+  // 방사포차: 멀리서 로켓 다섯 발을 하늘로 쏜다. 플레이어가 가는 길을 따라 표식이 줄지어 떨어진다
+  rocketeer: {
+    name: '방사포차', hp: 52, speed: 2.4, r: 0.8, dmg: 13, xp: 5, mass: 3, fly: 0, cap: 8, boom: 1.1, calm: true,
+    ai(en, e, c) {
+      const g = c.g, p = c.p, fx = g.fx;
+      if (e.state === 'walk') {
+        orbit(c, e, 9, 14, 0.8); e.yaw = turnTo(e.yaw, Math.atan2(c.mx, c.mz), 2.6 * c.dt); c.mx = Math.sin(e.yaw); c.mz = Math.cos(e.yaw);
+        e.cd -= c.dt;
+        if (e.cd <= 0 && c.d < 18 && e.spawnT > 1) { e.state = 'fire'; e.st = 0; e.shots = 0; }
+      } else if (e.state === 'fire') {
+        c.sp = 0; e.charging = true; e.yaw = turnTo(e.yaw, Math.atan2(c.dx, c.dz), 3 * c.dt);
+        if (e.st > 0.55 + e.shots * 0.16 && e.shots < 5) {
+          const n = e.shots++, sx = Math.sin(e.yaw), sz = Math.cos(e.yaw), sp = Math.hypot(p.vx, p.vz) || 1, lead = 0.4 + n * 0.32;
+          fx.muzzle([e.x + sx * 0.2, 1.5, e.z + sz * 0.2], [sx * 0.5, 0.85, sz * 0.5], [1, 0.6, 0.3], 1.4);
+          for (let i = 0; i < 6; i++) fx.trail.emit({ position: [e.x + sx * 0.2, 1.4 + i * 0.35, e.z + sz * 0.2], velocity: [sx * 3, 9 + i * 1.6, sz * 3], life: 0.35, size: 4, sizeEnd: 1, color: [1, 0.8, 0.5], colorEnd: [0.4, 0.3, 0.3], emissive: 0.8 });
+          // 가만히 있으면 주위에 흩어지고, 움직이면 앞길에 줄지어 떨어진다
+          const still = sp < 1.5, a = R() * TAU, k = still ? 0.6 + n * 0.55 : 0;
+          en.strike(p.x + (still ? Math.sin(a) * k : (p.vx / sp) * lead * 5), p.z + (still ? Math.cos(a) * k : (p.vz / sp) * lead * 5), 1.35, 1.05, e.T.dmg, 0);
+          g.sfx.play('missile', { vol: 0.4 });
+        }
+        if (e.st > 1.7) { e.state = 'walk'; e.st = 0; e.charging = false; e.cd = 4.4 + R() * 2; }
+      }
+    },
+  },
+  // 갑주충: 등껍질이 단단하다. 몸을 말고 굴러와 들이받은 뒤 뒤집혀 속살을 드러낸다
+  roller: {
+    name: '갑주충', hp: 70, speed: 2.5, r: 0.7, dmg: 15, xp: 4, mass: 3, fly: 0, cap: 10, boom: 1.0,
+    ai(en, e, c) {
+      const g = c.g, fx = g.fx, toP = Math.atan2(c.dx, c.dz);
+      e.plate = e.state === 'wind' || e.state === 'charge';                   // 말고 있을 때는 거의 안 들어간다 (enemies.hit)
+      if (e.state === 'walk') {
+        e.rx = (e.rx || 0) * 0.8; e.exposed = false; e.yaw = turnTo(e.yaw, toP, 3.4 * c.dt); e.cd -= c.dt;
+        if (e.cd <= 0 && c.d < 11 && e.spawnT > 1) { e.state = 'wind'; e.st = 0; e.rx = 0; }
+      } else if (e.state === 'wind') {
+        c.sp = 0; e.yaw = turnTo(e.yaw, toP, 4 * c.dt); e.rx = (e.rx || 0) + c.dt * 14 * e.st;
+        if (R() < 0.5) fx.dust(e.x, e.z, 1);
+        if (e.st > 0.8) { e.state = 'charge'; e.st = 0; e.cx = Math.sin(e.yaw); e.cz = Math.cos(e.yaw); e.lx = e.x - 1; e.lz = e.z; g.sfx.play('dash', { vol: 0.5, pitch: 0.7 }); }
+      } else if (e.state === 'charge') {
+        // 구르면서 조금씩 따라온다
+        const a = turnTo(Math.atan2(e.cx, e.cz), toP, 0.9 * c.dt); e.cx = Math.sin(a); e.cz = Math.cos(a); e.yaw = a;
+        c.mx = e.cx; c.mz = e.cz; c.sp = 9.5; e.rx = (e.rx || 0) + c.dt * 15;
+        if (R() < 0.5) fx.dust(e.x, e.z, 1);
+        const moved = Math.hypot(e.x - e.lx, e.z - e.lz); e.lx = e.x; e.lz = e.z;
+        const wall = e.st > 0.15 && moved < 9.5 * c.dt * 0.3;
+        if (wall || e.st > 1.6) { e.state = 'rest'; e.st = 0; e.rx = Math.PI; if (wall) { fx.explosion(e.x, 0.4, e.z, 0.5, { color: [0.6, 0.9, 1], scorch: false }); g.sfx.play('clank', { vol: 0.7 }); fx.addTrauma(0.1); } }
+      } else {
+        // 뒤집힘: 다리를 버둥거린다. 피해를 더 받는다
+        c.sp = 0; e.exposed = true; e.rx = Math.PI + Math.sin(e.st * 16) * 0.16;
+        if (e.st > 1.7) { e.state = 'walk'; e.st = 0; e.rx = 0; e.cd = 2.6 + R() * 1.4; }
+      }
+    },
+  },
   sniper: {
     name: '저격 기체', hp: 30, speed: 2.7, r: 0.55, dmg: 20, xp: 3, mass: 1.4, fly: 0, cap: 6, boom: 0.8, shoots: true, calm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + Math.PI; add(g, Geometry.box(0.08, 0.75, 0.08, GUN), [Math.sin(a) * 0.32, 0, Math.cos(a) * 0.32], [Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45]); }
-      cbox(g, 0.5, 0.32, 0.62, NAVY, [0, 0.78, -0.05]);
-      cbox(g, 0.34, 0.12, 0.4, SLATE, [0, 0.98, -0.15]);
-      add(g, Geometry.cylinder(0.06, 0.06, 1.35, 5, GUN), [0, 0.82, 0.2], [Math.PI / 2, 0, 0]);
-      add(g, Geometry.cylinder(0.1, 0.1, 0.18, 5, DARK), [0, 0.82, 1.45], [Math.PI / 2, 0, 0]);
-      add(g, Geometry.cylinder(0.08, 0.08, 0.36, 5, DARK), [0.16, 1.02, -0.05], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.box(0.08, 0.08, 0.05, [0.4, 1, 1]), [0.16, 1.02, 0.33]);
-      add(glow, Geometry.box(0.1, 0.1, 0.04, [1, 0.25, 0.3]), [0, 0.82, 1.64]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const H = en.hazards, p = c.p, L = 22, toP = Math.atan2(c.dx, c.dz);
       if (e.state === 'walk') {
@@ -7817,21 +7713,6 @@ const TROOP_TYPES = {
   },
   shield: {
     name: '방패 기체', hp: 70, speed: 2.1, r: 0.75, dmg: 12, xp: 4, mass: 4, fly: 0, cap: 24, boom: 1.0, shield: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) cbox(g, 0.28, 0.5, 0.42, GUN, [s * 0.3, 0.25, -0.1]);
-      cbox(g, 0.75, 0.6, 0.6, SLATE, [0, 0.8, -0.15]);
-      add(g, Geometry.icosphere(0.2, 0, DARK), [0, 1.22, -0.15]);
-      // 방패: 넓은 판 + 가장자리 보강 + 창
-      cbox(g, 1.5, 1.35, 0.14, STEEL, [0, 0.82, 0.42]);
-      cbox(g, 1.6, 0.12, 0.2, DARK, [0, 1.48, 0.44]);
-      cbox(g, 1.6, 0.12, 0.2, DARK, [0, 0.18, 0.44]);
-      for (const s of [-1, 1]) cbox(g, 0.12, 1.4, 0.2, DARK, [s * 0.76, 0.82, 0.44]);
-      cbox(g, 0.5, 0.5, 0.06, [0.6, 0.45, 0.2], [0, 0.9, 0.5]);
-      add(glow, Geometry.box(1.3, 0.06, 0.04, [0.4, 0.9, 1]), [0, 1.3, 0.5]);
-      add(glow, Geometry.box(0.18, 0.06, 0.04, [1, 0.3, 0.3]), [0, 1.08, 0.5]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const toP = Math.atan2(c.dx, c.dz);
       if (e.state === 'walk') {
@@ -7847,19 +7728,6 @@ const TROOP_TYPES = {
   },
   assassin: {
     name: '그림자 암살기', hp: 40, speed: 4.6, r: 0.5, dmg: 16, xp: 4, mass: 1.2, fly: 0, cap: 8, boom: 0.8,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) { add(g, Geometry.box(0.12, 0.62, 0.14, DARK), [s * 0.16, 0, 0], [0.25, 0, 0]); }
-      cbox(g, 0.42, 0.42, 0.34, WINE, [0, 0.82, 0]);
-      add(g, Geometry.cone(0.24, 0.4, 4, DARK), [0, 1.03, -0.02]);
-      for (const s of [-1, 1]) {
-        cbox(g, 0.12, 0.38, 0.14, DARK, [s * 0.3, 0.8, 0.08]);
-        add(g, Geometry.box(0.04, 0.08, 0.9, BONE), [s * 0.34, 0.6, 0.15], [0.15, s * 0.08, 0]); // 팔 칼날
-      }
-      for (const s of [-1, 1]) add(g, Geometry.box(0.06, 0.3, 0.42, WINE), [s * 0.16, 0.72, -0.32], [-0.6, 0, s * 0.3]); // 등 지느러미
-      add(glow, Geometry.box(0.28, 0.05, 0.04, [1, 0.2, 0.7]), [0, 1.02, 0.17]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const g = c.g, p = c.p, fx = g.fx;
       if (e.state === 'walk') {
@@ -7891,17 +7759,6 @@ const TROOP_TYPES = {
   },
   splitter: {
     name: '분열 기체', hp: 60, speed: 2.5, r: 0.8, dmg: 10, xp: 2, mass: 2.4, fly: 0, cap: 30, boom: 0.9, split: 'splitling',
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * TAU;
-        add(g, Geometry.icosphere(0.42, 0, MOSS, { squashY: 0.8 }), [Math.sin(a) * 0.3, 0.45, Math.cos(a) * 0.3]);
-        add(glow, Geometry.box(0.08, 0.5, 0.08, [0.8, 1, 0.3]), [Math.sin(a + 1.05) * 0.36, 0.3, Math.cos(a + 1.05) * 0.36]); // 이음매 (갈라질 자리)
-      }
-      add(g, Geometry.icosphere(0.3, 0, OCHRE), [0, 0.85, 0]);
-      add(glow, Geometry.box(0.22, 0.07, 0.05, [1, 0.3, 0.25]), [0, 0.9, 0.28]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const w = Math.sin(c.g.time * 2.2 + e.seed) * 0.4, cs = Math.cos(w), sn = Math.sin(w);
       [c.mx, c.mz] = [c.mx * cs - c.mz * sn, c.mx * sn + c.mz * cs];
@@ -7910,24 +7767,9 @@ const TROOP_TYPES = {
   },
   splitling: {
     name: '분열 조각', hp: 12, speed: 4.3, r: 0.4, dmg: 6, xp: 1, mass: 0.7, fly: 0, cap: 140, boom: 0.4, swarm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.3, 0, MOSS, { squashY: 0.75 }), [0, 0.24, 0]);
-      add(glow, Geometry.box(0.16, 0.06, 0.05, [0.8, 1, 0.3]), [0, 0.3, 0.26]);
-      return { g, glow };
-    },
   },
   medic: {
     name: '수리 드론', hp: 38, speed: 3.4, r: 0.5, dmg: 5, xp: 4, mass: 1, fly: 1.1, cap: 6, boom: 0.7, calm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.32, 0, BONE, { squashY: 0.75 }), [0, 0, 0]);
-      for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + Math.PI / 4; add(g, Geometry.box(0.4, 0.05, 0.12, SLATE), [Math.sin(a) * 0.38, 0.05, Math.cos(a) * 0.38], [0, a + Math.PI / 2, 0]); add(g, Geometry.cylinder(0.13, 0.13, 0.04, 6, DARK), [Math.sin(a) * 0.58, 0.04, Math.cos(a) * 0.58]); }
-      add(glow, Geometry.box(0.3, 0.06, 0.09, [0.3, 1, 0.45]), [0, 0.22, 0]); // 십자
-      add(glow, Geometry.box(0.09, 0.06, 0.3, [0.3, 1, 0.45]), [0, 0.22, 0]);
-      add(glow, Geometry.cone(0.1, 0.18, 5, [0.3, 1, 0.45]), [0, -0.38, 0], [Math.PI, 0, 0]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const g = c.g, fx = g.fx, dt = c.dt;
       // 0.5초마다 수리할 아군 찾기 (가장 많이 다친 것)
@@ -7961,17 +7803,6 @@ const TROOP_TYPES = {
   },
   miner: {
     name: '지뢰 부설기', hp: 50, speed: 2.9, r: 0.65, dmg: 8, xp: 3, mass: 2, fly: 0, cap: 8, boom: 0.9,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) cbox(g, 0.22, 0.26, 1.0, GUN, [s * 0.4, 0.13, 0]);
-      cbox(g, 0.7, 0.3, 0.9, OCHRE, [0, 0.38, 0]);
-      cbox(g, 0.6, 0.4, 0.45, DARK, [0, 0.72, -0.18]);                      // 지뢰 호퍼
-      for (let i = 0; i < 3; i++) add(g, Geometry.cylinder(0.2, 0.2, 0.08, 6, STEEL), [0, 0.92 + i * 0.1, -0.18]);
-      cbox(g, 0.5, 0.08, 0.2, DARK, [0, 0.26, -0.52]);                      // 배출구
-      add(glow, Geometry.box(0.3, 0.06, 0.05, [1, 0.6, 0.15]), [0, 0.48, 0.46]);
-      add(glow, Geometry.cylinder(0.06, 0.06, 0.05, 5, [1, 0.25, 0.2]), [0, 1.2, -0.18]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       orbit(c, e, 6, 10, 1);
       e.yaw = Math.atan2(c.mx, c.mz);
@@ -7985,13 +7816,6 @@ const TROOP_TYPES = {
   },
   mine: {
     name: '지뢰', hp: 6, speed: 0, r: 0.35, dmg: 24, xp: 0, mass: 99, fly: 0, cap: 48, boom: 0.5, mine: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.32, 0.36, 0.12, 6, GUN), [0, 0, 0]);
-      add(g, Geometry.cylinder(0.2, 0.24, 0.08, 6, OCHRE), [0, 0.12, 0]);
-      add(glow, Geometry.cylinder(0.08, 0.08, 0.06, 5, [1, 0.2, 0.15]), [0, 0.2, 0]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       c.sp = 0;
       // 1초 뒤 무장. 밟을 거리면 0.4초 깜빡이고 폭발. 20초가 지나면 스스로 꺼진다
@@ -8009,18 +7833,6 @@ const TROOP_TYPES = {
   },
   charger: {
     name: '돌격 기체', hp: 55, speed: 2.7, r: 0.7, dmg: 16, xp: 4, mass: 3, fly: 0, cap: 14, boom: 1.0,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) cbox(g, 0.2, 0.36, 0.24, GUN, [sx * 0.36, 0.18, sz * 0.32]);
-      cbox(g, 0.8, 0.42, 1.1, WINE, [0, 0.55, -0.05]);
-      add(g, Geometry.prism(0.82, 0.3, 0.9, [0.55, 0.24, 0.3]), [0, 0.76, -0.1]);
-      cbox(g, 0.6, 0.36, 0.3, DARK, [0, 0.55, 0.6]);
-      add(g, Geometry.cone(0.16, 0.7, 4, BONE), [0, 0.6, 0.72], [Math.PI / 2 - 0.25, 0, 0]);   // 충각
-      for (const s of [-1, 1]) add(g, Geometry.cone(0.08, 0.36, 4, BONE), [s * 0.28, 0.72, 0.68], [Math.PI / 2 - 0.6, 0, s * 0.3]);
-      for (const s of [-1, 1]) add(glow, Geometry.box(0.08, 0.06, 0.04, [1, 0.6, 0.15]), [s * 0.17, 0.66, 0.76]);
-      add(glow, Geometry.box(0.4, 0.06, 0.05, [1, 0.45, 0.15]), [0, 0.5, -0.61]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const g = c.g, fx = g.fx, toP = Math.atan2(c.dx, c.dz), RUN = 17, LEN = 11;
       if (e.state === 'walk') {
@@ -8050,17 +7862,6 @@ const TROOP_TYPES = {
   // 견인 기체: 조준선을 긋고 갈고리를 쏜다. 맞으면 끌려간다 (대시로 피하면 헛친다)
   grappler: {
     name: '견인 기체', hp: 58, speed: 2.6, r: 0.62, dmg: 8, xp: 4, mass: 2.2, fly: 0, cap: 6, boom: 0.9, calm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) { cbox(g, 0.18, 0.5, 0.26, GUN, [s * 0.3, 0.25, 0]); cbox(g, 0.24, 0.14, 0.36, DARK, [s * 0.3, 0.07, 0.04]); }
-      cbox(g, 0.72, 0.42, 0.62, MOSS, [0, 0.82, -0.02]);
-      cbox(g, 0.4, 0.2, 0.3, SLATE, [0, 1.0, -0.12]);
-      add(g, Geometry.cylinder(0.2, 0.2, 0.3, 6, STEEL), [0, 0.7, 0.42], [Math.PI / 2, 0, 0]);   // 윈치
-      add(g, Geometry.cone(0.18, 0.34, 3, BONE), [0, 0.7, 0.68], [Math.PI / 2, 0, 0]);          // 갈고리
-      add(glow, Geometry.box(0.08, 0.08, 0.05, [1, 0.8, 0.2]), [0.18, 1.0, 0.04]);
-      add(glow, Geometry.box(0.08, 0.08, 0.05, [1, 0.8, 0.2]), [-0.18, 1.0, 0.04]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const H = en.hazards, g = c.g, p = c.p, fx = g.fx, L = 11, toP = Math.atan2(c.dx, c.dz);
       if (e.state === 'walk') {
@@ -8093,13 +7894,6 @@ const TROOP_TYPES = {
   // 흡착 드론: 빠르게 날아와 달라붙어 기동을 떨어뜨린다. 대시하면 떨어져 나간다
   leech: {
     name: '흡착 드론', hp: 12, speed: 6.2, r: 0.38, dmg: 0, xp: 1, mass: 0.6, fly: 0.9, cap: 12, boom: 0.5, noTouch: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.24, 0, WINE, { squashY: 0.7 }), [0, 0, 0]);
-      for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; add(g, Geometry.box(0.06, 0.06, 0.32, DARK), [Math.sin(a) * 0.26, -0.08, Math.cos(a) * 0.26], [0.6, a, 0]); }
-      add(glow, Geometry.box(0.14, 0.06, 0.06, [1, 0.3, 0.7]), [0, 0.1, 0.18]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const g = c.g, p = c.p, fx = g.fx;
       if (e.state === 'walk') {
@@ -8122,14 +7916,6 @@ const TROOP_TYPES = {
   // 증폭 탑: 거의 안 움직이고 주변 아군을 빠르고 단단하게 만든다 (먼저 부술 것)
   amp: {
     name: '증폭 탑', hp: 90, speed: 1.1, r: 0.7, dmg: 6, xp: 5, mass: 4, fly: 0, cap: 4, boom: 1.0, calm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.55, 0.65, 0.3, 6, GUN), [0, 0.15, 0]);
-      add(g, Geometry.cylinder(0.2, 0.28, 1.2, 6, SLATE), [0, 0.9, 0]);
-      for (let i = 0; i < 3; i++) add(g, Geometry.cylinder(0.42 - i * 0.08, 0.42 - i * 0.08, 0.06, 6, DARK), [0, 0.7 + i * 0.32, 0]);
-      add(glow, Geometry.icosphere(0.2, 0, [0.85, 0.45, 1]), [0, 1.62, 0]);
-      return { g, glow };
-    },
     ai(en, e, c) {
       const g = c.g, fx = g.fx, R6 = 6;
       if (c.d < 5) { c.mx = -c.dx / c.d; c.mz = -c.dz / c.d; } else c.sp = 0;
@@ -8188,15 +7974,6 @@ const OP_TYPES = {
   // 전송 비콘: 움직이지 않고, 주기적으로 주변에 적을 불러낸다
   beacon: {
     name: '전송 비콘', hp: 520, speed: 0, r: 1.1, dmg: 0, xp: 12, mass: 999, fly: 0, cap: 8, boom: 2.2, anchor: true, calm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.0, 1.15, 0.35, 6, [0.22, 0.2, 0.28]), [0, 0, 0]);
-      add(g, Geometry.cylinder(0.55, 0.75, 0.5, 6, [0.36, 0.3, 0.44]), [0, 0.35, 0]);
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; add(g, Geometry.box(0.18, 2.2, 0.3, [0.3, 0.27, 0.36]), [Math.sin(a) * 0.62, 0.3, Math.cos(a) * 0.62], [Math.cos(a) * 0.18, 0, -Math.sin(a) * 0.18]); }
-      add(glow, Geometry.icosphere(0.42, 0, [1, 0.3, 0.85], { squashY: 1.6 }), [0, 1.7, 0]);
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 1; add(glow, Geometry.box(0.08, 0.6, 0.08, [1, 0.4, 0.9]), [Math.sin(a) * 0.68, 1.1, Math.cos(a) * 0.68]); }
-      return { g, glow };
-    },
     ai(en, e, c) {
       c.sp = 0; e.kx = e.kz = 0;
       const g = c.g, d = Math.max(0, g.rooms.depth);
@@ -8224,14 +8001,6 @@ const OP_TYPES = {
       g.rooms.caught = (g.rooms.caught || 0) + 1;
       g.fx.flare([e.x, 1.2, e.z], 'star8', [1, 0.9, 0.3], 3.5, 0.35, { spin: 4 });
       g.sfx.play('gem', { vol: 0.8 });
-    },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.9, 0.45, 1.1, [0.85, 0.65, 0.2]), [0, -0.2, 0]);
-      add(g, Geometry.box(0.95, 0.08, 1.15, [0.4, 0.3, 0.12]), [0, 0.05, 0]);
-      for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) { add(g, Geometry.cylinder(0.04, 0.04, 0.3, 4, [0.3, 0.3, 0.34]), [s * 0.55, 0.1, z]); add(glow, Geometry.cylinder(0.28, 0.28, 0.04, 8, [1, 0.95, 0.6]), [s * 0.55, 0.26, z]); }
-      add(glow, Geometry.box(0.4, 0.2, 0.05, [1, 0.9, 0.3]), [0, -0.15, 0.56]);
-      return { g, glow };
     },
     ai(en, e, c) {
       // 도망: 플레이어 반대쪽 + 벽에 가까우면 벽을 따라 미끄러진다
@@ -8446,7 +8215,7 @@ return { OPS, pickOp, OP_TYPES };
 __m["game/enemies.js"] = (() => {
 // 적: 종류 정의, 웨이브 스폰, AI, 공간 격자, 피격/처치, 보스
 //
-//  새 적 추가: ENEMY_TYPES 에 { hp, speed, r, dmg, xp, model(), ai } 를 넣고
+//  새 적 추가: ENEMY_TYPES(또는 troops.js) 에 { hp, speed, r, dmg, xp, ai } 를, enemymodels.js 에 같은 이름의 모델을 넣고
 //  Spawner.pick() 의 시간대 표에 등장 조건을 추가하면 된다.
 
 const { Geometry, InstancedMesh, Material, Mesh, m4 } = __m["engine/index.js"];
@@ -8460,92 +8229,29 @@ const { BESTIARY } = __m["game/bestiary.js"];
 
 const TAU = Math.PI * 2, tmpM = new Float32Array(16);
 const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
-const cbox = (g, w, h, d, c, p, r) => add(g, Geometry.box(w, h, d, c), [p[0], p[1] - h / 2, p[2]], r);
 
-const PURPLE = [0.36, 0.3, 0.44], DPURP = [0.22, 0.2, 0.28], RUST = [0.55, 0.32, 0.26], GUN = [0.2, 0.2, 0.24], OLIVE = [0.38, 0.42, 0.36];
 
 const ENEMY_TYPES = {
   // 떼거리: 작고 빠르고 약하다. 수백 마리 몰려온다
   mite: {
     name: '고철 벌레', hp: 7, speed: 4.4, r: 0.34, dmg: 4, xp: 1, mass: 0.6, fly: 0, cap: 360, boom: 0.3, swarm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.26, 0, [0.3, 0.32, 0.42], { squashY: 0.6 }), [0, 0.2, 0]);
-      add(g, Geometry.box(0.34, 0.08, 0.3, [0.5, 0.52, 0.6]), [0, 0.28, -0.02]);
-      for (const s of [-1, 1]) for (const z of [-0.12, 0.12]) add(g, Geometry.box(0.32, 0.05, 0.05, GUN), [s * 0.2, 0.1, z], [0, 0, s * 0.5]);
-      cbox(glow, 0.2, 0.07, 0.06, [1, 0.25, 0.3], [0, 0.27, 0.24]);
-      return { g, glow };
-    },
   },
   // 자폭 드론: 다가와서 번쩍이다 터진다. 폭발은 주변 적도 같이 날린다
   bomber: {
     name: '자폭 드론', hp: 12, speed: 5.2, r: 0.42, dmg: 14, xp: 1, mass: 0.9, fly: 0.7, cap: 70, boom: 0.9, bomb: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.32, 0, GUN), [0, 0, 0]);
-      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; add(g, Geometry.cone(0.08, 0.24, 4, RUST), [Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3], [Math.PI / 2, a, 0]); }
-      add(glow, Geometry.icosphere(0.16, 0, [1, 0.3, 0.2]), [0, 0.18, 0.12]);
-      return { g, glow };
-    },
   },
   drone: {
     name: '정찰 드론', hp: 14, speed: 3.7, r: 0.45, dmg: 7, xp: 1, mass: 1, fly: 0.9, cap: 220, boom: 0.5,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.34, 0, PURPLE, { squashY: 0.7 }), [0, 0, 0]);
-      for (const s of [-1, 1]) add(g, Geometry.box(0.42, 0.06, 0.24, DPURP), [s * 0.4, -0.02, -0.05], [0, 0, s * 0.3]);
-      add(g, Geometry.cone(0.1, 0.3, 4, DPURP), [0, -0.2, 0], [Math.PI, 0, 0]);
-      cbox(glow, 0.2, 0.08, 0.06, [1, 0.25, 0.3], [0, 0.04, 0.3]);
-      return { g, glow };
-    },
   },
   tank: {
     name: '경전차', hp: 46, speed: 2.3, r: 0.75, dmg: 11, xp: 3, mass: 3, fly: 0, cap: 80, boom: 0.9, shoots: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) cbox(g, 0.34, 0.36, 1.25, GUN, [s * 0.45, 0.36, 0]);
-      cbox(g, 0.7, 0.3, 1.05, OLIVE, [0, 0.6, 0]);
-      cbox(g, 0.5, 0.26, 0.55, OLIVE, [0, 0.86, -0.05]);
-      add(g, Geometry.cylinder(0.07, 0.07, 0.8, 5, GUN), [0, 0.74, 0.2], [Math.PI / 2, 0, 0]);
-      cbox(g, 0.72, 0.06, 0.2, RUST, [0, 0.66, 0.5]);
-      cbox(glow, 0.14, 0.08, 0.08, [1, 0.35, 0.2], [0.16, 0.92, 0.22]);
-      return { g, glow };
-    },
   },
   // 회전 포대 드론: 거리를 두고 맴돌며 회전 고리탄을 뿌린다 (방 3부터)
   spinner: {
     name: '회전 포대 드론', hp: 55, speed: 2.9, r: 0.6, dmg: 9, xp: 4, mass: 2, fly: 1.0, cap: 12, boom: 0.9, shoots: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.5, 0.42, 0.3, 8, DPURP), [0, -0.15, 0]);
-      add(g, Geometry.icosphere(0.3, 0, PURPLE, { squashY: 0.8 }), [0, 0.15, 0]);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU;
-        add(g, Geometry.cylinder(0.06, 0.06, 0.45, 4, GUN), [Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55], [Math.PI / 2, a, 0]);
-        add(glow, Geometry.box(0.1, 0.1, 0.06, [1, 0.25, 0.7]), [Math.sin(a) * 0.78, 0, Math.cos(a) * 0.78], [0, a, 0]);
-      }
-      add(glow, Geometry.icosphere(0.12, 0, [1, 0.3, 0.7]), [0, 0.42, 0]);
-      return { g, glow };
-    },
   },
   brute: {
     name: '중장 메카', hp: 190, speed: 1.9, r: 1.05, dmg: 18, xp: 10, mass: 8, fly: 0, cap: 30, boom: 1.5,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      for (const s of [-1, 1]) {
-        cbox(g, 0.5, 0.9, 0.6, DPURP, [s * 0.42, 0.9, 0]);
-        cbox(g, 0.6, 0.2, 0.8, GUN, [s * 0.42, 0.2, 0.08]);
-        cbox(g, 0.6, 0.55, 0.7, PURPLE, [s * 0.9, 2.0, 0]);              // 어깨
-        add(g, Geometry.cone(0.14, 0.45, 4, RUST), [s * 1.02, 2.2, 0], [0, 0, -s * 0.5]);
-        cbox(g, 0.36, 0.8, 0.4, DPURP, [s * 0.95, 1.45, 0.05]);          // 팔
-      }
-      cbox(g, 1.3, 0.95, 0.9, PURPLE, [0, 1.75, 0]);
-      cbox(g, 0.9, 0.3, 0.2, RUST, [0, 1.55, 0.46]);
-      add(g, Geometry.icosphere(0.32, 0, DPURP), [0, 2.35, 0.1]);       // 둥근 머리
-      add(g, Geometry.cylinder(0.05, 0.05, 0.4, 4, GUN), [0.15, 2.45, -0.05], [-0.4, 0, 0]);
-      cbox(glow, 0.14, 0.14, 0.08, [1, 0.3, 0.6], [0, 2.4, 0.4]);     // 모노아이
-      return { g, glow };
-    },
   },
 };
 
@@ -8615,7 +8321,7 @@ class Enemies {
     this.grid = new Grid();
     this.meshes = {};
     for (const [id, T] of Object.entries(ENEMY_TYPES)) {
-      const { g, glow, limbs = [], bob = null } = (ENEMY_MODELS[id] || T.model)();
+      const { g, glow, limbs = [], bob = null } = ENEMY_MODELS[id]();
       this.meshes[id] = {
         body: game.scene.add(new InstancedMesh(g, new Material({ gloss: 0.4 }), T.cap)),
         glow: game.scene.add(new InstancedMesh(glow, new Material({ emissive: 1, castShadow: false }), T.cap)),
@@ -9043,6 +8749,9 @@ class Enemies {
         if (Math.random() < 0.35) { g.fx.hitSpark([e.x + Math.sin(e.yaw) * 0.6, 0.9, e.z + Math.cos(e.yaw) * 0.6], [0.5, 0.9, 1], 3); g.sfx.play('tink', { vol: 0.3 }); }
       }
     }
+    // 갑주충: 말고 있으면 튕겨내고, 뒤집히면 크게 다친다
+    if (e.plate) { dmg *= 0.2; knock *= 0.2; launch = 0; stun = 0; col = [0.5, 0.8, 1]; if (Math.random() < 0.25) { g.fx.hitSpark([e.x, 0.8, e.z], [0.5, 0.9, 1], 3); g.sfx.play('tink', { vol: 0.25 }); } }
+    else if (e.exposed && e.type === 'roller') { dmg *= 1.7; col = [1, 0.85, 0.2]; }
     // 보호막 특성: 보호막이 먼저 깎인다
     if (e.shield > 0) {
       const a = Math.min(e.shield, dmg);
@@ -9462,9 +9171,11 @@ class Enemies {
       let lean = 0;
       if (M.bob) { const b = e.gait * M.bob[0] / s; y += Math.abs(Math.sin(b)) * M.bob[1] * e.mv * s; roll += Math.sin(b) * M.bob[2] * e.mv; }
       else if (e.T.fly) lean = e.mv * 0.22;                       // 날것은 나아가는 쪽으로 숙인다
-      const mat = m4.fromTRS([e.x, y, e.z], [(e.rx || 0) + lean, e.yaw, roll], [s * sq, s / sq, s * sq]);
+      let ox = 0, oz = 0;
+      if (e.type === 'roller' && e.rx) { const h = 0.46 * s; y += h - Math.cos(e.rx) * h; const b = -Math.sin(e.rx) * h; ox = Math.sin(e.yaw) * b; oz = Math.cos(e.yaw) * b; }  // 몸 가운데를 축으로 구른다
+      const mat = m4.fromTRS([e.x + ox, y, e.z + oz], [(e.rx || 0) + lean, e.yaw, roll], [s * sq, s / sq, s * sq]);
       const wind = e.state === 'wind' && Math.sin(e.st * 28) > 0, f = e.flash > 0;
-      const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.3, 1.22, 1.28]);
+      const tint = f ? (hk > 0.45 ? [1.9, 1.9, 1.9] : [1.7, 0.85, 0.8]) : wind ? [2.4, 1, 1] : e.elite ? (e.tint || [1.35, 1.2, 0.75]) : (e.tint || BESTIARY[e.type]?.tint || [1.12, 1.08, 1.12]);
       const em = f ? 0.5 : wind ? 0.5 : 0.1;
       M.body.setAt(i, mat, tint, em);
       if (M.limbs.length) this.poseLimbs(M, i, mat, e, time, s, tint, em);
@@ -11591,22 +11302,23 @@ const curveAt = (depth) => CURVE[Math.max(0, Math.min(CURVE.length - 1, depth | 
 
 // 처음 나오는 깊이 (스폰 조건). 위 표의 '새로 나오는 적' 칸과 같다
 // 역할 있는 적은 초반부터 하나씩 섞어서 컨셉을 보여준다 (처음 만나면 소개 카드)
-const FIRST = { tank: 1, charger: 1, splitter: 2, shield: 2, leech: 2, sniper: 3, brute: 3, spinner: 3, grappler: 3, gunDrone: 4, assassin: 4, miner: 3, medic: 4, amp: 4 };
+const FIRST = { tank: 1, charger: 1, splitter: 2, shield: 2, leech: 2, sniper: 3, brute: 3, spinner: 3, grappler: 3, gunDrone: 4, assassin: 4, miner: 3, medic: 4, amp: 4, buzzer: 2, roller: 3, rocketeer: 4 };
 
 // 역할 기체 스폰 표: [종류, 물량 비용, 마리 수, 이 깊이부터 +1]. 등장 깊이는 FIRST
 const TROOPS = [
   ['charger', 3, 1, 6], ['splitter', 2.5, 2, 6], ['shield', 3, 1, 6], ['sniper', 3.5, 1, 7],
+  ['buzzer', 2.6, 1, 5], ['roller', 3.2, 1, 7], ['rocketeer', 4, 1, 8],
   ['miner', 3, 1, 9], ['assassin', 3.5, 1, 7], ['medic', 4, 1, 9],
   ['grappler', 3.5, 1, 7], ['leech', 1.2, 3, 6], ['amp', 4.5, 1, 99],
 ];
 // 구역 세력: 구역마다 자주 나오는 역할 적 (같은 적 구성이 반복되지 않고 구역마다 성격이 다르게)
 const FACTIONS = {
-  desert:  { name: '고철 약탈단', troops: ['splitter', 'miner', 'grappler'] },
-  factory: { name: '공장 경비대', troops: ['shield', 'amp', 'charger'] },
+  desert:  { name: '고철 약탈단', troops: ['splitter', 'roller', 'buzzer', 'grappler'] },
+  factory: { name: '공장 경비대', troops: ['shield', 'amp', 'buzzer', 'miner'] },
   crystal: { name: '수정 공명체', troops: ['sniper', 'assassin', 'leech'] },
-  foundry: { name: '주조소 중장대', troops: ['charger', 'shield', 'grappler'] },
-  tundra:  { name: '설원 저격대', troops: ['sniper', 'medic', 'leech'] },
-  orbital: { name: '궤도 방위군', troops: ['assassin', 'amp', 'leech'] },
+  foundry: { name: '주조소 중장대', troops: ['charger', 'rocketeer', 'roller', 'shield'] },
+  tundra:  { name: '설원 저격대', troops: ['sniper', 'medic', 'rocketeer', 'leech'] },
+  orbital: { name: '궤도 방위군', troops: ['assassin', 'amp', 'buzzer', 'medic'] },
 };
 const DOOR_HALF = 2.2;
 const SIDE = { W: [-1, 0], S: [0, -1], E: [1, 0], N: [0, 1] }; // 방향 → (x, z) 부호
@@ -11971,7 +11683,7 @@ class Rooms {
     if (!pt) return;
     const r = Math.random();
     // 이미 나온 종류 중에서 고른다. 방 1 은 정찰 드론 정예뿐 (특성 없음)
-    const troop = ['charger', 'shield', 'splitter', 'sniper', 'assassin'].filter((t) => d >= FIRST[t]);
+    const troop = ['charger', 'shield', 'splitter', 'sniper', 'assassin', 'buzzer', 'roller'].filter((t) => d >= FIRST[t]);
     const type = troop.length && Math.random() < 0.3 ? troop[(Math.random() * troop.length) | 0]
       : d >= FIRST.spinner && r < 0.25 ? 'spinner' : d >= FIRST.brute && r < 0.6 ? 'brute' : d >= FIRST.tank && r < 0.8 ? 'tank' : 'drone';
     en.queue(type, pt[0], pt[1], true, 0);

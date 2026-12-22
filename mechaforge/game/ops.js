@@ -40,15 +40,6 @@ export const OP_TYPES = {
   // 전송 비콘: 움직이지 않고, 주기적으로 주변에 적을 불러낸다
   beacon: {
     name: '전송 비콘', hp: 520, speed: 0, r: 1.1, dmg: 0, xp: 12, mass: 999, fly: 0, cap: 8, boom: 2.2, anchor: true, calm: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.0, 1.15, 0.35, 6, [0.22, 0.2, 0.28]), [0, 0, 0]);
-      add(g, Geometry.cylinder(0.55, 0.75, 0.5, 6, [0.36, 0.3, 0.44]), [0, 0.35, 0]);
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; add(g, Geometry.box(0.18, 2.2, 0.3, [0.3, 0.27, 0.36]), [Math.sin(a) * 0.62, 0.3, Math.cos(a) * 0.62], [Math.cos(a) * 0.18, 0, -Math.sin(a) * 0.18]); }
-      add(glow, Geometry.icosphere(0.42, 0, [1, 0.3, 0.85], { squashY: 1.6 }), [0, 1.7, 0]);
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 1; add(glow, Geometry.box(0.08, 0.6, 0.08, [1, 0.4, 0.9]), [Math.sin(a) * 0.68, 1.1, Math.cos(a) * 0.68]); }
-      return { g, glow };
-    },
     ai(en, e, c) {
       c.sp = 0; e.kx = e.kz = 0;
       const g = c.g, d = Math.max(0, g.rooms.depth);
@@ -76,14 +67,6 @@ export const OP_TYPES = {
       g.rooms.caught = (g.rooms.caught || 0) + 1;
       g.fx.flare([e.x, 1.2, e.z], 'star8', [1, 0.9, 0.3], 3.5, 0.35, { spin: 4 });
       g.sfx.play('gem', { vol: 0.8 });
-    },
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.9, 0.45, 1.1, [0.85, 0.65, 0.2]), [0, -0.2, 0]);
-      add(g, Geometry.box(0.95, 0.08, 1.15, [0.4, 0.3, 0.12]), [0, 0.05, 0]);
-      for (const s of [-1, 1]) for (const z of [-0.45, 0.45]) { add(g, Geometry.cylinder(0.04, 0.04, 0.3, 4, [0.3, 0.3, 0.34]), [s * 0.55, 0.1, z]); add(glow, Geometry.cylinder(0.28, 0.28, 0.04, 8, [1, 0.95, 0.6]), [s * 0.55, 0.26, z]); }
-      add(glow, Geometry.box(0.4, 0.2, 0.05, [1, 0.9, 0.3]), [0, -0.15, 0.56]);
-      return { g, glow };
     },
     ai(en, e, c) {
       // 도망: 플레이어 반대쪽 + 벽에 가까우면 벽을 따라 미끄러진다

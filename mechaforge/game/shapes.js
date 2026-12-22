@@ -4,7 +4,12 @@
 
 import { Geometry } from '../engine/index.js';
 
-export const DARK = [0.2, 0.21, 0.26], GREY = [0.58, 0.61, 0.67], STEEL = [0.36, 0.38, 0.45], GLASS = [0.26, 0.44, 0.64], BONE = [0.9, 0.87, 0.78], BRASS = [0.85, 0.62, 0.28];
+export const DARK = [0.2, 0.21, 0.26];
+export const GREY = [0.58, 0.61, 0.67];
+export const STEEL = [0.36, 0.38, 0.45];
+export const GLASS = [0.26, 0.44, 0.64];
+export const BONE = [0.9, 0.87, 0.78];
+export const BRASS = [0.85, 0.62, 0.28];
 export const lit = (c, k) => c.map((v) => Math.min(1, v * k));
 
 export const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) => g.merge(part, { position, rotation, scale });

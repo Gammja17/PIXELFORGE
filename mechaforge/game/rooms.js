@@ -116,22 +116,23 @@ export const curveAt = (depth) => CURVE[Math.max(0, Math.min(CURVE.length - 1, d
 
 // 처음 나오는 깊이 (스폰 조건). 위 표의 '새로 나오는 적' 칸과 같다
 // 역할 있는 적은 초반부터 하나씩 섞어서 컨셉을 보여준다 (처음 만나면 소개 카드)
-export const FIRST = { tank: 1, charger: 1, splitter: 2, shield: 2, leech: 2, sniper: 3, brute: 3, spinner: 3, grappler: 3, gunDrone: 4, assassin: 4, miner: 3, medic: 4, amp: 4 };
+export const FIRST = { tank: 1, charger: 1, splitter: 2, shield: 2, leech: 2, sniper: 3, brute: 3, spinner: 3, grappler: 3, gunDrone: 4, assassin: 4, miner: 3, medic: 4, amp: 4, buzzer: 2, roller: 3, rocketeer: 4 };
 
 // 역할 기체 스폰 표: [종류, 물량 비용, 마리 수, 이 깊이부터 +1]. 등장 깊이는 FIRST
 const TROOPS = [
   ['charger', 3, 1, 6], ['splitter', 2.5, 2, 6], ['shield', 3, 1, 6], ['sniper', 3.5, 1, 7],
+  ['buzzer', 2.6, 1, 5], ['roller', 3.2, 1, 7], ['rocketeer', 4, 1, 8],
   ['miner', 3, 1, 9], ['assassin', 3.5, 1, 7], ['medic', 4, 1, 9],
   ['grappler', 3.5, 1, 7], ['leech', 1.2, 3, 6], ['amp', 4.5, 1, 99],
 ];
 // 구역 세력: 구역마다 자주 나오는 역할 적 (같은 적 구성이 반복되지 않고 구역마다 성격이 다르게)
 export const FACTIONS = {
-  desert:  { name: '고철 약탈단', troops: ['splitter', 'miner', 'grappler'] },
-  factory: { name: '공장 경비대', troops: ['shield', 'amp', 'charger'] },
+  desert:  { name: '고철 약탈단', troops: ['splitter', 'roller', 'buzzer', 'grappler'] },
+  factory: { name: '공장 경비대', troops: ['shield', 'amp', 'buzzer', 'miner'] },
   crystal: { name: '수정 공명체', troops: ['sniper', 'assassin', 'leech'] },
-  foundry: { name: '주조소 중장대', troops: ['charger', 'shield', 'grappler'] },
-  tundra:  { name: '설원 저격대', troops: ['sniper', 'medic', 'leech'] },
-  orbital: { name: '궤도 방위군', troops: ['assassin', 'amp', 'leech'] },
+  foundry: { name: '주조소 중장대', troops: ['charger', 'rocketeer', 'roller', 'shield'] },
+  tundra:  { name: '설원 저격대', troops: ['sniper', 'medic', 'rocketeer', 'leech'] },
+  orbital: { name: '궤도 방위군', troops: ['assassin', 'amp', 'buzzer', 'medic'] },
 };
 const DOOR_HALF = 2.2;
 const SIDE = { W: [-1, 0], S: [0, -1], E: [1, 0], N: [0, 1] }; // 방향 → (x, z) 부호
@@ -496,7 +497,7 @@ export class Rooms {
     if (!pt) return;
     const r = Math.random();
     // 이미 나온 종류 중에서 고른다. 방 1 은 정찰 드론 정예뿐 (특성 없음)
-    const troop = ['charger', 'shield', 'splitter', 'sniper', 'assassin'].filter((t) => d >= FIRST[t]);
+    const troop = ['charger', 'shield', 'splitter', 'sniper', 'assassin', 'buzzer', 'roller'].filter((t) => d >= FIRST[t]);
     const type = troop.length && Math.random() < 0.3 ? troop[(Math.random() * troop.length) | 0]
       : d >= FIRST.spinner && r < 0.25 ? 'spinner' : d >= FIRST.brute && r < 0.6 ? 'brute' : d >= FIRST.tank && r < 0.8 ? 'tank' : 'drone';
     en.queue(type, pt[0], pt[1], true, 0);

@@ -13,12 +13,10 @@
 //
 //  수호자 방마다 어떤 수호자가 나올지는 런마다 다르다 (pickGuardian).
 
-import { Geometry, rng } from '../engine/index.js';
+import { rng } from '../engine/index.js';
 import { laserHits } from './midbosses.js';
 
-const add = (g, part, position = [0, 0, 0], rotation = [0, 0, 0]) => g.merge(part, { position, rotation });
 const R = Math.random, TAU = Math.PI * 2;
-const STEEL = [0.42, 0.43, 0.48], DARK = [0.2, 0.2, 0.24], RUST = [0.6, 0.36, 0.24], SAND = [0.72, 0.6, 0.4], YEL = [0.95, 0.72, 0.18], TEAL = [0.18, 0.42, 0.44];
 
 // 이번 런의 n 번째 수호자 방에 나올 수호자 (첫 방: 샌드웜/거미 전차, 둘째 방: 크레인 워커/히드라 포대)
 // zoneKind: 구역이 정한 수호자(worm/crane). 그 계열 안에서 원판/변종 중 하나를 고른다
@@ -34,133 +32,35 @@ export function pickGuardian(rooms, zoneKind = null) {
 export const GUARDIAN_PARTS = {
   wormHead: {
     name: '샌드웜 머리', hp: 1, speed: 0, r: 1.5, dmg: 8, xp: 20, mass: 60, fly: 0, cap: 1, boom: 2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(1.25, 1, STEEL, { squashY: 0.85 }), [0, 0.6, 0]);
-      add(g, Geometry.cylinder(1.1, 1.3, 0.5, 8, DARK), [0, 0.6, -0.4], [Math.PI / 2, 0, 0]);
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(g, Geometry.cone(0.18, 0.9, 4, SAND), [Math.cos(a) * 0.8, 0.6 + Math.sin(a) * 0.8, 1.1], [Math.PI / 2 - Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4]); }
-      add(glow, Geometry.icosphere(0.45, 0, [1, 0.35, 0.2]), [0, 0.6, 1.0]);
-      return { g, glow };
-    },
   },
   wormSeg: {
     name: '샌드웜 마디', hp: 1, speed: 0, r: 1.0, dmg: 4, xp: 4, mass: 30, fly: 0, cap: 20, boom: 1.2, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(0.95, 0.95, 0.9, 8, STEEL), [0, 0.6, 0], [Math.PI / 2, 0, 0]);
-      add(g, Geometry.cylinder(1.02, 1.02, 0.2, 8, RUST), [0, 0.6, 0.3], [Math.PI / 2, 0, 0]);
-      for (const s of [-1, 1]) add(g, Geometry.box(0.3, 0.5, 0.5, DARK), [s * 0.95, 0.3, 0]);
-      add(g, Geometry.box(0.25, 0.4, 0.5, SAND), [0, 1.55, 0]);
-      add(glow, Geometry.box(0.3, 0.12, 0.3, [1, 0.5, 0.2]), [0, 1.62, 0.1]);
-      return { g, glow };
-    },
   },
   craneCore: {
     name: '크레인 워커', hp: 1, speed: 0, r: 2.0, dmg: 20, xp: 30, mass: 80, fly: 0, cap: 1, boom: 2.4, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(3.0, 1.4, 2.6, DARK), [0, 1.6, 0]);
-      add(g, Geometry.box(2.6, 0.6, 2.2, YEL), [0, 2.6, 0]);
-      add(g, Geometry.box(1.2, 0.8, 1.0, STEEL), [0, 3.2, 0.3]);
-      for (const [x, z] of [[-1.4, -1.2], [1.4, -1.2], [-1.4, 1.2], [1.4, 1.2]]) {
-        add(g, Geometry.box(0.4, 1.4, 0.4, STEEL), [x * 1.25, 0.7, z * 1.25], [z * 0.3, 0, -x * 0.25]);
-        add(g, Geometry.box(0.7, 0.2, 0.7, DARK), [x * 1.45, 0.1, z * 1.45]);
-      }
-      for (let i = -2; i <= 2; i++) add(g, Geometry.box(0.2, 0.08, 0.05, [0.1, 0.1, 0.1]), [i * 0.5, 2.62, 1.12]);
-      add(glow, Geometry.box(0.8, 0.25, 0.1, [1, 0.3, 0.25]), [0, 3.3, 0.82]);
-      return { g, glow };
-    },
   },
   craneGun: {
     name: '미사일 팔', hp: 1, speed: 0, r: 1.1, dmg: 12, xp: 10, mass: 40, fly: 0, cap: 1, boom: 1.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.5, 0.5, 1.6, STEEL), [0, 2.4, -0.2]);
-      add(g, Geometry.box(1.2, 1.0, 1.2, YEL), [0, 2.8, 0.6]);
-      for (let i = 0; i < 4; i++) add(g, Geometry.cylinder(0.14, 0.14, 0.3, 6, DARK), [-0.3 + (i % 2) * 0.6, 2.6 + Math.floor(i / 2) * 0.45, 1.25], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.box(0.9, 0.08, 0.06, [1, 0.4, 0.2]), [0, 3.25, 1.22]);
-      return { g, glow };
-    },
   },
   craneClaw: {
     name: '집게 팔', hp: 1, speed: 0, r: 1.2, dmg: 22, xp: 10, mass: 40, fly: 0, cap: 1, boom: 1.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.5, 0.5, 1.8, STEEL), [0, 2.2, 0.2]);
-      add(g, Geometry.box(0.8, 0.6, 0.6, YEL), [0, 2.0, 1.1]);
-      for (const s of [-1, 1]) add(g, Geometry.box(0.18, 0.25, 1.1, DARK), [s * 0.35, 1.5, 1.4], [0.6, 0, 0]);
-      add(glow, Geometry.box(0.2, 0.1, 0.06, [1, 0.3, 0.3]), [0, 2.2, 1.42]);
-      return { g, glow };
-    },
   },
   spiderBody: {
     name: '거미 전차', hp: 1, speed: 0, r: 1.9, dmg: 18, xp: 30, mass: 80, fly: 0, cap: 1, boom: 2.4, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(1.1, 1.1, 0.35, 8, DARK), [0, 1.45, 0.1]);
-      add(g, Geometry.box(1.8, 0.9, 1.7, STEEL), [0, 1.75, 0.25]);
-      add(g, Geometry.box(1.2, 0.35, 1.2, RUST), [0, 2.65, 0.3]);
-      add(g, Geometry.icosphere(1.35, 1, DARK, { squashY: 0.78 }), [0, 2.35, -1.35]);       // 배 (알 주머니)
-      add(glow, Geometry.box(0.35, 0.1, 0.9, [1, 0.2, 0.25]), [0, 3.38, -1.35]);
-      for (const s of [-1, 1]) {
-        add(g, Geometry.cylinder(0.13, 0.13, 1.3, 6, DARK), [s * 0.38, 2.2, 0.9], [Math.PI / 2, 0, 0]);
-        add(glow, Geometry.box(0.1, 0.1, 0.06, [1, 0.5, 0.2]), [s * 0.38, 2.2, 2.22]);
-      }
-      for (const [x, y] of [[-0.42, 1.95], [0.42, 1.95], [-0.2, 2.15], [0.2, 2.15]]) add(glow, Geometry.box(0.14, 0.12, 0.06, [1, 0.15, 0.2]), [x, y, 1.12]);
-      return { g, glow };
-    },
   },
   spiderLeg: {
     // 발끝이 원점, 몸통 쪽이 -z (yaw = 몸통에서 바깥쪽 방향)
     name: '거미 다리', hp: 1, speed: 0, r: 0.85, dmg: 10, xp: 10, mass: 40, fly: 0, cap: 4, boom: 1.4, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cone(0.24, 0.55, 4, DARK), [0, 0.55, 0], [Math.PI, 0, 0]);
-      add(g, Geometry.box(0.32, 2.6, 0.32, STEEL), [0, 0.4, -0.25], [-0.2, 0, 0]);
-      add(g, Geometry.icosphere(0.34, 0, DARK), [0, 2.95, -0.8]);
-      add(g, Geometry.box(0.28, 0.28, 1.4, RUST), [0, 2.45, -1.45], [-0.75, 0, 0]);
-      add(g, Geometry.cylinder(0.08, 0.08, 0.5, 5, DARK), [0, 2.95, -0.55], [Math.PI / 2, 0, 0]);
-      add(glow, Geometry.box(0.14, 0.14, 0.14, [1, 0.3, 0.2]), [0, 3.22, -0.8]);
-      return { g, glow };
-    },
   },
   hydraCore: {
     name: '히드라 포대', hp: 1, speed: 0, r: 2.1, dmg: 20, xp: 30, mass: 90, fly: 0, cap: 1, boom: 2.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.cylinder(2.0, 2.3, 1.0, 8, DARK), [0, 0, 0]);
-      add(g, Geometry.icosphere(1.65, 1, TEAL, { squashY: 0.6 }), [0, 1.1, 0]);
-      add(g, Geometry.cylinder(0.9, 1.1, 0.4, 8, STEEL), [0, 1.8, 0]);
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; add(g, Geometry.box(0.3, 0.6, 0.3, YEL), [Math.sin(a) * 2.1, 0.2, Math.cos(a) * 2.1], [0, a, 0]); }
-      for (let i = 0; i < 3; i++) { const a = (i - 1) * 1.0; add(g, Geometry.cylinder(0.45, 0.55, 0.5, 6, STEEL), [Math.sin(a) * 1.0, 1.75, Math.cos(a) * 1.0]); }
-      add(glow, Geometry.cylinder(0.6, 0.6, 0.1, 8, [0.4, 1, 0.9]), [0, 2.2, 0]);
-      return { g, glow };
-    },
   },
   hydraHead: {
     name: '히드라 머리', hp: 1, speed: 0, r: 1.0, dmg: 14, xp: 12, mass: 40, fly: 0, cap: 3, boom: 1.6, part: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.box(0.9, 0.7, 1.4, STEEL), [0, -0.3, -0.2]);
-      add(g, Geometry.box(0.8, 0.22, 1.1, DARK), [0, -0.55, 0.25], [0.25, 0, 0]);               // 아래턱
-      add(g, Geometry.prism(0.95, 0.35, 1.2, TEAL), [0, 0.4, -0.25]);
-      for (const s of [-1, 1]) add(g, Geometry.cone(0.1, 0.55, 4, YEL), [s * 0.3, 0.45, -0.6], [-1.2, 0, s * 0.3]);
-      add(g, Geometry.cylinder(0.2, 0.22, 0.4, 6, DARK), [0, -0.15, 0.55], [Math.PI / 2, 0, 0]);
-      for (const s of [-1, 1]) add(glow, Geometry.box(0.16, 0.1, 0.05, [1, 0.3, 0.25]), [s * 0.3, 0.15, 0.51]);
-      add(glow, Geometry.cylinder(0.12, 0.12, 0.05, 6, [1, 0.7, 0.3]), [0, -0.15, 0.96], [Math.PI / 2, 0, 0]);
-      return { g, glow };
-    },
   },
   hydraNeck: {
     // 장식 (맞지 않는다)
     name: '히드라 목', hp: 1, speed: 0, r: 0.1, dmg: 0, xp: 0, mass: 99, fly: 0, cap: 15, boom: 0.5, part: true, inert: true,
-    model() {
-      const g = new Geometry(), glow = new Geometry();
-      add(g, Geometry.icosphere(0.42, 0, STEEL), [0, 0, 0]);
-      add(g, Geometry.cylinder(0.46, 0.46, 0.14, 6, DARK), [0, -0.07, 0]);
-      add(glow, Geometry.box(0.1, 0.1, 0.1, [0.4, 1, 0.9]), [0, 0.38, 0]);
-      return { g, glow };
-    },
   },
 };
 

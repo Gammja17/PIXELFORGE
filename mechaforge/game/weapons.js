@@ -311,7 +311,7 @@ export class Shots {
     this.enemyMesh = sc.add(new InstancedMesh(Geometry.icosphere(0.32, 1), new Material({ emissive: 1, castShadow: false }), 300));
     const disc = new Geometry();
     for (let i = 0; i < 10; i++) { const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2; disc.quad([0, 0, 0], [0, 0, 0], [Math.cos(a1) * 0.3, 0, Math.sin(a1) * 0.3], [Math.cos(a0) * 0.3, 0, Math.sin(a0) * 0.3], [0, 0, 0], null, [0, 1, 0]); }
-    this.enemyShadow = sc.add(new InstancedMesh(disc, new Material({ color: [0.05, 0.02, 0.06], castShadow: false, outline: false }), 300));
+    this.enemyShadow = sc.add(new InstancedMesh(disc, new Material({ color: [0.05, 0.02, 0.06], castShadow: false, outline: false, opacity: 0.55 }), 300));
     // 빔 풀
     this.beams = [];
     const bg = beamGeo();
@@ -449,7 +449,7 @@ export class Shots {
       const col = s.kind === 'orb' ? [1, 0.15, 0.6] : [1, 0.18, 0.22];
       this.enemyMesh.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), col, 1);
       this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y, s.z], [0, 0, 0], [1, 1, 1]), [1, 0.95, 0.9], 1);
-      this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc, 1, sc]), [1, 1, 1], 0);
+      this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc * 0.7, 1, sc * 0.7]), [1, 1, 1], 0);
       ne++;
     }
     this.enemyMesh.count = this.enemyCore.count = this.enemyShadow.count = ne;
