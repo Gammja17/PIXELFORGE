@@ -5758,8 +5758,11 @@ function buildMech(loadout) {
   }
 
   // 무기 슬롯
+  //  팔 달린 프레임은 손을 허벅지까지 내린다. 다리가 넓은 하체(궤도, 네발 등)는 부딪히지 않게 덜 내린다
+  const A = ARM_RIG[FRAMES[loadout.frame] ? loadout.frame : 'standard'], drop = A ? (!R ? 0.14 : R.radial ? 0.07 : 0.38) : 0;
   const slotNodes = {}, slotInfo = {};
-  for (const s of SLOT_IDS) { const n = upper.add(new Node(s)); n.position = [...slotPos(F, s)]; slotNodes[s] = n; }
+  for (const s of SLOT_IDS) { const n = upper.add(new Node(s)), q = slotPos(F, s); n.position = SLOT_KIND[s] === 'arm' ? [q[0], q[1] - drop, q[2] + drop * 0.3] : [...q]; slotNodes[s] = n; }
+  for (const q of meshes) if (q.partKey === 'm:shield') q.position = [0, -drop, drop * 0.3];   // 방패는 왼팔을 따라간다
   const used = new Set();
   for (const w of loadout.weapons || []) {
     const model = cached(key((w.evo ? 'e-' : 'w-') + w.id), () => w.evo ? evoModel(w.id, P) : WEAPON_MODELS[w.id](P));
@@ -5783,13 +5786,13 @@ function buildMech(loadout) {
     slotInfo[w.slot] = { node: n, inner, muzzle: model.muzzle, blade: blade || moving.find((q) => q.gl)?.gl || null, base, moving };
   }
   // 팔: 어깨에서 손(무기 자리)까지 위팔 + 아래팔. 팔꿈치는 뒤로 굽는다
-  const arms = [], A = ARM_RIG[FRAMES[loadout.frame] ? loadout.frame : 'standard'];
+  const arms = [];
   if (A) for (const s of ['armR', 'armL']) {
     const S = slotNodes[s], home = [...S.position], hand = [home[0], home[1] + 0.02, home[2] - 0.04];
-    const d = Math.hypot(A.y - hand[1], hand[2]), L1 = d * 0.54, L2 = d * 0.6;
+    const d = Math.hypot(A.y - hand[1], hand[2]), L1 = d * 0.52, L2 = d * 0.56;
     const n = upper.add(new Node('arm')), up = n.add(new Node('upperArm')), fore = up.add(new Node('foreArm'));
     n.position = [home[0], A.y, 0]; fore.position = [0, -L1, 0];
-    mk(up, cached(key(`arm-u-${loadout.frame}`), () => armGeo('upper', P, A, L1))); mk(fore, cached(key(`arm-f-${loadout.frame}`), () => armGeo('fore', P, A, L2)));
+    mk(up, cached(key(`arm-u-${loadout.frame}-${drop}`), () => armGeo('upper', P, A, L1))); mk(fore, cached(key(`arm-f-${loadout.frame}-${drop}`), () => armGeo('fore', P, A, L2)));
     arms.push({ slot: s, side: s === 'armR' ? 1 : -1, node: n, up, fore, L1, L2, home, y: A.y });
   }
   for (const s of ['armR', 'armL']) if (!used.has(s)) mk(slotNodes[s], cached(key('fist-' + (F.fist || '')), () => fistGeo(P, F.fist)));
@@ -5958,7 +5961,7 @@ function animateMech(m, st, o) {
   for (const a of m.arms) {
     const S = m.slotNodes[a.slot], si = m.slotInfo[a.slot], armed = !!si, sw = swing * a.side * k;
     const py = a.home[1] + (1 - k) * Math.sin(o.t * 2.2 + a.side) * 0.012 + Math.abs(sw) * (armed ? 0.02 : 0.07) + F * 0.04;
-    const pz = a.home[2] + sw * (armed ? 0.07 : 0.24) - st.sx * 0.3 - F * 0.1;
+    const pz = a.home[2] + sw * (armed ? 0.08 : 0.32) - st.sx * 0.3 - F * 0.1;
     S.position[1] = py; S.position[2] = pz; S.rotation[0] = armed ? -sw * 0.05 : -sw * 0.8 + 0.1;
     const kick = si ? si.inner.position[2] : 0;
     const [x, y] = ik2(py + 0.02 - a.y, pz - 0.04 + kick * 0.8, a.L1, a.L2, -1);
