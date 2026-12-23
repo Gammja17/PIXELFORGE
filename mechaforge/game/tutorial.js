@@ -51,6 +51,7 @@ export function installTutorial(game, store) {
   const life = () => g.meta.data.life;
   // 기능 해금 상태. 처음 켤 때 진행 기록(런, 고철, 최고 기록)이 있으면 전부 열린 채로 시작
   let feat = store.get('feat', null);
+  if (typeof feat !== 'object') feat = null; // 깨진 저장
   if (!feat) {
     const L = life(), old = L.runs > 0 || L.wins > 0 || g.meta.data.scrap > 0 || store.get('best2', { depth: 0 }).depth > 0;
     feat = old ? { od: 1, mode: 1, hangar: 1 } : {};

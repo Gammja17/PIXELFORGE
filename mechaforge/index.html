@@ -14,6 +14,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Crect width='10' height='10' fill='%231b1d2a'/%3E%3Crect x='2' y='2' width='6' height='5' fill='%23e8e4f0'/%3E%3Crect x='3' y='4' width='4' height='1' fill='%23d9382e'/%3E%3Crect x='4' y='0' width='2' height='2' fill='%23f6c42f'/%3E%3Crect x='1' y='7' width='8' height='2' fill='%232c58c9'/%3E%3C/svg%3E">
+
 <title>MechaForge</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -237,6 +238,8 @@
   #title p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; text-shadow: var(--out); }
   #title .btns { pointer-events: auto; gap: 8px; flex-wrap: nowrap; }
   #title .btn { flex: none; min-height: 52px; } #title .btn.primary { min-width: 190px; }
+  #title .btn small { font-size: 12px; margin-left: 6px; } .ui-tiny #title .btn small { display: none; } .ui-tiny #title .btn:not(.primary) { padding: 0 12px; }
+  #launchrow #hresume { flex: 1; min-height: 52px; padding: 0 8px; } #hresume:not([hidden]) + #launch { flex: none; } #hresume:not([hidden]) + #launch small { display: none; }
   #title .btn:not(.primary) { font-size: 12px; padding: 0 16px; }
   .ui-short .wordmark b { font-size: 60px; } .ui-vshort .wordmark b { font-size: 48px; } .ui-vshort #title .col { left: calc(var(--sal) + 20px); bottom: calc(var(--sab) + 16px); gap: 8px; } .ui-vshort #title .btn { min-height: 44px; }
   .ui-tiny .wordmark b { font-size: 60px; } .ui-portrait #title .col { left: calc(var(--sal) + 18px); right: calc(var(--sar) + 18px); bottom: calc(var(--sab) + 40px); } .ui-tiny #title .btn.primary { min-width: 0; flex: 1; } .ui-tiny #title .btns { width: 100%; }
@@ -386,6 +389,12 @@
   .ui-tiny #resdps, .ui-tiny #resach { grid-template-columns: 1fr; } .ui-tiny #respic { width: 120px; height: 120px; } .ui-tiny #resstamp { left: 40px; top: 90px; font-size: 24px; }
 
   /* ---- 업적, 크레딧, 저장 ---- */
+  #setbox .modal { max-width: 420px; } #setrows { display: grid; gap: 8px; }
+  .setrow { display: flex; align-items: center; gap: 10px; min-height: 44px; } .setrow > img { width: 24px; height: 24px; flex: none; } .setrow > span { flex: 1; min-width: 0; } .setrow small { display: block; font-size: 12px; color: var(--soft); }
+  .setrow .mini { width: 44px; height: 44px; flex: none; font-size: 24px; line-height: 1; } .setrow .btn { flex: none; min-width: 96px; min-height: 44px; } .setrow .btn.on { background: var(--yellow); }
+  .vol { display: flex; gap: 3px; flex: none; } .vol i { width: 10px; height: 20px; border: 2px solid var(--ink); background: var(--recess); } .vol i.on { background: var(--red); }
+  .ui-tiny .vol i { width: 7px; }
+  .ui-vshort #setbox .modal { max-width: 640px; } .ui-vshort #setrows { grid-template-columns: 1fr 1fr; gap: 6px 20px; }
   #achv .modal { max-width: 740px; overflow: hidden; } #credits .modal, #savebox .modal { max-width: 620px; } #credits .modal { overflow: hidden; }
   #achlist { flex: 0 1 auto !important; min-height: 60px; overflow-y: auto; display: grid; gap: 2px 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
   #achnote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; min-height: 24px; color: var(--ink); } #achnote span { display: inline-flex; align-items: center; gap: 4px; color: var(--red); } #achnote img { width: 24px; height: 24px; }
@@ -483,7 +492,7 @@
   <div class="col">
     <h1 class="wordmark" aria-label="메카포지"><b>메카<u>포지</u></b></h1>
     <p id="pitch">적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크</p>
-    <div class="btns"><button type="button" class="btn primary" id="tstart">출격</button><button type="button" class="btn" id="tbuild">조립</button><button type="button" class="btn sndbtn" id="sndtitle">소리</button></div>
+    <div class="btns"><button type="button" class="btn primary" id="tstart">출격</button><button type="button" class="btn" id="tnew" hidden>새 판</button><button type="button" class="btn" id="tbuild">조립</button><button type="button" class="btn sndbtn" id="sndtitle">소리</button></div>
   </div>
 </section>
 <div id="coach" hidden></div>
@@ -492,7 +501,7 @@
 
 <div id="bayframe"><p class="br" id="besttext"></p></div>
 <section id="hangar" class="screen">
-  <div id="hangtools"><button type="button" class="mini sndbtn" id="sndhangar">소리 켜짐</button><button type="button" class="mini sndbtn" id="shakehangar">흔들림 약하게</button><button type="button" class="mini sndbtn" id="savehangar">저장 관리</button><button type="button" class="mini sndbtn" id="credhangar">크레딧</button></div>
+  <div id="hangtools"><button type="button" class="mini sndbtn" id="sndhangar">소리 켜짐</button><button type="button" class="mini sndbtn" id="sethangar">설정</button><button type="button" class="mini sndbtn" id="savehangar">저장 관리</button><button type="button" class="mini sndbtn" id="credhangar">크레딧</button></div>
   <div class="modal">
     <div class="hhead">
       <h1>메카<u>포지</u></h1>
@@ -502,7 +511,7 @@
     <div class="opts" id="opts"></div>
     <div id="tabdesc"><b></b><span></span></div>
     <div id="statline"></div>
-    <div id="launchrow"><button type="button" class="btn" id="achbtn">업적</button><button type="button" class="btn primary" id="launch">출격</button></div>
+    <div id="launchrow"><button type="button" class="btn" id="achbtn">업적</button><button type="button" class="btn primary" id="hresume" hidden></button><button type="button" class="btn primary" id="launch">출격</button></div>
   </div>
 </section>
 
@@ -527,7 +536,8 @@
     <div class="sthead"><h2>일시정지</h2></div>
     <div id="pausebuild"></div>
     <div id="pausesets"></div>
-    <div class="btns"><button type="button" class="btn primary" id="resume">계속하기</button><button type="button" class="btn sndbtn" id="sndpause">소리 켜짐</button><button type="button" class="btn sndbtn" id="shakepause">흔들림 약하게</button><button type="button" class="btn sndbtn" id="credpause">크레딧</button><button type="button" class="btn" id="quit">격납고로</button></div>
+    <p class="note" id="pausenote">격납고로 나가거나 앱을 꺼도 이 방부터 이어할 수 있어요.</p>
+    <div class="btns"><button type="button" class="btn primary" id="resume">계속하기</button><button type="button" class="btn sndbtn" id="sndpause">소리 켜짐</button><button type="button" class="btn sndbtn" id="setpause">설정</button><button type="button" class="btn sndbtn" id="credpause">크레딧</button><button type="button" class="btn" id="quit">격납고로</button></div>
   </div>
 </section>
 
@@ -591,6 +601,15 @@
       </div>
     </div>
     <div class="btns"><button type="button" class="btn primary" id="credclose">닫기</button></div>
+  </div>
+</section>
+
+<!-- 설정: 줄은 ui.js 가 그린다 -->
+<section id="setbox" class="screen dim" hidden>
+  <div class="modal" role="dialog" aria-labelledby="setttl">
+    <div class="sthead"><h2 id="setttl">설정</h2></div>
+    <div id="setrows"></div>
+    <div class="btns"><button type="button" class="btn primary" id="setclose">닫기</button></div>
   </div>
 </section>
 

@@ -24,7 +24,7 @@ export const ARCHETYPES = {
   carrier: {
     name: '모함', tag: 'CARRIER', icon: 'a_carrier', color: [0.45, 1, 0.8],
     rule: '호위 편대', chips: [['i_skull', '18기마다 드론'], ['i_shield', '대신 맞아 줌'], ['i_count', '비트']], ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
-    kitText: '판넬 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
+    kitText: '호위 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
     flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
   },
   bulwark: {
@@ -60,13 +60,15 @@ export function installArchetypes(game) {
   const arch = () => (game.state === 'hangar' ? null : game.arch || 'striker');
 
   // 능력치: 계열 배율
+  //  안쪽 계산은 배율을 뺀 최대 체력으로 견줘서, 그대로 두면 배율이 1보다 작은 계열은 부를 때마다 체력이 찬다. 여기서 다시 정한다
   wrap(p, 'refreshStats', (orig) => {
+    const prevMax = p.stats?.maxHp, prevHp = p.hp;
     orig();
     const id = game.arch || 'striker', { mul, add } = archStatMods(id, p);
     for (const k in mul) p.stats[k] *= mul[k];
     for (const k in add) p.stats[k] += add[k];
     p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp));
-    p.hp = Math.min(p.hp, p.stats.maxHp);
+    p.hp = Math.min(p.stats.maxHp, prevMax === undefined || prevHp === undefined ? p.hp : prevHp + Math.max(0, p.stats.maxHp - prevMax));
   });
 
   // ---- 호위 드론 (모함) ----

@@ -157,7 +157,7 @@ export const WEAPON_MODELS = {
     for (const s of S2) cbox(glow, 0.04, 0.04, 0.16, SIG.flamer, [s * 0.125, 0.375, -0.02]);
     return { geo: g, glow, muzzle: [0, 0, 0.95] };
   },
-  // 히트 로드: 마디마디 달아오른 채찍
+  // 전열 채찍: 마디마디 달아오른 채찍
   rod: (P) => {
     const [g, glow] = G2();
     zloft(g, [[-0.14, 0.18, 0.2], [0, 0.28, 0.3], [0.16, 0.22, 0.24], [0.24, 0.12, 0.12]], P.main, [0, 0.03, 0]);

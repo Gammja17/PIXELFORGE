@@ -8,7 +8,7 @@ const HUD_KEYS = { dashline: 'A', spline: 'B', modeline: 'Y', odline: 'LB' };
 // 튜토리얼에서 쓰는 키 → 패드 글자
 export const PAD_KEY = { W: 'L', J: 'X', K: 'B', SPACE: 'A', Space: 'A', E: 'Y', Q: 'LB', 1: 'A' };
 // 위에 뜬 창부터
-const SCREENS = ['savebox', 'credits', 'achv', 'paused', 'station', 'levelup', 'result', 'story', 'title', 'hangar'];
+const SCREENS = ['setbox', 'savebox', 'credits', 'achv', 'paused', 'station', 'levelup', 'result', 'story', 'title', 'hangar'];
 
 export function installGamepad(game) {
   const $ = (id) => document.getElementById(id), root = document.documentElement;
@@ -48,8 +48,8 @@ export function installGamepad(game) {
     if (best) { focus(best); game.sfx.play('hover'); }
   }
   // 창마다 처음 고를 버튼
-  const FIRST = { title: 'tstart', story: 'storygo', hangar: 'launch', paused: 'resume', station: 'stleave', result: 'retry', achv: 'achclose', credits: 'credclose', savebox: 'saveclose' };
-  const BACK = { paused: 'resume', achv: 'achclose', credits: 'credclose', savebox: 'saveclose', station: 'stleave' };
+  const FIRST = { setbox: 'setclose', title: 'tstart', story: 'storygo', hangar: 'launch', paused: 'resume', station: 'stleave', result: 'retry', achv: 'achclose', credits: 'credclose', savebox: 'saveclose' };
+  const BACK = { setbox: 'setclose', paused: 'resume', achv: 'achclose', credits: 'credclose', savebox: 'saveclose', station: 'stleave' };
 
   function menu(edge, dir, dt) {
     const id = SCREENS.find((q) => $(q) && !$(q).hidden);
@@ -69,7 +69,7 @@ export function installGamepad(game) {
     if (game.freshScreen($(id), edge(0) || edge(2))) return; // 뜬 직후의 연타는 무시
     if (edge(0) && S.el) { const el = S.el; el.focus?.({ preventScroll: true }); el.click(); }
     if (edge(1) && BACK[id]) $(BACK[id]).click();
-    if (edge(9)) { if (id === 'hangar') $('launch').click(); else if (id === 'title') $('tstart').click(); else if (id === 'paused') $('resume').click(); }
+    if (edge(9)) { if (id === 'hangar') $($('hresume').hidden ? 'launch' : 'hresume').click(); else if (id === 'title') $('tstart').click(); else if (id === 'paused') $('resume').click(); }
   }
   const DIRS = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
 

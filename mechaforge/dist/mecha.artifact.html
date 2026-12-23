@@ -221,6 +221,8 @@
   #title p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; text-shadow: var(--out); }
   #title .btns { pointer-events: auto; gap: 8px; flex-wrap: nowrap; }
   #title .btn { flex: none; min-height: 52px; } #title .btn.primary { min-width: 190px; }
+  #title .btn small { font-size: 12px; margin-left: 6px; } .ui-tiny #title .btn small { display: none; } .ui-tiny #title .btn:not(.primary) { padding: 0 12px; }
+  #launchrow #hresume { flex: 1; min-height: 52px; padding: 0 8px; } #hresume:not([hidden]) + #launch { flex: none; } #hresume:not([hidden]) + #launch small { display: none; }
   #title .btn:not(.primary) { font-size: 12px; padding: 0 16px; }
   .ui-short .wordmark b { font-size: 60px; } .ui-vshort .wordmark b { font-size: 48px; } .ui-vshort #title .col { left: calc(var(--sal) + 20px); bottom: calc(var(--sab) + 16px); gap: 8px; } .ui-vshort #title .btn { min-height: 44px; }
   .ui-tiny .wordmark b { font-size: 60px; } .ui-portrait #title .col { left: calc(var(--sal) + 18px); right: calc(var(--sar) + 18px); bottom: calc(var(--sab) + 40px); } .ui-tiny #title .btn.primary { min-width: 0; flex: 1; } .ui-tiny #title .btns { width: 100%; }
@@ -370,6 +372,12 @@
   .ui-tiny #resdps, .ui-tiny #resach { grid-template-columns: 1fr; } .ui-tiny #respic { width: 120px; height: 120px; } .ui-tiny #resstamp { left: 40px; top: 90px; font-size: 24px; }
 
   /* ---- 업적, 크레딧, 저장 ---- */
+  #setbox .modal { max-width: 420px; } #setrows { display: grid; gap: 8px; }
+  .setrow { display: flex; align-items: center; gap: 10px; min-height: 44px; } .setrow > img { width: 24px; height: 24px; flex: none; } .setrow > span { flex: 1; min-width: 0; } .setrow small { display: block; font-size: 12px; color: var(--soft); }
+  .setrow .mini { width: 44px; height: 44px; flex: none; font-size: 24px; line-height: 1; } .setrow .btn { flex: none; min-width: 96px; min-height: 44px; } .setrow .btn.on { background: var(--yellow); }
+  .vol { display: flex; gap: 3px; flex: none; } .vol i { width: 10px; height: 20px; border: 2px solid var(--ink); background: var(--recess); } .vol i.on { background: var(--red); }
+  .ui-tiny .vol i { width: 7px; }
+  .ui-vshort #setbox .modal { max-width: 640px; } .ui-vshort #setrows { grid-template-columns: 1fr 1fr; gap: 6px 20px; }
   #achv .modal { max-width: 740px; overflow: hidden; } #credits .modal, #savebox .modal { max-width: 620px; } #credits .modal { overflow: hidden; }
   #achlist { flex: 0 1 auto !important; min-height: 60px; overflow-y: auto; display: grid; gap: 2px 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
   #achnote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; min-height: 24px; color: var(--ink); } #achnote span { display: inline-flex; align-items: center; gap: 4px; color: var(--red); } #achnote img { width: 24px; height: 24px; }
@@ -464,7 +472,7 @@
   <div class="col">
     <h1 class="wordmark" aria-label="메카포지"><b>메카<u>포지</u></b></h1>
     <p id="pitch">적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크</p>
-    <div class="btns"><button type="button" class="btn primary" id="tstart">출격</button><button type="button" class="btn" id="tbuild">조립</button><button type="button" class="btn sndbtn" id="sndtitle">소리</button></div>
+    <div class="btns"><button type="button" class="btn primary" id="tstart">출격</button><button type="button" class="btn" id="tnew" hidden>새 판</button><button type="button" class="btn" id="tbuild">조립</button><button type="button" class="btn sndbtn" id="sndtitle">소리</button></div>
   </div>
 </section>
 <div id="coach" hidden></div>
@@ -473,7 +481,7 @@
 
 <div id="bayframe"><p class="br" id="besttext"></p></div>
 <section id="hangar" class="screen">
-  <div id="hangtools"><button type="button" class="mini sndbtn" id="sndhangar">소리 켜짐</button><button type="button" class="mini sndbtn" id="shakehangar">흔들림 약하게</button><button type="button" class="mini sndbtn" id="savehangar">저장 관리</button><button type="button" class="mini sndbtn" id="credhangar">크레딧</button></div>
+  <div id="hangtools"><button type="button" class="mini sndbtn" id="sndhangar">소리 켜짐</button><button type="button" class="mini sndbtn" id="sethangar">설정</button><button type="button" class="mini sndbtn" id="savehangar">저장 관리</button><button type="button" class="mini sndbtn" id="credhangar">크레딧</button></div>
   <div class="modal">
     <div class="hhead">
       <h1>메카<u>포지</u></h1>
@@ -483,7 +491,7 @@
     <div class="opts" id="opts"></div>
     <div id="tabdesc"><b></b><span></span></div>
     <div id="statline"></div>
-    <div id="launchrow"><button type="button" class="btn" id="achbtn">업적</button><button type="button" class="btn primary" id="launch">출격</button></div>
+    <div id="launchrow"><button type="button" class="btn" id="achbtn">업적</button><button type="button" class="btn primary" id="hresume" hidden></button><button type="button" class="btn primary" id="launch">출격</button></div>
   </div>
 </section>
 
@@ -508,7 +516,8 @@
     <div class="sthead"><h2>일시정지</h2></div>
     <div id="pausebuild"></div>
     <div id="pausesets"></div>
-    <div class="btns"><button type="button" class="btn primary" id="resume">계속하기</button><button type="button" class="btn sndbtn" id="sndpause">소리 켜짐</button><button type="button" class="btn sndbtn" id="shakepause">흔들림 약하게</button><button type="button" class="btn sndbtn" id="credpause">크레딧</button><button type="button" class="btn" id="quit">격납고로</button></div>
+    <p class="note" id="pausenote">격납고로 나가거나 앱을 꺼도 이 방부터 이어할 수 있어요.</p>
+    <div class="btns"><button type="button" class="btn primary" id="resume">계속하기</button><button type="button" class="btn sndbtn" id="sndpause">소리 켜짐</button><button type="button" class="btn sndbtn" id="setpause">설정</button><button type="button" class="btn sndbtn" id="credpause">크레딧</button><button type="button" class="btn" id="quit">격납고로</button></div>
   </div>
 </section>
 
@@ -575,6 +584,15 @@
   </div>
 </section>
 
+<!-- 설정: 줄은 ui.js 가 그린다 -->
+<section id="setbox" class="screen dim" hidden>
+  <div class="modal" role="dialog" aria-labelledby="setttl">
+    <div class="sthead"><h2 id="setttl">설정</h2></div>
+    <div id="setrows"></div>
+    <div class="btns"><button type="button" class="btn primary" id="setclose">닫기</button></div>
+  </div>
+</section>
+
 <!-- 저장 관리: 내보내기(파일/클립보드), 가져오기(파일/붙여넣기) → 확인 → 덮어쓰고 새로 고침 -->
 <section id="savebox" class="screen dim" hidden>
   <div class="modal" role="dialog" aria-labelledby="savettl">
@@ -630,7 +648,7 @@ const HUD_KEYS = { dashline: 'A', spline: 'B', modeline: 'Y', odline: 'LB' };
 // 튜토리얼에서 쓰는 키 → 패드 글자
 const PAD_KEY = { W: 'L', J: 'X', K: 'B', SPACE: 'A', Space: 'A', E: 'Y', Q: 'LB', 1: 'A' };
 // 위에 뜬 창부터
-const SCREENS = ['savebox', 'credits', 'achv', 'paused', 'station', 'levelup', 'result', 'story', 'title', 'hangar'];
+const SCREENS = ['setbox', 'savebox', 'credits', 'achv', 'paused', 'station', 'levelup', 'result', 'story', 'title', 'hangar'];
 
 function installGamepad(game) {
   const $ = (id) => document.getElementById(id), root = document.documentElement;
@@ -670,8 +688,8 @@ function installGamepad(game) {
     if (best) { focus(best); game.sfx.play('hover'); }
   }
   // 창마다 처음 고를 버튼
-  const FIRST = { title: 'tstart', story: 'storygo', hangar: 'launch', paused: 'resume', station: 'stleave', result: 'retry', achv: 'achclose', credits: 'credclose', savebox: 'saveclose' };
-  const BACK = { paused: 'resume', achv: 'achclose', credits: 'credclose', savebox: 'saveclose', station: 'stleave' };
+  const FIRST = { setbox: 'setclose', title: 'tstart', story: 'storygo', hangar: 'launch', paused: 'resume', station: 'stleave', result: 'retry', achv: 'achclose', credits: 'credclose', savebox: 'saveclose' };
+  const BACK = { setbox: 'setclose', paused: 'resume', achv: 'achclose', credits: 'credclose', savebox: 'saveclose', station: 'stleave' };
 
   function menu(edge, dir, dt) {
     const id = SCREENS.find((q) => $(q) && !$(q).hidden);
@@ -691,7 +709,7 @@ function installGamepad(game) {
     if (game.freshScreen($(id), edge(0) || edge(2))) return; // 뜬 직후의 연타는 무시
     if (edge(0) && S.el) { const el = S.el; el.focus?.({ preventScroll: true }); el.click(); }
     if (edge(1) && BACK[id]) $(BACK[id]).click();
-    if (edge(9)) { if (id === 'hangar') $('launch').click(); else if (id === 'title') $('tstart').click(); else if (id === 'paused') $('resume').click(); }
+    if (edge(9)) { if (id === 'hangar') $($('hresume').hidden ? 'launch' : 'hresume').click(); else if (id === 'title') $('tstart').click(); else if (id === 'paused') $('resume').click(); }
   }
   const DIRS = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
 
@@ -3995,7 +4013,7 @@ const WEAPON_MODELS = {
     for (const s of S2) cbox(glow, 0.04, 0.04, 0.16, SIG.flamer, [s * 0.125, 0.375, -0.02]);
     return { geo: g, glow, muzzle: [0, 0, 0.95] };
   },
-  // 히트 로드: 마디마디 달아오른 채찍
+  // 전열 채찍: 마디마디 달아오른 채찍
   rod: (P) => {
     const [g, glow] = G2();
     zloft(g, [[-0.14, 0.18, 0.2], [0, 0.28, 0.3], [0.16, 0.22, 0.24], [0.24, 0.12, 0.12]], P.main, [0, 0.03, 0]);
@@ -4143,7 +4161,7 @@ const SETS = {
   hive: {
     name: '벌집', tag: 'HIVE', color: [0.4, 1, 0.8],
     parts: [['weapon', 'funnel'], ['weapon', 'mg'], ['module', 'reactor']],
-    desc: '판넬 비트 +4기, 비트 연사 +50%, 머신건 관통 +2.',
+    desc: '호위 비트 +4기, 비트 연사 +50%, 머신건 관통 +2.',
   },
 };
 
@@ -5076,8 +5094,8 @@ const { evoModel } = __m["game/evomodels.js"];
 
 // ---- 도색 ----
 const PAINTS = {
-  rx:       { name: '화이트 베이스', main: [0.64, 0.67, 0.76], sub: [0.16, 0.31, 0.8], trim: [0.86, 0.2, 0.2], acc: [1, 0.8, 0.18], eye: [0.4, 1, 0.55] },
-  crimson:  { name: '붉은 혜성', main: [0.86, 0.3, 0.32], sub: [0.48, 0.12, 0.16], trim: [0.25, 0.22, 0.26], acc: [1, 0.75, 0.3], eye: [1, 0.35, 0.6] },
+  rx:       { name: '기본 삼색', main: [0.64, 0.67, 0.76], sub: [0.16, 0.31, 0.8], trim: [0.86, 0.2, 0.2], acc: [1, 0.8, 0.18], eye: [0.4, 1, 0.55] },
+  crimson:  { name: '진홍', main: [0.86, 0.3, 0.32], sub: [0.48, 0.12, 0.16], trim: [0.25, 0.22, 0.26], acc: [1, 0.75, 0.3], eye: [1, 0.35, 0.6] },
   olive:    { name: '양산형 그린', main: [0.42, 0.55, 0.36], sub: [0.24, 0.33, 0.24], trim: [0.68, 0.5, 0.3], acc: [0.85, 0.85, 0.75], eye: [1, 0.3, 0.45] },
   midnight: { name: '미드나이트', main: [0.2, 0.2, 0.27], sub: [0.36, 0.33, 0.48], trim: [0.92, 0.7, 0.25], acc: [0.98, 0.82, 0.35], eye: [0.4, 0.9, 1] },
   sakura:   { name: '사쿠라', main: [0.96, 0.87, 0.9], sub: [0.9, 0.42, 0.6], trim: [0.36, 0.3, 0.46], acc: [1, 0.95, 0.6], eye: [0.5, 1, 0.8] },
@@ -5665,7 +5683,7 @@ const WEAPONS = {
     range: 18,
   },
   saber: {
-    color: [0.5, 0.72, 1], name: '빔 사벨', tag: 'SABER', starter: true, prefer: 'arm', desc: '3단 콤보 베기, 마지막 타격이 적을 띄운다. 특수기: 회전 베기.',
+    color: [0.5, 0.72, 1], name: '빔 블레이드', tag: 'SABER', starter: true, prefer: 'arm', desc: '3단 콤보 베기, 마지막 타격이 적을 띄운다. 특수기: 회전 베기.',
     levels: [
       { dmg: 24, cd: 1.1, radius: 2.7, arc: 2.6 },
       { dmg: 30, cd: 1.0, radius: 2.9, arc: 2.8, up: '피해 증가, 범위 +' },
@@ -5687,7 +5705,7 @@ const WEAPONS = {
     range: 6,
   },
   rod: {
-    color: [1, 0.65, 0.2], name: '히트 로드', tag: 'ROD', starter: true, prefer: 'arm', desc: '중거리를 휩쓰는 채찍. 맞은 적을 끌어당긴다. 특수기: 회전 채찍.',
+    color: [1, 0.65, 0.2], name: '전열 채찍', tag: 'ROD', starter: true, prefer: 'arm', desc: '중거리를 휩쓰는 채찍. 맞은 적을 끌어당긴다. 특수기: 회전 채찍.',
     levels: [
       { dmg: 17, cd: 0.7, reach: 6, arc: 1.3 },
       { dmg: 21, cd: 0.65, reach: 6.4, arc: 1.4, up: '피해 증가, 길이 +' },
@@ -5856,7 +5874,7 @@ const WEAPONS = {
     range: 15,
   },
   funnel: {
-    color: [0.45, 1, 0.95], name: '판넬 비트', tag: 'BIT', prefer: 'back', desc: '등에서 나온 비트가 주위를 돌며 자동 사격.',
+    color: [0.45, 1, 0.95], name: '호위 비트', tag: 'BIT', prefer: 'back', desc: '등에서 나온 비트가 주위를 돌며 자동 사격.',
     levels: [
       { dmg: 11, cd: 0.95, bits: 2 },
       { dmg: 13, cd: 0.9, bits: 3, up: '비트 +1' },
@@ -5874,9 +5892,9 @@ const EVOLUTIONS = {
   mg:      { need: 'reactor', name: '개틀링 포대', tag: 'GATLING', desc: '총열 4개가 쉬지 않고 돈다. 관통 2.', stats: { dmg: 15, cd: 0.055, count: 4, pierce: 2 } },
   shotgun: { need: 'armor', name: '드래곤 브레스', tag: 'DRAGON', desc: '산탄 하나하나가 작은 폭발을 일으킨다.', stats: { dmg: 24, cd: 0.5, pellets: 14, boom: 1.1 } },
   missile: { need: 'antenna', name: '스웜 미사일', tag: 'SWARM', desc: '미사일 10발 일제 사격, 폭발 범위 대폭 증가.', stats: { dmg: 32, cd: 1.0, count: 10, aoe: 3.1 } },
-  laser:   { need: 'booster', name: '하이퍼 메가 빔', tag: 'HYPER', desc: '빔 3줄을 부채꼴로 쏜다.', stats: { dmg: 155, cd: 1.05, width: 1.5, fan: 3 } },
+  laser:   { need: 'booster', name: '하이퍼 빔', tag: 'HYPER', desc: '빔 3줄을 부채꼴로 쏜다.', stats: { dmg: 155, cd: 1.05, width: 1.5, fan: 3 } },
   saber:   { need: 'shield', name: '광자 대검', tag: 'PHOTON', desc: '거대한 칼날, 휘두를 때마다 참격파가 날아간다.', stats: { dmg: 66, cd: 0.6, radius: 5.0, arc: 6.3, wave: true } },
-  funnel:  { need: 'reactor', name: '판넬 폭풍', tag: 'STORM', desc: '비트 8기가 폭풍처럼 쏟아붓는다.', stats: { dmg: 25, cd: 0.32, bits: 8 } },
+  funnel:  { need: 'reactor', name: '비트 폭풍', tag: 'STORM', desc: '비트 8기가 폭풍처럼 쏟아붓는다.', stats: { dmg: 25, cd: 0.32, bits: 8 } },
   flamer:  { need: 'reactor', name: '지옥불', tag: 'INFERNO', desc: '푸른 불길이 두 배 멀리 뻗고, 화상이 훨씬 오래 탄다.', stats: { dmg: 17, cd: 0.065, cone: 1.3, burn: 26, far: 1.7 } },
   rod:     { need: 'antenna', name: '뇌룡 채찍', tag: 'THUNDER', desc: '길이 10, 왕복 2회. 맞은 적을 감전시켜 멈춘다.', stats: { dmg: 60, cd: 0.42, reach: 10, arc: 2.5, double: true, stun: 0.7 } },
   saw:     { need: 'armor', name: '분쇄 톱니', tag: 'GRINDER', desc: '거대한 톱날 8개가 두 겹으로 돈다.', stats: { dmg: 34, blades: 8, radius: 3.8, spin: 5, big: 1.5, ring2: true } },
@@ -6450,7 +6468,8 @@ class WeaponSystem {
     const arms = this.list.filter(isManual);
     const melee = !arms.length || arms[0].id === 'saber';
     // 섬멸 모드: 공격 버튼 없이도 근처에 적이 있으면 자동으로 쏘고 벤다
-    const auto = p.stats.autoFire && g.enemies.nearest(p.x, p.z, 11);
+    //  폰의 자동 공격(mobile.js)도 같다. 누르지 않은 베기는 발이 느려지거나 앞으로 끌려가지 않는다 (slash)
+    const auto = (p.stats.autoFire || g.autoAtk && !g.attract) && g.enemies.nearest(p.x, p.z, 11);
     const firing = ctl.attack || ctl.attackPressed || !!auto;
     if (melee) {
       // 누르고 있으면 콤보가 이어진다 (버튼 연타도 OK)
@@ -6483,8 +6502,7 @@ class WeaponSystem {
     const D = L.dmg * st.dmgMul * (fin ? 1.8 : 1) * (w ? 1 : 1 + (g.power - 1) * 0.08);
     const yaw = p.attackYaw(radius + 3);
     p.lookAt(yaw, 0.35);
-    p.lunge(yaw, fin ? 9 : 5);
-    p.attackSlow = 0.18;
+    if (!g.autoAtk || g.ctl.attack || g.ctl.attackPressed) { p.lunge(yaw, fin ? 9 : 5); p.attackSlow = 0.18; }
     this.swingLock = fin ? 0.42 : 0.2;
     this.comboT = 0.55;
     let n = 0;
@@ -7094,7 +7112,7 @@ class WeaponSystem {
   }
   hideOrbitals() { this.sawMesh.count = 0; this.sawMesh.dirty = true; for (const b of this.turretBeams) b.m.visible = b.core.visible = false; }
 
-  // 판넬 비트
+  // 호위 비트
   syncBits() {
     const g = this.game, w = this.get('funnel');
     const n = w ? lvOf(w).bits + (g.player.stats?.sets?.has('hive') ? 4 : 0) : 0;
@@ -10518,6 +10536,9 @@ const PIX = {
   // ---- UI 기호 (알림, 작전, 능력치, 공략 힌트): 글보다 그림으로 알려 준다 ----
   // 설정/메뉴 버튼
   i_snd:    ['....#.....', '...##..c..', '####.c..c.', '####..c.c.', '####..c.c.', '####..c.c.', '####.c..c.', '...##..c..', '....#.....', '..........'],
+  i_set:    ['..........', '..##......', '#b##bbbbb.', '..##......', '......##..', '#bbbbb##b.', '......##..', '...##.....', '#bb##bbbb.', '...##.....'],
+  i_music:  ['....#####.', '....#####.', '....#...#.', '....#...#.', '....#...#.', '....#...#.', '..###.###.', '.####.###.', '..##......', '..........'],
+  i_vib:    ['..######..', '..#bbbb#..', 'y.#bbbb#.y', 'y.#bbbb#.y', 'y.#bbbb#.y', 'y.#bbbb#.y', '..#bbbb#..', '..##yy##..', '..######..', '..........'],
   i_mute:   ['....#.....', '...##.....', '####.r...r', '####..r.r.', '####...r..', '####..r.r.', '####.r...r', '...##.....', '....#.....', '..........'],
   i_out: ['....yy....', '...yyyy...', '..yyyyyy..', '....yy....', '....yy....', '....yy....', 'b........b', 'b........b', 'bbbbbbbbbb', '..........'],
   i_in: ['....gg....', '....gg....', '....gg....', '..gggggg..', '...gggg...', '....gg....', 'b........b', 'b........b', 'bbbbbbbbbb', '..........'],
@@ -10808,755 +10829,6 @@ class Pickups {
 }
 
 return { Pickups };
-})();
-
-__m["game/player.js"] = (() => {
-// 플레이어 메카: 능력치 계산, 이동/대시(무적), 조준 보조, 피격, 외형 재조립, 대시 잔상
-
-const { angDiff } = __m["game/angle.js"];
-const { Mesh, Material, Geometry, dampAngle } = __m["engine/index.js"];
-const { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } = __m["game/parts.js"];
-const { WEAPONS, SWIVEL, lvOf } = __m["game/weapons.js"];
-
-// 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
-// fx(n): n 단계가 한 번에 오를 때의 효과 [아이콘, 값]
-const STAT_UPS = {
-  power:   { name: '출력 증폭기', tag: 'POWER', max: 5, desc: '모든 무기 피해 +12%', fx: (n) => [['i_dmg', `+${n * 12}%`]] },
-  cooling: { name: '냉각 장치', tag: 'COOL', max: 5, desc: '발사, 휘두르기 속도 +8%', fx: (n) => [['i_rate', `+${n * 8}%`]] },
-  servo:   { name: '고속 서보', tag: 'SERVO', max: 3, desc: '이동 속도 +7%', fx: (n) => [['i_speed', `+${n * 7}%`]] },
-  frame:   { name: '강화 프레임', tag: 'FRAME', max: 5, desc: '최대 체력 +20, 즉시 회복 20', fx: (n) => [['i_hp', `+${n * 20}`]] },
-  focus:   { name: '조준 보정기', tag: 'CRIT', max: 3, desc: '치명타 확률 +6% (피해 2배)', fx: (n) => [['i_range', `치명 +${n * 6}%`]] },
-  field:   { name: '확산 필드', tag: 'AREA', max: 3, desc: '폭발, 빔, 베기 범위 +12%', fx: (n) => [['i_area', `+${n * 12}%`]] },
-  chain:   { name: '연쇄 기폭 장치', tag: 'CHAIN', max: 4, desc: '처치한 적이 15% 확률로 폭발해 주변 적까지 날린다', fx: (n) => [['i_bomb', `+${n * 15}%`]] },
-};
-
-// 변형 모드 (E / Tab 또는 모드 버튼으로 순환)
-const MODES = {
-  walk:  { name: '보행 모드', tag: 'WALK', desc: '균형 잡힌 기본 형태' },
-  fly:   { name: '비행 모드', tag: 'FLY', desc: '떠올라 빠르게 이동. 지상 적과 부딪혀도 다치지 않음. 피해 -15%' },
-  snipe: { name: '저격 모드', tag: 'SNIPE', desc: '자세를 낮추고 정밀 사격. 피해 +60%, 치명 +20%, 사거리 +60%, 관통 +2. 이동 느림' },
-  storm: { name: '섬멸 모드', tag: 'STORM', desc: '모든 무기 자동 난사. 연사 +50%, 범위 +25%. 받는 피해 +30%' },
-};
-const MODE_ORDER = ['walk', 'fly', 'snipe', 'storm'];
-
-
-function computeStats(loadout, ups) {
-  const L = LEGS[loadout.legs].stats, M = loadout.modules || {}, U = ups || {};
-  const F = (FRAMES[loadout.frame] || FRAMES.standard).mods, H = (HEADS[loadout.head] || HEADS.vfin).mods;
-  const lv = (k) => M[k] || 0, u = (k) => U[k] || 0;
-  const mode = U._mode || 'walk', MF = mode === 'fly', MS = mode === 'snipe', MX = mode === 'storm';
-  const SETS = new Set(loadout.sets || []), TR = loadout.transcend ? 1.3 : 1;
-  return {
-    maxHp: Math.round((L.maxHp + (F.hp || 0) + lv('armor') * 25 + u('frame') * 20 + u('_lv') * 4 + u('_mhp') * 12) * TR),
-    speed: L.speed * (F.speedMul || 1) * (1 + lv('booster') * 0.1) * (1 + u('servo') * 0.07) * (u('_od') ? 1.15 : 1) * (MF ? 1.45 : MS ? 0.5 : MX ? 0.85 : 1) * (TR > 1 ? 1.15 : 1),
-    accel: L.accel,
-    armor: L.armor + (F.armor || 0) + lv('armor') + lv('spike'),
-    dashCharges: L.dashCharges,
-    dashCd: L.dashCd * (F.dashCdMul || 1) * (H.dashCdMul || 1) * (1 - lv('booster') * 0.15) * (MF ? 0.75 : 1),
-    dashSpeed: L.dashSpeed || 25,
-    knockResist: L.knockResist || 0,
-    ram: (L.ram || 0) + lv('spike') * 30,
-    dmgMul: (1 + (F.dmgMul || 0) + (H.dmgMul || 0) + u('power') * 0.12 + u('_lv') * 0.03 + u('_mdmg') * 0.06) * (u('_od') ? 1.5 : 1) * (MF ? 0.85 : MS ? 1.6 : 1) * TR,
-    rateMul: (1 + lv('reactor') * 0.12) * (1 + u('cooling') * 0.08) * (u('_od') ? 1.8 : 1) * (MX ? 1.5 : 1) * TR,
-    sets: SETS, transcend: TR > 1,
-    rangeMul: MS ? 1.6 : 1, pierce: MS ? 2 : 0, dmgTaken: MX ? 1.3 : 1, autoFire: MX, flying: MF,
-    chain: u('chain') * 0.15,
-    areaMul: (1 + u('field') * 0.12) * (MX ? 1.25 : 1),
-    crit: 0.08 + (F.crit || 0) + (H.crit || 0) + u('focus') * 0.06 + (MS ? 0.2 : 0) + (SETS.has('railgun') ? 0.3 : 0),
-    magnet: 2.4 * (F.magnetMul || 1) * (H.magnetMul || 1) * (1 + lv('antenna') * 0.45) * (1 + u('_mmag') * 0.2),
-    xpMul: 1 + lv('antenna') * 0.1 + u('_mxp') * 0.08,
-    shieldCd: lv('shield') ? [12, 9, 6][lv('shield') - 1] : 0,
-    specialCd: 6.5 * (1 - lv('reactor') * 0.12) * (1 - u('cooling') * 0.04),
-  };
-}
-
-class Player {
-  constructor(game) {
-    this.game = game;
-    this.r = 0.65;
-    this.ghosts = [];
-    this.mech = null;
-    this.mouseYaw = 0; this.mouseActive = false;
-  }
-
-  reset(loadout) {
-    this.sw = { t: 0, rel: 0, spin: 0, k: 1, dir: 1, fin: false, fist: false, slot: 'armR', body: 0, twist: 0, arm: 0, hand: 0, step: 0, crouch: 0, hop: 0, tilt: 0, dip: 0, reach: 0, pitch: 0, tiltK: 0, lift: 0, arms: null }; // 베기 자세 (swingPose)
-    Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, ex: 0, ez: 0, yaw: Math.PI * 0.25, aimYaw: Math.PI * 0.25, aimGoal: Math.PI * 0.25, aimHold: 0, moveYaw: Math.PI * 0.25, moveMag: 0, attackSlow: 0 });
-    this.loadout = loadout;
-    this.ups = this.game.meta ? this.game.meta.ups() : {};
-    this.revived = false;
-    this.stats = computeStats(loadout, this.ups);
-    this.hp = this.stats.maxHp;
-    this.charges = this.stats.dashCharges; this.chargeT = 0;
-    this.dashT = 0; this.dashId = 0; this.invuln = 0; this.hitFlash = 0; this.buildFlash = 0;
-    this.shieldReady = !!this.stats.shieldCd; this.shieldT = 0;
-    this.size = 1; this.od = 0; this.odT = 0; this.stompT = 0;
-    this.anim = { phase: 0 };
-    this.ghostT = 0;
-    this.rebuild();
-  }
-
-  // 로드아웃이 바뀌면 다시 조립. hideKey: 장착 연출 동안 숨겨 둘 부품 (partKey)
-  rebuild(flash = false, hideKey = null) {
-    const sc = this.game.scene;
-    const visible = this.mech ? this.mech.root.visible : true;
-    if (this.mech) sc.remove(this.mech.root);
-    this.mech = buildMech(this.loadout);
-    this.upperY = this.mech.upper.position[1]; // 변형 움찔이 누적되지 않게 기준 높이 기억
-    this.mech.root.visible = visible;
-    sc.add(this.mech.root);
-    this.hidden = [];
-    if (hideKey) for (const m of [...this.mech.meshes, ...this.mech.glows]) if (m.partKey === hideKey) { m.visible = false; this.hidden.push(m); }
-    this.place();
-    for (const gh of this.ghosts) for (const m of gh.meshes) sc.remove(m);
-    this.ghosts = [];
-    const src = [...this.mech.meshes, ...this.mech.glows].filter((m) => !m.material.rim);
-    for (let i = 0; i < 4; i++) {
-      const meshes = src.map((s) => { const m = sc.add(new Mesh(s.geometry, new Material({ color: [0.35, 0.85, 1], emissive: 0.85, outline: false, castShadow: false, opacity: 0.5 }))); m.visible = false; m.matrix = new Float32Array(16); return m; });
-      this.ghosts.push({ meshes, src, t: 1 });
-    }
-    if (flash) this.buildFlash = 0.45;
-    this.refreshStats();
-    this.game.weapons.syncBits();
-    this.mech.root.updateWorld();
-  }
-  revealHidden() { for (const m of this.hidden || []) m.visible = true; this.hidden = []; }
-
-  refreshStats() {
-    const prevMax = this.stats.maxHp;
-    this.stats = computeStats(this.loadout, this.ups);
-    if (this.stats.maxHp > prevMax) this.hp += this.stats.maxHp - prevMax;
-    this.hp = Math.min(this.hp, this.stats.maxHp);
-    if (this.charges > this.stats.dashCharges) this.charges = this.stats.dashCharges;
-    if (this.stats.shieldCd && !this.shieldReady && !this.shieldT) this.shieldReady = true;
-  }
-
-  place() {
-    const k = this.size || 1;
-    this.mech.root.position = [this.x, this.game.state === 'hangar' ? 0.225 : 0, this.z]; // 격납고에서는 승강대 위에 선다
-    this.mech.root.rotation = [0, this.yaw, 0];
-    this.mech.root.scale = [k, k, k];
-    this.r = 0.65 * Math.pow(k, 0.6);
-    // 탄 판정은 몸집과 따로: 가운데 작은 코어만 (탄막 사이로 빠져나갈 수 있게)
-    this.hit = 0.3 * Math.pow(k, 0.25);
-  }
-
-  // ---- 성장: 레벨이 오를수록 기체가 커진다 ----
-  get baseSize() { return 1 + Math.min(0.85, (this.game.power - 1) * 0.04) + (this.loadout?.transcend ? 0.3 : 0); }
-  get sizeGoal() { return this.baseSize + (this.odT > 0 ? 0.55 : 0); }
-
-  // ---- 변형 모드 ----
-  get mode() { return this.ups._mode || 'walk'; }
-  switchMode(next) {
-    const g = this.game, fx = g.fx;
-    if (this.modeCd > 0 || g.state !== 'play' || g.featOn?.('mode') === false) return; // 첫 판: 깊이 3 에서 열림 (tutorial.js)
-    next = next || MODE_ORDER[(MODE_ORDER.indexOf(this.mode) + 1) % MODE_ORDER.length];
-    this.ups._mode = next; this.refreshStats();
-    this.modeCd = 0.6; this.buildFlash = 0.3; this.transformT = 0.35;
-    const col = { walk: [0.6, 0.9, 1], fly: [0.5, 0.8, 1], snipe: [1, 0.35, 0.35], storm: [1, 0.55, 0.15] }[next];
-    fx.ring(this.x, 0.15, this.z, 2.8, col, 0.3);
-    fx.light([this.x, 1.5, this.z], col, 5, 1, 0.25);
-    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28; fx.sparks.emit({ position: [this.x, 1.2 * this.size, this.z], velocity: [Math.cos(a) * 4, Math.random() * 4, Math.sin(a) * 4], life: 0.3, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 1 }); }
-    g.sfx.play('clank'); g.sfx.play('tune', { vol: 0.6 });
-    g.ui.toast(MODES[next].name, 'i_' + next);
-  }
-  // 모드별 자세 (애니메이션 뒤에 덧씌움)
-  applyModePose(dt) {
-    const m = this.mech, g = this.game, fx = g.fx, mode = this.mode, k = 1 - Math.exp(-10 * dt);
-    this.mk = this.mk || { fly: 0, snipe: 0, storm: 0 };
-    for (const key of ['fly', 'snipe', 'storm']) this.mk[key] += ((mode === key ? 1 : 0) - this.mk[key]) * k;
-    this.modeCd = Math.max(0, (this.modeCd || 0) - dt);
-    const F = this.mk.fly, S = this.mk.snipe, X = this.mk.storm;
-    if (this.transformT > 0) this.transformT -= dt;
-    // 비행: 떠오르고 다리를 접는다, 아래로 추진 화염
-    if (F > 0.01) {
-      m.body.position[1] += F * (1.1 + Math.sin(g.time * 3) * 0.08);
-      if (F > 0.5 && Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.4, (0.9 + F * 0.3) * this.size, this.z + (Math.random() - 0.5) * 0.4], velocity: [0, -5, 0], life: 0.15, size: 3, sizeEnd: 1, color: [0.8, 1, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
-    }
-    // 저격: 자세를 낮추고 다리를 벌림 + 조준선
-    if (!this.sight) {
-      this.sight = g.scene.add(new Mesh(Geometry.box(1, 1, 1, [1, 0.25, 0.25]), new Material({ emissive: 1, outline: false, castShadow: false, opacity: 0.6 })));
-      this.sight.visible = false;
-    }
-    this.sight.visible = S > 0.6 && g.state === 'play';
-    if (this.sight.visible) {
-      const mz = m.muzzle('armR'), len = 18 * this.stats.rangeMul, yaw = this.muzzleYaw(mz, this.attackYaw(len), len);
-      this.sight.position = [mz[0] + Math.sin(yaw) * len / 2, mz[1] - 0.02, mz[2] + Math.cos(yaw) * len / 2];
-      this.sight.rotation = [0, yaw, 0]; this.sight.scale = [0.04, 0.04, len];
-      this.sight.material.opacity = 0.35 + 0.2 * Math.sin(g.time * 10);
-    }
-    // 섬멸: 등에서 붉은 열기
-    if (X > 0.5 && Math.random() < 0.5) fx.sparks.emit({ position: [this.x - Math.sin(this.yaw) * 0.4 * this.size, 1.5 * this.size, this.z - Math.cos(this.yaw) * 0.4 * this.size], velocity: [(Math.random() - 0.5) * 2, 3, (Math.random() - 0.5) * 2], life: 0.35, size: 2, sizeEnd: 1, color: [1, 0.8, 0.3], colorEnd: [1, 0.2, 0.1], emissive: 1, gravity: -0.3 });
-    // 변형 순간: 몸이 살짝 움찔
-    if (this.transformT > 0) { const t = this.transformT / 0.35; m.upper.position[1] += Math.sin(t * Math.PI) * 0.12; }
-  }
-
-  // ---- 조준 가이드: 주무장이 실제로 닿는 범위를 바닥에 그린다 ----
-  //  부채꼴 무기(화염, 베기, 채찍) = 양쪽 테두리 + 끝 호, 총/빔 = 화살표 한 줄. 쏘는 중엔 더 밝게
-  updateAimGuide() {
-    const g = this.game, st = this.stats;
-    if (!this.guide) {
-      this.guide = [];
-      for (let i = 0; i < 14; i++) { const m = g.scene.add(new Mesh(Geometry.box(1, 1, 1, [1, 1, 1]), new Material({ emissive: 1, outline: false, castShadow: false }))); m.visible = false; this.guide.push(m); }
-    }
-    let n = 0;
-    const bar = (x0, z0, x1, z1, w, col, op) => {
-      const m = this.guide[n++]; if (!m) return;
-      const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
-      m.position = [(x0 + x1) / 2, 0.08, (z0 + z1) / 2]; m.rotation = [0, Math.atan2(dx, dz), 0]; m.scale = [w, 0.03, len];
-      m.material.color = col.map((c) => c * op); m.visible = true; // 반투명은 디더링으로 점선이 돼서 밝기로 조절
-    };
-    const show = g.state === 'play' && !g.attract && this.mode !== 'snipe'; // 저격 모드는 자체 조준선
-    const w = g.weapons.primary;
-    if (show) {
-      const L = w ? lvOf(w) : null, W = w ? WEAPONS[w.id] : null;
-      const yaw = this.attackYaw(W ? W.range * st.rangeMul : 4);
-      const firing = g.ctl?.attack || g.weapons.swingLock > 0;
-      const col = this.mouseActive ? [1, 0.6, 0.15] : [0.5, 0.9, 1], op = firing ? 0.7 : 0.45;
-      const x = this.x, z = this.z, r0 = this.r + 0.3;
-      let reach, half;
-      if (!w) { reach = 1.9 * st.areaMul; half = 0.95; }                                       // 주먹
-      else if (L.cone) { reach = W.range * st.rangeMul * (L.far || 1); half = (L.cone * st.areaMul) / 2; } // 화염
-      else if (L.arc && L.reach) { reach = L.reach * st.rangeMul; half = L.arc / 2; }          // 채찍
-      else if (L.arc) { reach = L.radius * st.areaMul; half = Math.min(3.1, L.arc / 2); }      // 사벨
-      if (reach) {
-        const pt = (a, r) => [x + Math.sin(a) * r, z + Math.cos(a) * r];
-        for (const s of [-1, 1]) { const a = pt(yaw + s * half, Math.max(r0, reach * 0.78)), b = pt(yaw + s * half, reach); bar(a[0], a[1], b[0], b[1], 0.1, col, op); } // 끝 모서리만
-        const seg = Math.max(3, Math.min(10, Math.round(half * 4)));
-        for (let i = 0; i < seg; i++) { const a = pt(yaw - half + (2 * half * (i + 0.2)) / seg, reach), b = pt(yaw - half + (2 * half * (i + 0.8)) / seg, reach); bar(a[0], a[1], b[0], b[1], 0.1, col, op); } // 끊어진 호: 닿는 거리만 알려 주고 전투를 가리지 않는다
-      } else {
-        // 총/빔: 6칸까지 가는 화살표
-        const len = Math.min(6, W.range * st.rangeMul), [ex, ez] = [x + Math.sin(yaw) * len, z + Math.cos(yaw) * len];
-        bar(x + Math.sin(yaw) * r0, z + Math.cos(yaw) * r0, ex, ez, 0.12, col, op);
-        for (const s of [-1, 1]) bar(ex, ez, ex - Math.sin(yaw + s * 0.5) * 0.7, ez - Math.cos(yaw + s * 0.5) * 0.7, 0.16, col, op);
-      }
-    }
-    for (let i = n; i < this.guide.length; i++) this.guide[i].visible = false;
-  }
-
-  // ---- 오버드라이브 ----
-  addOd(v) { if (this.odT > 0 || this.game.featOn?.('od') === false) return; const was = this.od >= 1; this.od = Math.min(1, this.od + v * (1 + (this.ups._mod || 0) * 0.15)); if (!was && this.od >= 1) { this.game.ui.toast('오버드라이브!', 'i_od'); this.game.sfx.play('ready'); } }
-  overdrive() {
-    const g = this.game, fx = g.fx;
-    if (this.od < 1 || this.odT > 0 || g.featOn?.('od') === false) return false; // 첫 판: 깊이 2 에서 열림 (tutorial.js)
-    this.od = 0; this.odT = 8;
-    this.ups._od = 1; this.refreshStats();
-    this.invuln = Math.max(this.invuln, 0.8);
-    g.enemies.blast(this.x, this.z, 6.5 * this.stats.areaMul, 60 * this.stats.dmgMul, false, 0.12);
-    fx.light([this.x, 2, this.z], [1, 0.6, 0.25], 5, 1, 0.22);
-    fx.addTrauma(0.5); g.hitStop(0.12);
-    return true;
-  }
-  updateOverdrive(dt) {
-    const g = this.game, fx = g.fx;
-    if (this.odT <= 0) return;
-    this.odT -= dt;
-    // 발 구르기: 주변을 주기적으로 날린다
-    this.stompT -= dt;
-    if (this.stompT <= 0) {
-      this.stompT = 0.45;
-      const R = 3.2 * this.size * this.stats.areaMul;
-      g.enemies.each(this.x, this.z, R, (e) => { const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1; g.enemies.hit(e, 22 * this.stats.dmgMul, dx / d, dz / d, 10, { noNum: true, launch: 4 }); });
-      fx.ring(this.x, 0.12, this.z, R, [1, 0.55, 0.2], 0.25);
-      fx.dust(this.x, this.z, 3);
-      fx.addTrauma(0.04);
-    }
-    if (Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 1.6 * this.size, Math.random() * 2.5 * this.size, this.z + (Math.random() - 0.5) * 1.6 * this.size], velocity: [0, 3, 0], life: 0.4, size: 3, sizeEnd: 1, color: [1, 0.85, 0.4], colorEnd: [1, 0.3, 0.1], emissive: 1, gravity: 0 });
-    if (this.odT <= 0) { this.odT = 0; this.ups._od = 0; this.refreshStats(); }
-  }
-
-  lookAt(yaw, hold = 0.45) { this.aimGoal = yaw; this.aimHold = hold; }
-  kick(x, z) { this.ex += x; this.ez += z; }
-  // 공격하며 앞으로 내딛기 (하데스식 전진 베기)
-  lunge(yaw, power) { this.ex += Math.sin(yaw) * power; this.ez += Math.cos(yaw) * power; this.yaw = yaw; }
-  heal(v) {
-    const before = this.hp;
-    this.hp = Math.min(this.stats.maxHp, this.hp + v);
-    if (this.hp - before >= 1) this.game.fx.number([this.x, 2.2, this.z], this.hp - before, { color: [0.4, 1, 0.5] });
-  }
-
-  // 총구는 기체 중심에서 벗어나 있다 (오른팔). 중심 기준 방향 yaw 로 노린 자리에 탄이 모이게 총구 기준 방향으로 바꾼다
-  //  거리는 그 방향에 걸리는 가장 가까운 적까지, 없으면 사거리의 60%
-  muzzleYaw(mz, yaw, range = 12) {
-    const s = Math.sin(yaw), c = Math.cos(yaw);
-    let D = range * 0.6;
-    const see = (e) => {
-      const dx = e.x - this.x, dz = e.z - this.z, t = dx * s + dz * c;
-      if (t > 1 && t < range && Math.abs(dx * c - dz * s) < e.r + 0.5 && (!see.t || t < see.t)) see.t = D = t;
-    };
-    for (const e of this.game.enemies.list) if (!e.dead && !e.under) see(e);
-    const B = this.game.enemies.boss; if (B && B.y < 3) see(B);
-    D = Math.max(D, 2.5 * this.size);
-    const to = Math.atan2(this.x + s * D - mz[0], this.z + c * D - mz[2]);
-    return yaw + Math.max(-0.3, Math.min(0.3, angDiff(to, yaw))); // 코앞의 적이라도 총이 옆으로 꺾이지 않게
-  }
-
-  // 공격 방향: 마우스 > 조준 보조(앞쪽 부채꼴 안의 적) > 바라보는 방향
-  attackYaw(range = 12) {
-    const g = this.game;
-    if (this.mouseActive) return this.mouseYaw;
-    const base = this.moveMag > 0.2 ? this.moveYaw : this.yaw;
-    const cone = 1.25;
-    let best = null, bs = 1e9;
-    const consider = (e, r) => {
-      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) - r;
-      if (d > range) return;
-      const a = Math.atan2(dx, dz), da = Math.abs(angDiff(a, base));
-      if (da > cone && d > 4.5) return;
-      const s = d * (1 + da * 1.5);
-      if (s < bs) { bs = s; best = a; }
-    };
-    for (const e of g.enemies.list) if (e.spawnT > 0.2 && !e.dead) consider(e, e.r);
-    const B = g.enemies.boss;
-    if (B && B.y < 3) consider(B, B.r);
-    return best ?? base;
-  }
-
-  hurt(dmg, dx, dz) {
-    const g = this.game;
-    if (this.invuln > 0 || this.dashT > 0 || g.state !== 'play') return false;
-    const fx = g.fx;
-    if (this.shieldReady) {
-      this.shieldReady = false; this.shieldT = this.stats.shieldCd;
-      this.invuln = 0.6;
-      fx.ring(this.x, 1.2, this.z, 2.6, [0.5, 0.9, 1], 0.3);
-      fx.light([this.x, 1.5, this.z], [0.5, 0.9, 1], 5, 1, 0.3);
-      fx.hitSpark([this.x, 1.4, this.z], [0.5, 0.9, 1], 10);
-      g.ui.toast('막음', 'i_shield'); g.sfx.play('shield');
-      return true;
-    }
-    const d = Math.max(1, Math.round((dmg - this.stats.armor) * (this.odT > 0 ? 0.35 : 1) * (this.stats.dmgTaken || 1)));
-    g.stats.taken += Math.min(d, this.hp);
-    this.hp -= d;
-    this.invuln = 1.0; this.hitFlash = 0.18;
-    const l = Math.hypot(dx, dz) || 1, kr = 1 - this.stats.knockResist;
-    this.kick((dx / l) * 9 * kr, (dz / l) * 9 * kr);
-    fx.number([this.x, 2.4, this.z], d, { color: [1, 0.3, 0.3], big: true, pin: true });
-    g.sfx.play('hurt');
-    fx.hitSpark([this.x, 1.3, this.z], [1, 0.4, 0.3], 8);
-    // 내가 맞은 건 확실하게: 붉은 8갈래 섬광 + 충격 고리
-    fx.flare([this.x, 1.3 * (this.size || 1), this.z], 'star8', [1, 0.25, 0.2], 3.2, 0.25, { spin: 3 });
-    fx.ring(this.x, 0.15, this.z, 2.2, [1, 0.3, 0.25], 0.25);
-    fx.addTrauma(0.45);
-    g.hitStop(0.07);
-    g.ui.hurtFlash();
-    if (this.hp <= 0 && !this.revived && g.meta.level('revive')) {
-      // 비상 재기동: 런마다 한 번
-      this.revived = true; this.hp = Math.round(this.stats.maxHp * 0.4); this.invuln = 2.5;
-      g.enemies.blast(this.x, this.z, 6, 80 * this.stats.dmgMul, false, 0.05);
-      g.ui.banner('비상 재기동!', false, 'power'); g.sfx.play('overdrive'); g.slowMo(0.8);
-    }
-    if (this.hp <= 0) { this.hp = 0; g.gameOver(); }
-    return true;
-  }
-
-  update(dt, input, ctl) {
-    const g = this.game, st = this.stats, fx = g.fx, cam = g.engine.camera;
-    const ax = input.axis();
-    const dir = g.botAxis ? [g.botAxis.x, 0, g.botAxis.z] : cam.groundDirection(ax.x, ax.y); // botAxis: 밸런스 시뮬용
-    const mag = Math.hypot(dir[0], dir[2]);
-    this.moveMag = mag;
-    if (mag > 0.2) this.moveYaw = Math.atan2(dir[0], dir[2]);
-    const legs = this.loadout.legs, anim = LEGS[legs]?.anim || 'walk'; // walk/roll/hover/wheel/jet/rotor
-
-    // ---- 대시 ----
-    if (ctl.dash && this.charges > 0 && this.dashT <= 0) {
-      let dx = dir[0], dz = dir[2];
-      if (mag < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
-      const l = Math.hypot(dx, dz) || 1;
-      this.dashDir = [dx / l, dz / l];
-      this.dashT = 0.17; this.dashId++; this.game.sfx.play('dash');
-      this.invuln = Math.max(this.invuln, 0.3);
-      this.charges--;
-      this.yaw = Math.atan2(dx, dz);
-      fx.ring(this.x, 0.12, this.z, 1.6, [0.5, 0.9, 1], 0.22);
-      for (let i = 0; i < 5; i++) fx.dust(this.x, this.z, 1);
-      fx.light([this.x, 0.8, this.z], [0.4, 0.8, 1], 3.5, 0.7, 0.15);
-      // 출발: 뒤쪽으로 추진 화염이 확 터진다
-      const sz0 = this.size || 1;
-      for (let i = 0; i < 16; i++) { const sp = 6 + Math.random() * 8, sx = (Math.random() - 0.5) * 3; fx.trail.emit({ position: [this.x - this.dashDir[0] * 0.5 * sz0, 0.9 * sz0, this.z - this.dashDir[1] * 0.5 * sz0], velocity: [-this.dashDir[0] * sp + this.dashDir[1] * sx, Math.random() * 2, -this.dashDir[1] * sp - this.dashDir[0] * sx], life: 0.18 + Math.random() * 0.15, size: 3 + Math.random() * 3, sizeEnd: 1, color: [1, 0.95, 0.7], colorEnd: [1, 0.4, 0.1], emissive: 1, gravity: 0 }); }
-      // 속도선: 진행 반대 방향으로 가는 줄기 + 출발점 십자 섬광
-      fx.flare([this.x, 0.9 * sz0, this.z], 'star4', [0.6, 0.95, 1], 1.6 * sz0, 0.14);
-      fx.streaks([this.x, 0.9 * sz0, this.z], 8, [0.55, 0.9, 1], { dir: [-this.dashDir[0], -this.dashDir[1]], spread: 0.7, speed: [14, 24], len: 0.9, life: 0.2, up: 0.15, width: 0.8 });
-      this.dashLean = 1;
-      this.ghostT = 0;
-      g.weapons.cancelCombo?.();
-    }
-    if (this.charges < st.dashCharges) { this.chargeT += dt; if (this.chargeT >= st.dashCd) { this.charges++; this.chargeT = 0; } }
-    else this.chargeT = 0;
-
-    this.attackSlow = Math.max(0, this.attackSlow - dt);
-    const speed = st.speed * (this.attackSlow > 0 ? 0.45 : 1) * (this.slowK || 1); // slowK: 흡착 드론 (troops.js leech)
-    this.slowK = 1;
-    if (this.dashT > 0) {
-      this.dashT -= dt;
-      const sp = st.dashSpeed;
-      this.vx = this.dashDir[0] * sp; this.vz = this.dashDir[1] * sp;
-      this.ghostT -= dt;
-      if (this.ghostT <= 0) { this.ghostT = 0.035; this.snapGhost(); }
-      const szd = this.size || 1;
-      for (let i = 0; i < 3; i++) fx.trail.emit({ position: [this.x - this.dashDir[0] * 0.45 * szd + (Math.random() - 0.5) * 0.3, (1.1 + Math.random() * 0.3) * szd, this.z - this.dashDir[1] * 0.45 * szd + (Math.random() - 0.5) * 0.3], velocity: [-this.dashDir[0] * 7, 0.3, -this.dashDir[1] * 7], life: 0.16, size: 4, sizeEnd: 1, color: [0.8, 1, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
-      if (this.dashT <= 0) {
-        this.vx = this.dashDir[0] * st.speed * 0.6; this.vz = this.dashDir[1] * st.speed * 0.6;
-        for (let i = 0; i < 6; i++) fx.dust(this.x + this.dashDir[0] * 0.4, this.z + this.dashDir[1] * 0.4, 1); // 브레이크 먼지
-      }
-    } else {
-      const k = 1 - Math.exp(-st.accel * dt);
-      this.vx += (dir[0] * speed - this.vx) * k;
-      this.vz += (dir[2] * speed - this.vz) * k;
-    }
-    this.x += (this.vx + this.ex) * dt; this.z += (this.vz + this.ez) * dt;
-    const ek = Math.exp(-9 * dt);
-    this.ex *= ek; this.ez *= ek;
-    g.rooms.clamp(this, this.r, true);
-
-    // ---- 방향: 하체는 이동 방향, 상체는 조준 방향 ----
-    const spd = Math.hypot(this.vx, this.vz);
-    if (mag > 0.2 && this.dashT <= 0 && this.attackSlow <= 0) this.yaw = dampAngle(this.yaw, this.moveYaw, anim === 'roll' ? 7 : anim === 'wheel' ? 10 : 16, dt);
-    this.aimHold -= dt;
-    if (this.aimHold <= 0) {
-      if (this.mouseActive) this.aimGoal = this.mouseYaw;
-      else if (mag > 0.2) this.aimGoal = this.moveYaw;
-      else this.aimGoal = this.yaw;
-    }
-    this.aimYaw = dampAngle(this.aimYaw, this.aimGoal, 24, dt);
-
-    // ---- 타이머 ----
-    this.invuln = Math.max(0, this.invuln - dt);
-    this.hitFlash = Math.max(0, this.hitFlash - dt);
-    this.buildFlash = Math.max(0, this.buildFlash - dt);
-    if (st.shieldCd && !this.shieldReady) { this.shieldT -= dt; if (this.shieldT <= 0) { this.shieldReady = true; this.shieldT = 0; fx.ring(this.x, 1.2, this.z, 1.8, [0.5, 0.9, 1], 0.25); } }
-
-    // ---- 이동 이펙트 ----
-    const moveK = Math.min(1, spd / st.speed);
-    // 제트: 등 아래로 추진 화염
-    if (anim === 'jet' && Math.random() < 0.7) fx.trail.emit({ position: [this.x - Math.sin(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3, 0.5 * this.size, this.z - Math.cos(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3], velocity: [-Math.sin(this.yaw) * 4, -1.5, -Math.cos(this.yaw) * 4], life: 0.18, size: 3, sizeEnd: 1, color: [1, 0.9, 0.6], colorEnd: [1, 0.4, 0.15], emissive: 1, gravity: 0 });
-    if (anim === 'rotor' && Math.random() < 0.12) fx.dust(this.x + (Math.random() - 0.5) * 1.6, this.z + (Math.random() - 0.5) * 1.6, 1);
-    if (anim === 'hover' && Math.random() < 0.6) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.8, 0.15, this.z + (Math.random() - 0.5) * 0.8], velocity: [-this.vx * 0.2, 0.2, -this.vz * 0.2], life: 0.25, size: 2, sizeEnd: 1, color: [0.6, 0.95, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
-    if ((anim === 'roll' || anim === 'wheel') && moveK > 0.3 && Math.random() < 0.35) fx.dust(this.x - Math.sin(this.yaw) * 0.7, this.z - Math.cos(this.yaw) * 0.7, 1);
-    const prevPhase = this.anim.phase;
-    this.animate(dt, moveK);
-    if (anim === 'walk' && Math.floor(prevPhase / Math.PI) !== Math.floor(this.anim.phase / Math.PI) && moveK > 0.3) fx.dust(this.x, this.z, 2);
-    this.updateOverdrive(dt);
-    this.updateGhosts(dt);
-  }
-
-  // 하체 방향: 허리는 정해진 각도까지만 돌고, 그보다 옆이나 뒤를 보면 다리까지 따라 돈다 (포탑은 끝까지 돈다)
-  //  움직임과 사격 방향(yaw, aimYaw)은 그대로 두고 보이는 몸만 정한다. waist = 하체 기준 상체 각도
-  bodyYaw(dt, moveK) {
-    const anim = LEGS[this.loadout.legs]?.anim || 'walk';
-    if (this.game.state === 'hangar') { this.waist = 0; return this.face = this.yaw; }
-    const lim = FRAMES[this.loadout.frame]?.hatch ? 9 : anim === 'walk' ? 0.8 : anim === 'roll' || anim === 'wheel' ? 1.1 : 0.3;
-    let goal = this.yaw;
-    if (this.dashT <= 0) {
-      const d = Math.abs(angDiff(this.aimYaw, this.yaw));
-      this.backing = lim < 9 && moveK > 0.15 && d > (this.backing ? 1.5 : 1.9);   // 뒤를 보며 물러날 때는 뒷걸음
-      if (this.backing) goal += Math.PI;
-      const r = angDiff(this.aimYaw, goal);
-      if (Math.abs(r) > lim) goal = this.aimYaw - Math.sign(r) * lim;
-    }
-    this.face = dampAngle(this.face ?? this.yaw, goal, this.sw?.t > 0 ? 26 : 15, dt);
-    const r = angDiff(this.aimYaw, this.face), m = lim + 0.3;
-    this.waist = Math.max(-m, Math.min(m, r));
-    return this.face;
-  }
-
-  // 베기 자세. weapons.js animSwing 이 매 프레임 칼 각도(rel: 몸 정면 기준)와 회전량(spin)을 넣어 주면
-  //  골반 → 허리 → 어깨 → 손목으로 나눠 싣는다. 끝나면 잠깐 멈췄다(잔심) 부드럽게 돌아온다
-  setSwing(q) { Object.assign(this.sw, q, { t: 0.13 }); }
-  swingPose(dt) {
-    const S = this.sw;
-    S.t -= dt;
-    const on = S.t > 0, to = (key, v, r) => { S[key] += (v - S[key]) * (1 - Math.exp(-r * dt)); };
-    const lim = (v, a) => Math.max(-a, Math.min(a, v)), bell = on ? Math.sin(Math.PI * Math.min(1, S.k)) : 0;
-    const walk = (LEGS[this.loadout.legs]?.anim || 'walk') === 'walk', rel = on ? S.rel : 0, r = on ? 60 : 9;
-    if (!on || !S.fin) S.spin = angDiff(S.spin, 0) * Math.exp(-14 * dt);
-    to('body', lim(rel * 0.18, 0.35), r); to('twist', lim(rel * 0.3, 0.6), r); to('arm', lim(rel * 0.34, 0.75), r);
-    // 손목은 나머지 각도를 채운다 (칼끝이 궤적과 맞게)
-    if (on && !S.fist) S.hand = lim(rel - S.body - S.twist - S.arm, 1.3); else to('hand', 0, 9);
-    to('step', on && walk ? (S.fin ? 0 : -S.dir * 0.9) : 0, on ? 22 : 7);
-    to('crouch', on && walk ? (S.fin ? 0.15 : 0.4) : 0, on ? 22 : 7);
-    S.hop = S.fin && walk ? bell : 0;
-    to('tilt', on ? S.dir * (S.fin ? 0.2 * bell : -0.1) : 0, on ? 24 : 9);
-    to('dip', on ? 0.16 : 0, on ? 24 : 9);
-    to('reach', on ? (S.fist ? 0.55 : 0.34) : 0, on ? 34 : 9);
-    // 1타는 위에서 아래로, 2타는 아래에서 위로 올려 벤다. 칼날은 비스듬한 면(tiltK, weapons.js animSwing)을 따라간다
-    const sn = Math.sin(lim(rel, 1.57));
-    to('lift', on ? S.fin ? 0.3 : 0.24 - sn * 0.28 : 0, on ? 40 : 8);
-    to('pitch', on && !S.fist ? Math.asin(Math.sin(S.tiltK || 0) * 1.4 * sn) : 0, on ? 60 : 9);
-    const other = S.slot === 'armL' ? 'armR' : 'armL', free = !this.loadout.modules.shield && !this.mech.slotInfo[other];
-    S.arms = Math.abs(S.arm) + S.reach + S.lift < 0.004 ? null : { [S.slot]: { yaw: S.arm, reach: S.reach, lift: S.lift, flat: !S.fist }, [other]: free ? { yaw: -S.arm * 0.7, reach: -S.reach * 0.5, lift: S.lift * 0.7 } : null };
-    return S;
-  }
-
-  animate(dt, moveK) {
-    const m = this.mech, g = this.game;
-    if (g.state !== 'hangar') this.size += (this.sizeGoal - this.size) * Math.min(1, dt * 3); else this.size = 1;
-    this.place();
-    const S = this.swingPose(dt), body = this.bodyYaw(dt, moveK) + S.body + S.spin;
-    m.root.rotation[1] = body;
-    const c = Math.cos(body), s = Math.sin(body);
-    const fwd = (this.vx * s + this.vz * c) / 10, side = (this.vx * c - this.vz * s) / 10;
-    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.waist + S.twist, dir: angDiff(this.yaw, body), step: S.step, arms: S.arms, since: (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w?.fireT !== undefined ? g.time - w.fireT : 9; }, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0, S.hop), crouch: Math.max(this.mk?.snipe || 0, S.crouch) });
-    animateWeapons(m, g.time, dt, (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w && w.fireT !== undefined ? g.time - w.fireT : 9; });
-    // 대시: 앞으로 확 숙였다가 복귀 / 사격 반동: 상체가 뒤로 젖혀짐
-    this.dashLean = Math.max(0, (this.dashLean || 0) - dt * 4);
-    this.recoil = Math.max(0, (this.recoil || 0) - dt * 5);
-    m.body.rotation[0] += this.dashLean * 0.55 + S.hop * 0.25; m.body.rotation[2] += S.tilt; m.body.position[1] += S.hop * 0.42;
-    m.upper.rotation[0] = -this.recoil * 0.5 + S.dip;
-    m.upper.position[1] = this.upperY;
-    m.upper.position[2] = -this.recoil * 0.12;
-    this.applyModePose?.(dt);
-    this.updateAimGuide();
-    for (const w of g.weapons.list) {
-      const si = m.slotInfo[w.slot];
-      if (!si) continue;
-      if (w.id !== 'saber') si.inner.position[2] = -(w.kick || 0) * 0.5;
-      if (w.id === 'saber' || w.id === 'rod') { si.inner.rotation[1] = w.slot === S.slot ? S.hand : 0; si.inner.rotation[0] = w.slot === S.slot ? S.pitch : 0; }
-      // 어깨/등/허리 포는 목표 쪽으로 돌았다가 쉴 때 천천히 앞으로 돌아온다. 머리 쪽으로 돌 때는 살짝 들어 올려 넘긴다
-      if (SWIVEL.has(w.id) && !w.slot.startsWith('arm')) {
-        const busy = g.time - (w.trackT ?? -9) < 0.6, goal = busy ? angDiff(w.trackYaw, this.aimYaw) : 0;
-        w.sw = dampAngle(w.sw || 0, goal, busy ? 18 : 4, dt);
-        const rel = w.sw = angDiff(w.sw, 0), sd = w.slot.endsWith('L') ? -1 : w.slot.endsWith('R') ? 1 : 0;
-        si.y0 ??= si.inner.position[1];
-        si.inner.rotation[1] = rel;
-        si.inner.position[1] = si.y0 + (sd ? Math.max(0, -sd * Math.sin(rel)) * 0.24 : 0);
-        const k = -(w.kick || 0) * 0.5; si.inner.position[0] = Math.sin(rel) * k; si.inner.position[2] = Math.cos(rel) * k; // 반동도 포신 방향으로
-      }
-      // 쏜 순간: 그 무기의 발광 부분이 번쩍 + 살짝 커졌다 돌아온다 (어느 무기가 쐈는지 기체에서 보이게)
-      const ft = g.time - (w.fireT ?? -9), fl = ft < 0.1;
-      if (si.blade && w.id !== 'saber') si.blade.material.color = fl ? [2.2, 2.2, 2.2] : [1, 1, 1];
-      if (w.id !== 'saber' && w.id !== 'rod' && w.swing === undefined && si.base) { const b = si.base * (1 + Math.max(0, 0.12 - ft) * 1.6); si.inner.scale = [b, b, b]; }
-    }
-    // 무적 시간: 몸은 그대로 보이고 하늘색으로 은은하게 반짝인다 (투명하게 깜빡이면 내 기체를 놓친다)
-    const inv = this.invuln > 0 && this.hitFlash <= 0 ? 0.5 + 0.5 * Math.sin(g.engine.time * 26) : 0;
-    const hf = this.hitFlash > 0, bf = this.buildFlash > 0;
-    for (const mesh of m.meshes) {
-      const od = this.odT > 0 ? 0.1 + 0.08 * Math.sin(g.engine.time * 12) : 0;
-      const hw = this.hitFlash > 0.11;
-      mesh.material.color = hw ? [2.4, 2.4, 2.4] : hf ? [2.2, 0.45, 0.4] : bf ? [0.9 + this.buildFlash * 3, 1.2 + this.buildFlash * 3, 2 + this.buildFlash * 2] : od ? [1 + od * 2, 1 + od, 1 - od] : inv ? [1 + inv * 0.25, 1 + inv * 0.5, 1 + inv * 0.75] : [1, 1, 1];
-      mesh.material.emissive = hf ? 1 : bf ? this.buildFlash * 1.5 : od || inv * 0.22;
-    }
-    for (const gl of m.glows) gl.material.color = [1, 1, 1].map((v) => v * (0.85 + Math.random() * 0.3));
-    if (m.bubble) {
-      m.bubble.visible = this.shieldReady;
-      m.bubble.material.rim = 0.7 + Math.sin(g.engine.time * 4) * 0.2;
-    }
-    m.root.updateWorld();
-  }
-
-  snapGhost() {
-    const gh = this.ghosts.reduce((a, b) => (a.t > b.t ? a : b));
-    gh.t = 0;
-    gh.meshes.forEach((m, i) => { m.matrix.set(gh.src[i].world); m.visible = gh.src[i].visible; });
-  }
-  updateGhosts(dt) {
-    for (const gh of this.ghosts) {
-      if (gh.t >= 1) continue;
-      gh.t += dt / 0.28;
-      const vis = gh.t < 1;
-      for (const m of gh.meshes) { if (!vis) m.visible = false; m.material.opacity = 0.55 * (1 - gh.t); }
-    }
-  }
-}
-
-return { STAT_UPS, MODES, MODE_ORDER, computeStats, Player };
-})();
-
-__m["game/chips.js"] = (() => {
-// 효과를 글 대신 [아이콘 + 짧은 값] 으로: 카드, 격납고, 정비 기지, 일시정지가 같이 쓴다
-//  chipify('체력 +40, 방어 +1, 속도 -10%')  → [['i_hp', '+40'], ['i_shield', '+1'], ['i_speed', '-10%', 'bad']]
-//  weaponChips('mg', 1, 3)                 → 단계 사이에 바뀐 수치만 골라 보여준다
-
-const { WEAPONS, EVOLUTIONS } = __m["game/weapons.js"];
-
-// 낱말 → 아이콘 (위에서부터 먼저 맞는 것). inv: 줄어드는 게 좋은 값
-const WORDS = [
-  [/대시 (재충전|충전 시간)|대시충전/, 'i_dash', true], [/특수기 재충전/, 'i_burst', true], [/경험치/, 'xp'], [/고철/, 'i_gear'], [/정비 포인트/, 'i_gear'], [/회수( 범위)?/, 'i_magnet'],
-  [/받는 피해/, 'i_shield', true], [/(최대 )?체력|즉시 회복|회복량|수리( 키트)?/, 'i_hp'], [/방어/, 'i_shield'], [/넉백/, 'i_shield'], [/대시/, 'i_dash'], [/(이동 )?속도|기동/, 'i_speed'],
-  [/치명타?( 확률)?/, 'i_range'], [/(모든 무기 )?(발사|휘두르기)[^+\-]*속도|연사|재장전|쿨/, 'i_rate'], [/사거리/, 'i_range'], [/관통/, 'i_pierce'], [/범위|굵기/, 'i_area'],
-  [/물량|비트/, 'i_count'], [/오버드라이브/, 'i_od'], [/피해|화력/, 'i_dmg'], [/시간/, 'i_clock'], [/중간 보스|타이탄|수호자/, 'i_skull'], [/폭발/, 'i_bomb'],
-];
-function chipify(text) {
-  const out = [];
-  for (const part of String(text).split(/[,.] ?(?=\D|$)/)) {
-    const s = part.trim(); if (!s) continue;
-    const num = s.match(/[+\-×]\s?\d+(\.\d+)?%?p?/), w = WORDS.find((q) => q[0].test(s));
-    if (num && w) out.push([w[1], num[0], (num[0][0] === '-') !== !!w[2] ? 'bad' : '']);
-    else out.push([w ? w[1] : '', s, w ? '' : 'text']);
-  }
-  return out;
-}
-
-// 무기: 레벨 표의 항목 → 아이콘. pct: 비율로, 아니면 개수로
-const KEYS = [
-  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['march', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
-  ['chains', 'i_pierce'], ['bounce', 'i_pierce'], ['pierce', 'i_pierce'], ['burn', 'i_bomb', 1], ['aoe', 'i_area', 1], ['radius', 'i_area', 1], ['width', 'i_area', 1], ['size', 'i_area', 1], ['cone', 'i_area', 1],
-  ['reach', 'i_range', 1], ['len', 'i_range', 1], ['arc', 'i_area', 1], ['dur', 'i_clock', 1], ['spin', 'i_rate', 1],
-];
-function weaponChips(id, from, to, max = 3) {
-  const W = WEAPONS[id], a = W.levels[from - 1], b = to === 'evo' ? EVOLUTIONS[id].stats : W.levels[to - 1], out = [], seen = new Set();
-  for (const [k, ic, mode] of KEYS) {
-    const x = a[k], y = b[k];
-    if (y === undefined || x === y || seen.has(ic)) continue;
-    let v;
-    if (mode === 2) v = Math.round((x / y - 1) * 100); else if (mode) v = Math.round((y / (x || 1) - 1) * 100); else v = y - (x || 0);
-    if (v <= 0 || (mode && v < 5)) continue;
-    seen.add(ic); out.push([ic, mode ? `+${v}%` : `+${v}`, '', v / (mode ? 100 : 2)]);
-  }
-  return out.sort((p, q) => (q[0] === 'i_count') - (p[0] === 'i_count') || q[3] - p[3]).slice(0, max);
-}
-
-// 처음 얻는 부품: 무엇을 하는지 아주 짧게 (열두 글자 안팎)
-const SHORT = {
-  mg: '빠른 연사', shotgun: '가까이서 산탄', missile: '유도 미사일', laser: '전부 꿰뚫는 빔', saber: '3단 베기', flamer: '불길, 화상', rod: '끌어당기는 채찍',
-  saw: '몸 주위를 도는 톱날', tesla: '번개가 옮겨 감', mine: '지뢰 뿌리기', disc: '돌아오는 원반', stomp: '땅을 찍어 날리기', gravity: '빨아들이는 우물', gauss: '제일 센 적 저격', turret: '빙빙 도는 레이저',
-  cluster: '흩어지는 포탄', ricochet: '튕기는 탄', cannon: '폭발하는 포탄', funnel: '알아서 쏘는 비트', harpoon: '작살로 꿰어 묶기', frost: '얼려서 부수기', drill: '파고드는 드릴',
-  shield: '한 대 막아 주기', spike: '들이받아 피해', chain: '처치하면 폭발',
-};
-const EVO_SHORT = {
-  mg: '총열 4개, 관통', shotgun: '산탄마다 폭발', missile: '10발 일제 사격', laser: '빔 3줄', saber: '참격파가 날아감', funnel: '비트 8기', flamer: '푸른 불길', rod: '감전 채찍', saw: '톱날 8개', tesla: '번개 두 줄기',
-  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 4기', cannon: '폭발이 앞으로 행진',
-};
-
-return { chipify, weaponChips, SHORT, EVO_SHORT };
-})();
-
-__m["game/upgrades.js"] = (() => {
-// 업그레이드 카드: 무기 / 몸통 모듈 / 시스템(스탯) 중에서 뽑기 + 적용
-//  kind 필터: 'part'(무기·모듈) / 'system'(스탯) / 'any'
-//  각 카드에는 그림이 붙는다: 무기·모듈 = 엔진으로 렌더한 3D 픽셀 썸네일, 스탯 = 도트 아이콘
-
-const { WEAPONS, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } = __m["game/weapons.js"];
-const { MODULES, SLOT_IDS, partPreview } = __m["game/parts.js"];
-const { STAT_UPS } = __m["game/player.js"];
-const { pixURL } = __m["game/icons.js"];
-const { weaponChips, SHORT, EVO_SHORT } = __m["game/chips.js"];
-
-// 카드 한 장이 이미 가진 부품을 올리는 단계 수. 카드가 드물게 나오는 대신 한 장이 크게 느껴지게 (main.js 의 xpNeedFor 와 짝)
-const CARD_STEP = 2;
-// 레벨 업이 밀려 있으면 카드 한 번에 묶는다 (game.cardMul = 2): 올리는 단계도 두 배, 새 부품은 그만큼 높은 레벨로
-let mul = 1;
-const up = (lv, max) => Math.min(max, lv + CARD_STEP * mul), first = (max) => Math.min(max, 1 + CARD_STEP * (mul - 1));
-
-// 시작 무기 1 + 런 무기 5 (판넬 비트 포함)
-const MAX_WEAPONS = 6;
-
-// 무기를 놓을 빈 슬롯 (선호 슬롯 우선). 팔 무기 외에는 왼팔(armL)도 마지막 자리로 쓴다
-const SLOT_ORDER = {
-  arm: ['armR', 'armL', 'shR', 'shL'],
-  shoulder: ['shR', 'shL', 'hpR', 'hpL', 'back', 'armL'],
-  hip: ['hpR', 'hpL', 'shR', 'shL', 'back', 'armL'],
-  back: ['back', 'hpL', 'hpR', 'shL', 'shR', 'armL'],
-};
-function freeSlot(weapons, prefer) {
-  const used = new Set(weapons.map((w) => w.slot));
-  return (SLOT_ORDER[prefer] || SLOT_ORDER.arm).find((s) => !used.has(s) && SLOT_IDS.includes(s)) || null;
-}
-const SLOT_NAMES = { armR: '오른팔', armL: '왼팔', shR: '오른 어깨', shL: '왼 어깨', back: '등', hpR: '오른 허리', hpL: '왼 허리' };
-
-function rollChoices(game, kind = 'any', n = 3) {
-  mul = game.cardMul || 1;
-  const p = game.player, ws = game.weapons.list, mods = p.loadout.modules, ups = p.ups;
-  const pool = [];
-  if (kind !== 'system') {
-    // 새 무기 후보: 시작 무기(격납고 전용)와 노획 무기(적에게서만)는 빼고, 후보가 많아도 카드가 무기로 도배되지 않게 가중치를 나눈다
-    const fresh = ws.length < MAX_WEAPONS ? Object.keys(WEAPONS).filter((id) => !WEAPONS[id].starter && !WEAPONS[id].salvage && !ws.some((w) => w.id === id)) : [];
-    const freshW = Math.min(3.2, 18 / (fresh.length || 1));
-    for (const [id, W] of Object.entries(WEAPONS)) {
-      const own = ws.find((w) => w.id === id);
-      if (own) { if (own.level < MAX_LEVEL) { const to = up(own.level, MAX_LEVEL); pool.push({ kind: 'weapon', id, level: to, from: own.level, w: 5, name: W.name, tag: W.tag, desc: W.levels.slice(own.level, to).map((q) => q.up).join(', '), chips: weaponChips(id, own.level, to), slot: own.slot }); }; }
-      else if (fresh.includes(id)) {
-        const slot = freeSlot(ws, W.prefer);
-        if (slot) pool.push({ kind: 'weapon', id, level: first(MAX_LEVEL), w: freshW, name: W.name, tag: W.tag, desc: W.desc, line: SHORT[id], isNew: true, slot });
-      }
-    }
-    for (const [id, M] of Object.entries(MODULES)) {
-      const lv = mods[id] || 0;
-      if (M.salvage && !lv) continue;
-      const to = lv ? up(lv, M.max) : first(M.max);
-      if (lv < M.max) pool.push({ kind: 'module', id, level: to, from: lv, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(to), chips: M.fx(to - lv, to), line: lv ? '' : SHORT[id], isNew: !lv });
-    }
-  }
-  if (kind !== 'part') {
-    for (const [id, U] of Object.entries(STAT_UPS)) {
-      const lv = ups[id] || 0;
-      const to = up(lv, U.max);
-      if (lv < U.max) pool.push({ kind: 'stat', id, level: to, from: lv, w: kind === 'system' ? 3 : 1.6, name: U.name, tag: U.tag, desc: U.desc, chips: U.fx(to - lv), line: SHORT[id] });
-    }
-  }
-  // 진화: 최대 레벨 + 필요한 몸통 부품 → 거의 확정으로 등장
-  const evo = [];
-  if (kind !== 'system') for (const w of ws) {
-    const E = EVOLUTIONS[w.id];
-    if (E && !w.evo && w.level >= MAX_LEVEL && mods[E.need]) evo.push({ kind: 'evolve', id: w.id, level: 0, name: E.name, tag: E.tag, desc: `${WEAPONS[w.id].name} 진화. ${E.desc}`, line: EVO_SHORT[w.id], chips: weaponChips(w.id, w.level, 'evo', 2), slot: w.slot, isEvo: true });
-  }
-  const out = evo.slice(0, 1);
-  while (out.length < n && pool.length) {
-    const sum = pool.reduce((s, c) => s + c.w, 0);
-    let r = Math.random() * sum, i = 0;
-    while ((r -= pool[i].w) > 0) i++;
-    out.push(pool.splice(i, 1)[0]);
-  }
-  while (out.length < n) out.push({ kind: 'heal', id: 'repair', level: 0, name: '긴급 수리', tag: 'REPAIR', desc: '체력 50% 회복', chips: [['i_hp', '+50%']] });
-  for (const c of out) {
-    if (c.kind === 'evolve') { c.where = '무기 진화'; continue; }
-    const arc = ARC_FREE.has(c.id) ? 'any' : slotArc(c.slot || '');
-    c.where = c.kind === 'weapon' ? `${SLOT_NAMES[c.slot] || ''}${c.slot?.startsWith('arm') && WEAPONS[c.id].prefer === 'arm' ? ', 직접 조작' : arc === 'any' ? ', 자동 사격' : `, ${ARCS[arc].name}만 자동 사격 (피해 +${Math.round((ARCS[arc].dmg - 1) * 100)}%)`}` : c.kind === 'module' ? '몸통 부품' : c.kind === 'stat' ? '시스템 튜닝' : '정비';
-  }
-  return out;
-}
-
-// 카드 그림 (dataURL). 썸네일은 엔진으로 한 번 렌더한 뒤 캐시
-function cardImage(game, c) {
-  const paint = game.player.loadout.paint;
-  // 무기는 옆모습 (총 모양이 한눈에)
-  const side = Math.PI / 2 + 0.4;
-  if (c.kind === 'evolve') return game.thumbs.get(`e2-${c.id}-${paint}`, () => partPreview('evolve', c.id, paint), { size: 104, dots: 34, yaw: side });
-  if (c.kind === 'weapon') return game.thumbs.get(`w2-${c.id}-${paint}`, () => partPreview('weapon', c.id, paint), { size: 104, dots: 34, yaw: side });
-  if (c.kind === 'module') return game.thumbs.get(`m2-${c.id}-${paint}`, () => partPreview('module', c.id, paint), { size: 104, dots: 34 });
-  if (c.kind === 'stat') return pixURL(c.id, 6);
-  return pixURL('repair', 6);
-}
-
-// 적용 → 장착 연출 정보 반환 { mode: 'part'|'weld'|'tune', key }
-function applyChoice(game, c) {
-  const p = game.player, lo = p.loadout;
-  if (c.kind === 'evolve') {
-    const w = game.weapons.get(c.id);
-    w.evo = true; w.cd = 0.2;
-    lo.weapons = game.weapons.list.map((q) => ({ id: q.id, slot: q.slot, evo: q.evo }));
-    p.rebuild(false, 'w:' + w.slot);
-    game.weapons.syncBits();
-    return { mode: 'part', key: 'w:' + w.slot };
-  }
-  if (c.kind === 'weapon') {
-    let w = game.weapons.get(c.id);
-    if (w) { w.level = c.level; game.weapons.syncBits(); return { mode: 'weld', key: 'w:' + w.slot }; }
-    const slot = freeSlot(game.weapons.list, WEAPONS[c.id].prefer);
-    w = { id: c.id, level: c.level || 1, slot, cd: 0.3 };
-    game.weapons.list.push(w);
-    lo.weapons = game.weapons.list.map((q) => ({ id: q.id, slot: q.slot, evo: q.evo }));
-    p.rebuild(false, 'w:' + slot);
-    return { mode: 'part', key: 'w:' + slot };
-  }
-  if (c.kind === 'module') {
-    const first = !lo.modules[c.id];
-    lo.modules[c.id] = c.level;
-    p.rebuild(false, 'm:' + c.id);
-    return { mode: first ? 'part' : 'part', key: 'm:' + c.id };
-  }
-  if (c.kind === 'stat') {
-    p.ups[c.id] = c.level;
-    p.refreshStats();
-    if (c.id === 'frame') p.heal(20 * (c.level - (c.from || 0)));
-    return { mode: 'tune' };
-  }
-  p.heal(p.stats.maxHp * 0.5);
-  return { mode: 'weld', key: null };
-}
-
-return { CARD_STEP, MAX_WEAPONS, freeSlot, rollChoices, cardImage, applyChoice };
 })();
 
 __m["game/world.js"] = (() => {
@@ -13146,6 +12418,1102 @@ class Rooms {
 return { ZONES, RUN_ZONES, REWARDS, SPECIALS, ZONE_GIMMICK, CURVE, ROOKIE, curveAt, FIRST, FACTIONS, pickZones, Rooms };
 })();
 
+__m["game/archetypes.js"] = (() => {
+// 기체 계열: 격납고에서 고르는 시작 성향. 계열마다 시작 장비 하나와 고유 규칙 하나가 있다.
+//  규칙은 다른 모듈을 고치지 않고 감싸서 붙인다 (runhooks.js 와 같은 방식)
+//   striker 강습: 대시로 적을 꿰뚫어 베고, 대시 중 처치하면 대시가 바로 찬다
+//   siege   포격: 멈춰 서면 거치 모드. 자동 무기 연사와 사거리가 오른다
+//   carrier 모함: 처치할수록 호위 드론이 늘고, 드론이 대신 맞아 준다
+//   bulwark 중장: 맞을 때마다 반격 충격파, 체력이 낮을수록 화력이 오른다
+
+const { Geometry, Material, InstancedMesh, m4 } = __m["engine/index.js"];
+const { PIX } = __m["game/icons.js"];
+
+const ARCHETYPES = {
+  striker: {
+    name: '강습', tag: 'STRIKER', icon: 'a_striker', color: [0.45, 0.85, 1],
+    rule: '돌파 대시', chips: [['i_dash', '베고 지나감'], ['i_skull', '처치하면 재충전'], ['i_dash', '+1']], ruleDesc: '대시로 적을 꿰뚫고 베어 낸다. 대시 중에 처치하면 대시가 바로 다시 찬다',
+    kitText: '대시 +1회', kit: [], stats: { mul: { dashCd: 0.85, maxHp: 0.9 }, add: { dashCharges: 1 } },
+    flaw: '최대 체력 -10%',
+  },
+  siege: {
+    name: '포격', tag: 'SIEGE', icon: 'a_siege', color: [1, 0.62, 0.25],
+    rule: '거치 포격', chips: [['i_first', '멈추면 포격 자세'], ['i_rate', '+50%'], ['i_bomb', '전차 포신']], ruleDesc: '멈춰 서면 다리를 박고 거치 모드: 자동 무기 연사 +50%, 사거리 +20%, 방어 +2. 움직이면 풀린다',
+    kitText: '전차 포신 장착', kit: [['weapon', 'cannon']], stats: { mul: { speed: 0.92 }, add: {} },
+    flaw: '기동 -8%',
+  },
+  carrier: {
+    name: '모함', tag: 'CARRIER', icon: 'a_carrier', color: [0.45, 1, 0.8],
+    rule: '호위 편대', chips: [['i_skull', '18기마다 드론'], ['i_shield', '대신 맞아 줌'], ['i_count', '비트']], ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
+    kitText: '호위 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
+    flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
+  },
+  bulwark: {
+    name: '중장', tag: 'BULWARK', icon: 'a_bulwark', color: [1, 0.4, 0.35],
+    rule: '반격 장갑', chips: [['i_burst', '맞으면 충격파'], ['i_dmg', '위기에 +50%'], ['i_shield', '장갑판']], ruleDesc: '맞을 때마다 주변으로 반격 충격파. 체력이 낮을수록 화력이 오른다 (최대 +50%)',
+    kitText: '복합 장갑판 Lv1', kit: [['module', 'armor']], stats: { mul: { speed: 0.9, dmgTaken: 0.88 }, add: {} },
+    flaw: '기동 -10%', unlock: { text: '방 6개 돌파', chip: '깊이 6', test: (g) => (g.best?.depth || 0) >= 6 },
+  },
+};
+const ARCH_IDS = Object.keys(ARCHETYPES);
+const archUnlocked = (g, id) => !ARCHETYPES[id]?.unlock || ARCHETYPES[id].unlock.test(g);
+
+Object.assign(PIX, {
+  a_striker: ['....cc....', '...cccc...', '..c.cc.c..', '....cc....', '.c..cc..c.', 'cc..cc..cc', '.c..cc..c.', '....cc....', '...c..c...', '..c....c..'],
+  a_siege:   ['......oo..', '.....oo...', '....oo....', '..#oo#....', '.######...', '.#dddd#...', '.######...', '..#..#....', '.##..##...', '..........'],
+  a_carrier: ['g......g..', '.g....g...', '..gggg....', '..g##g....', '.g####g...', '..g##g....', '..gggg....', '.g....g...', 'g......g..', '..........'],
+  a_bulwark: ['.rrrrrrr..', '.r#####r..', '.r#rrr#r..', '.r#r#r#r..', '.r#rrr#r..', '.r#####r..', '..r###r...', '...r#r....', '....r.....', '..........'],
+});
+
+// 능력치 덧씌우기 (계열 고정치 + 거치/분노 같은 상태)
+function archStatMods(id, p = null) {
+  const A = ARCHETYPES[id] || ARCHETYPES.striker, mul = { ...A.stats.mul }, add = { ...A.stats.add };
+  if (p && id === 'siege' && p.siege) { mul.rateMul = (mul.rateMul || 1) * 1.5; mul.rangeMul = (mul.rangeMul || 1) * 1.2; add.armor = (add.armor || 0) + 2; }
+  if (p && id === 'bulwark' && p.stats?.maxHp) { const k = 1 - Math.max(0, p.hp) / p.stats.maxHp; mul.dmgMul = (mul.dmgMul || 1) * (1 + 0.5 * Math.max(0, k)); }
+  return { mul, add };
+}
+
+const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
+const rr = (a, b) => a + (b - a) * Math.random();
+
+function installArchetypes(game) {
+  const { player: p, enemies: en, fx } = game;
+  const arch = () => (game.state === 'hangar' ? null : game.arch || 'striker');
+
+  // 능력치: 계열 배율
+  //  안쪽 계산은 배율을 뺀 최대 체력으로 견줘서, 그대로 두면 배율이 1보다 작은 계열은 부를 때마다 체력이 찬다. 여기서 다시 정한다
+  wrap(p, 'refreshStats', (orig) => {
+    const prevMax = p.stats?.maxHp, prevHp = p.hp;
+    orig();
+    const id = game.arch || 'striker', { mul, add } = archStatMods(id, p);
+    for (const k in mul) p.stats[k] *= mul[k];
+    for (const k in add) p.stats[k] += add[k];
+    p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp));
+    p.hp = Math.min(p.stats.maxHp, prevMax === undefined || prevHp === undefined ? p.hp : prevHp + Math.max(0, p.stats.maxHp - prevMax));
+  });
+
+  // ---- 호위 드론 (모함) ----
+  const dg = new Geometry();
+  dg.merge(Geometry.box(0.34, 0.16, 0.34, [0.85, 0.9, 0.95]));
+  dg.merge(Geometry.box(0.7, 0.06, 0.14, [0.3, 0.32, 0.4]), { position: [0, 0.02, 0] });
+  dg.merge(Geometry.box(0.16, 0.08, 0.16, [0.45, 1, 0.8]), { position: [0, 0.1, 0.06] });
+  const droneMesh = game.scene.add(new InstancedMesh(dg, new Material({ outline: true, castShadow: true }), 6));
+  game.escorts = [];
+
+  wrap(en, 'kill', (orig, e) => {
+    const was = e.dead || e._killed;
+    orig(e);
+    if (was || game.state !== 'play') return;
+    const a = arch();
+    if (a === 'striker' && (p.dashT > 0 || p.dashGrace > 0) && p._refund !== p.dashId && p.charges < p.stats.dashCharges) {
+      p._refund = p.dashId; p.charges++;
+      fx.ring(p.x, 0.12, p.z, 1.2, [0.45, 0.85, 1], 0.16);
+      game.sfx.play('ready', { vol: 0.35, pitch: 1.6 });
+    }
+    if (a === 'carrier') {
+      game.escortKills = (game.escortKills || 0) + 1;
+      if (game.escortKills >= 18) { game.escortKills = 0; addEscort(); }
+    }
+  });
+  const addEscort = () => {
+    if (game.escorts.length >= 5) return;
+    const d = { a: Math.random() * 6.28, cd: 0.3, x: p.x, z: p.z, y: 1.6, t: 0 };
+    game.escorts.push(d);
+    fx.rise(p.x, p.z, 0.8, [0.45, 1, 0.8], 12);
+    game.sfx.play('drone', { vol: 0.5 });
+  };
+
+  // 피격: 모함은 드론이 막고, 중장은 반격
+  wrap(p, 'hurt', (orig, dmg, dx, dz) => {
+    const a = arch();
+    let saved = null;
+    if (a === 'carrier' && game.escorts.length && p.invuln <= 0 && p.dashT <= 0) { saved = game.escorts.pop(); dmg *= 0.4; }
+    const hit = orig(dmg, dx, dz);
+    if (saved) {
+      if (hit) { fx.explosion(saved.x, saved.y, saved.z, 0.6, { color: [0.45, 1, 0.8], scorch: false }); game.ui.toast('드론이 막음', 'i_shield'); }
+      else game.escorts.push(saved);
+    }
+    if (hit && a === 'bulwark' && game.state === 'play') {
+      const r = 3.8 * p.stats.areaMul;
+      const prev = game.dmgSrc; game.dmgSrc = 'counter';
+      en.blast(p.x, p.z, r, (30 + game.power * 4) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), false, 0.08);
+      game.dmgSrc = prev;
+      fx.after(0.08, () => { fx.ring(p.x, 0.12, p.z, r, [1, 0.4, 0.35], 0.22); fx.impact([p.x, 1.2, p.z], [1, 0.45, 0.35], 1.2); });
+    }
+    if (hit && a === 'bulwark') p.refreshStats();
+    return hit;
+  });
+  wrap(p, 'heal', (orig, v) => { orig(v); if (arch() === 'bulwark') p.refreshStats(); });
+
+  // 매 프레임 규칙
+  game.archUpdate = (dt) => {
+    const a = arch();
+    // 강습: 대시로 꿰뚫기
+    p.dashGrace = Math.max(0, (p.dashGrace || 0) - dt);
+    if (a === 'striker' && p.dashT > 0) {
+      p.dashGrace = 0.2;
+      en.each(p.x, p.z, 1.3 * (p.size || 1), (e) => {
+        if (e._dashCut === p.dashId || e.dead || e.spawnT < 0.2) return;
+        e._dashCut = p.dashId;
+        const prev = game.dmgSrc; game.dmgSrc = 'dash';
+        en.hit(e, (16 + game.power * 2.5) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), p.dashDir[0], p.dashDir[1], 8, { stun: 0.35 });
+        game.dmgSrc = prev;
+        fx.slashArc(e.x, 1, e.z, 0.7, Math.atan2(p.dashDir[0], p.dashDir[1]) - 2.4, 1.6, [0.45, 0.85, 1], 0.12, 1, 1);
+        game.sfx.play('hit', { pitch: 1.3, vol: 0.5 });
+      });
+    }
+    // 포격: 멈춰 서면 거치
+    if (a === 'siege') {
+      const still = p.moveMag < 0.2 && p.dashT <= 0;
+      p.stillT = still ? (p.stillT || 0) + dt : 0;
+      const want = p.stillT > 0.35;
+      if (want !== !!p.siege) {
+        p.siege = want; p.refreshStats();
+        if (want) { game.sfx.play('clank', { pitch: 0.7 }); fx.ring(p.x, 0.12, p.z, 1.6, [1, 0.62, 0.25], 0.18); for (let i = 0; i < 4; i++) fx.dust(p.x, p.z, 2); }
+      }
+      if (p.siege && (game.frame & 3) === 0) for (let i = 0; i < 4; i++) { const q = (i / 4) * 6.28 + 0.78 + p.yaw; fx.pxr.emit({ position: [p.x + Math.sin(q) * 1.1, 0.08, p.z + Math.cos(q) * 1.1], velocity: [0, 0, 0], life: 0.07, size: 2, sizeEnd: 2, ramp: [[1, 0.62, 0.25]], emissive: 0.6, hard: true }); }
+    } else if (p.siege) { p.siege = false; p.refreshStats(); }
+    // 모함: 드론 비행과 사격
+    let n = 0;
+    if (a === 'carrier' && game.state === 'play') {
+      const N = game.escorts.length;
+      game.escorts.forEach((d, i) => {
+        d.t += dt; d.a += dt * 1.6;
+        const ang = d.a * 0 + game.time * 1.6 + (i / N) * 6.28, tx = p.x + Math.sin(ang) * 1.9, tz = p.z + Math.cos(ang) * 1.9;
+        d.x += (tx - d.x) * Math.min(1, dt * 8); d.z += (tz - d.z) * Math.min(1, dt * 8); d.y = 1.7 + Math.sin(game.time * 4 + i) * 0.12;
+        d.cd -= dt * p.stats.rateMul;
+        if (d.cd <= 0) {
+          const t = en.nearest(d.x, d.z, 9);
+          if (t) {
+            d.cd = 0.55;
+            const yaw = Math.atan2(t.x - d.x, t.z - d.z);
+            game.shots.add({ x: d.x, y: d.y - 0.3, z: d.z, vx: Math.sin(yaw) * 26, vz: Math.cos(yaw) * 26, dmg: (6 + game.power * 0.8) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.15), life: 0.45, pierce: 0, color: [0.45, 1, 0.8], scale: [0.1, 0.1, 0.5], knock: 1.5, quiet: true, src: 'escort' });
+            fx.muzzle([d.x, d.y - 0.3, d.z], [Math.sin(yaw), 0, Math.cos(yaw)], [0.45, 1, 0.8], 0);
+            d.yaw = yaw;
+          } else d.cd = 0.2;
+        }
+        droneMesh.setAt(n++, m4.fromTRS([d.x, d.y, d.z], [0, d.yaw || ang, 0], [1, 1, 1]), [1, 1, 1], 0.15);
+        if ((game.frame & 1) === 0) fx.pxr.emit({ position: [d.x, d.y - 0.12, d.z], velocity: [0, -1.5, 0], life: 0.08, size: 1, sizeEnd: 1, ramp: [[0.45, 1, 0.8]], emissive: 0.6, hard: true });
+      });
+    }
+    droneMesh.count = n; droneMesh.dirty = true;
+  };
+
+  // 런 시작: 계열 적용
+  game.archStart = () => {
+    game.arch = game.selection.arch || 'striker';
+    game.escorts = []; game.escortKills = 0; p.siege = false; p.stillT = 0;
+    if (game.arch === 'carrier') addEscort();
+    p.refreshStats(); p.hp = p.stats.maxHp; p.charges = p.stats.dashCharges;
+  };
+}
+
+return { ARCHETYPES, ARCH_IDS, archUnlocked, archStatMods, installArchetypes };
+})();
+
+__m["game/resume.js"] = (() => {
+// 이어하기: 방에 들어설 때마다 판 상태를 저장하고, 앱이 꺼지거나 격납고로 나가도 그 방 처음부터 다시 시작한다
+//  저장: store 'run' (localStorage 'mechaforge.run'). 지는 순간과 결과 정산 때 지운다. 새로 출격하면 덮어쓴다.
+//  방 배치와 갈림길은 rooms.seed 로 정해지므로, 들어가기 직전의 방 상태(pre)와 enter 인자(args)만 있으면 같은 방이 나온다.
+//  오프닝/타이틀(prologue.js), 훈련, 자동 테스트는 저장하지 않는다.
+
+const { ZONES } = __m["game/rooms.js"];
+const { FINAL_BOSSES } = __m["game/enemies.js"];
+const { WEAPONS } = __m["game/weapons.js"];
+const { LEGS, FRAMES, HEADS, PAINTS, MODULES } = __m["game/parts.js"];
+const { ARCHETYPES } = __m["game/archetypes.js"];
+
+const V = 1; // 판 상태 형식. 바꾸면 올린다 (다른 버전의 저장은 버린다)
+const ROOM_KEYS = ['depth', 'shopped', 'path', 'seed', 'zones', 'lastLayout', 'lastSpecial', 'lastOp', 'bossKind', 'lastZone'];
+const GAME_KEYS = ['time', 'level', 'xp', 'xpNeed', 'pendingLevels', 'pendingCrates', 'chips', 'rookieRun', 'escortKills'];
+const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
+const copy = (o) => JSON.parse(JSON.stringify(o));
+const num = (v) => typeof v === 'number' && Number.isFinite(v);
+
+function valid(s) {
+  try {
+    const L = s.loadout, R = s.pre;
+    return s.v === V && [s.time, s.level, s.xp, s.xpNeed, s.chips, s.hp, R.depth, R.seed].every(num) && s.hp > 0 && s.xpNeed > 0
+      && !!LEGS[L.legs] && !!FRAMES[L.frame] && !!HEADS[L.head] && !!PAINTS[L.paint]
+      && Array.isArray(s.weapons) && s.weapons.every((w) => WEAPONS[w.id] && num(w.level) && w.level >= 1 && w.level <= WEAPONS[w.id].levels.length && typeof w.slot === 'string')
+      && Object.keys(L.modules).every((k) => MODULES[k])
+      && Array.isArray(R.zones) && R.zones.length > 0 && R.zones.every((z) => ZONES[z]) && !!FINAL_BOSSES[R.bossKind] && Array.isArray(R.path)
+      && Array.isArray(s.args) && typeof s.args[0] === 'string' && !!ARCHETYPES[s.selection.arch || 'striker']
+      && !!s.mods.stats.mul && !!s.stats && !!s.ups;
+  } catch { return false; }
+}
+
+function installResume(game, store) {
+  const g = game, p = g.player, R = g.rooms;
+  const off = /[?&](autotest|bench)\b/.test(location.search);
+  let last = null; // 마지막 enter 의 { pre, args }
+
+  wrap(R, 'enter', (orig, ...a) => {
+    last = { pre: copy(Object.fromEntries(ROOM_KEYS.map((k) => [k, R[k] ?? null]))), args: a.map((v) => v ?? null) };
+    orig(...a);
+    if (g.state === 'transition') save(); // 문을 지나 들어온 방. 첫 방은 startRun 이 끝난 뒤에 저장한다
+  });
+
+  function save() {
+    if (off || !last || g.prologue?.state || g.trainingRun && R.reward === 'start') return;
+    const lo = p.loadout;
+    store.set('run', {
+      v: V, ...last, ...Object.fromEntries(GAME_KEYS.map((k) => [k, g[k] ?? 0])),
+      selection: g.selection, mods: g.mods, stats: g.stats, seen: [...g.seen], escorts: g.escorts.length,
+      loadout: { legs: lo.legs, frame: lo.frame, head: lo.head, paint: lo.paint, modules: lo.modules, sets: lo.sets || [], transcend: !!lo.transcend },
+      weapons: g.weapons.list.map((w) => ({ id: w.id, slot: w.slot, level: w.level, evo: !!w.evo })),
+      ups: { ...p.ups, _od: 0 }, hp: p.hp, od: p.odT > 0 ? 0 : p.od, revived: p.revived,
+    });
+  }
+  const clear = () => store.set('run', null);
+  function load() { const s = store.get('run', null); if (!s) return null; if (valid(s)) return s; clear(); return null; }
+
+  // 저장한 판을 되살린다 (main.js startRun 이 첫 방 대신 부른다)
+  g.restoreRun = (s) => {
+    for (const k of GAME_KEYS) g[k] = s[k];
+    g.rookieRun = !!s.rookieRun; g.stats = s.stats; g.seen = new Set(s.seen);
+    const lo = g.loadout = { ...s.loadout, weapons: s.weapons.map((w) => ({ id: w.id, slot: w.slot, evo: w.evo })) };
+    g.weapons.list = s.weapons.map((w) => ({ ...w, cd: 0.4 }));
+    p.reset(lo); p.ups = { ...s.ups }; p.rebuild();
+    for (const k of ROOM_KEYS) R[k] = s.pre[k];
+    R.enter(...s.args.map((v) => v ?? undefined));
+    g.archStart(); // 계열 규칙 켜기 (체력과 호위 드론은 처음 값이 되므로 뒤에서 되돌린다)
+    if (g.escorts.length || s.escorts) g.escorts = Array.from({ length: Math.min(5, s.escorts) }, (_, i) => ({ a: i * 1.26, cd: 0.3 + i * 0.1, x: p.x, z: p.z, y: 1.6, t: 0 }));
+    g.escortKills = s.escortKills;
+    p.revived = !!s.revived; p.od = s.od || 0;
+    p.hp = Math.min(p.stats.maxHp, s.hp); p.refreshStats();
+    p.size = p.sizeGoal;
+  };
+
+  wrap(g, 'startRun', (orig, ...a) => { orig(...a); save(); });
+  wrap(g, 'gameOver', (orig, ...a) => { orig(...a); if (g.state === 'dying') clear(); });
+  wrap(g.meta, 'finishRun', (orig, ...a) => { const r = orig(...a); clear(); return r; });
+
+  g.resume = {
+    load, clear,
+    start() { const s = load(); if (!s) return false; g.startRun(s); return true; },
+    // 버튼에 붙이는 짧은 설명: '사막 4/9'
+    label(s = load()) { if (!s) return ''; const d = s.pre.depth + 1; return `${s.args[0] === 'boss' ? '최종 보스' : ZONES[s.pre.zones[Math.min(s.pre.zones.length - 1, Math.floor(d / 3))]].name} ${d}/${R.last}`; },
+  };
+}
+
+return { installResume };
+})();
+
+__m["game/mobile.js"] = (() => {
+// 폰에서 앱처럼 굴러가게 하는 것들
+//  설정(저장 'mf-auto', 'mf-vib'): 자동 공격, 진동
+//  화면을 벗어나면 소리도 끄기, 싸우는 동안 화면 꺼짐 막기, 뒤로 가기 = 창 닫기/일시정지
+
+const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
+const $ = (id) => document.getElementById(id);
+const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* 저장 불가 */ } };
+
+// 뒤로 가기로 닫는 창: 위에 뜬 것부터 [화면, 누를 버튼]
+const BACK = [['setbox', 'setclose'], ['savebox', 'saveclose'], ['credits', 'credclose'], ['achv', 'achclose'], ['paused', 'resume'], ['station', 'stleave'], ['result', 'tohangar']];
+
+function installMobile(game) {
+  const g = game, p = g.player;
+
+  // ---- 자동 공격: 닿는 곳에 적이 있으면 알아서 때린다 (weapons.js manual). 터치 기기는 기본 켬 ----
+  g.autoAtk = read('mf-auto', g.touch);
+  g.setAuto = (v) => { g.autoAtk = v; write('mf-auto', v); };
+
+  // ---- 진동 (안드로이드만. 아이폰 브라우저에는 없는 기능) ----
+  g.canBuzz = g.touch && !!navigator.vibrate;
+  g.vib = read('mf-vib', true);
+  g.setVib = (v) => { g.vib = v; write('mf-vib', v); if (v) g.buzz(30); };
+  g.buzz = (ms) => { if (g.canBuzz && g.vib && !g.attract) try { navigator.vibrate(ms); } catch { /* 무시 */ } };
+  wrap(p, 'hurt', (orig, ...a) => { const hp = p.hp, r = orig(...a); if (p.hp < hp) g.buzz(p.hp <= 0 ? [90, 40, 180] : 35); return r; });
+  wrap(p, 'overdrive', (orig, ...a) => { const r = orig(...a); if (r) g.buzz(70); return r; });
+
+  // ---- 소리: 다른 앱으로 가면 멈추고 돌아오면 잇는다 ----
+  document.addEventListener('visibilitychange', () => { g.sfx.sleep(document.hidden); });
+  addEventListener('pagehide', () => g.sfx.sleep(true));
+  addEventListener('pageshow', () => g.sfx.sleep(false));
+
+  // ---- 화면 꺼짐 막기: 판을 하는 동안만 ----
+  let lock = null, asking = false;
+  const wake = async () => {
+    const want = !document.hidden && !['hangar', 'over', 'victory', 'paused'].includes(g.state) && !g.attract;
+    if (!navigator.wakeLock || asking || want === !!lock) return;
+    asking = true;
+    try {
+      if (want) { const l = lock = await navigator.wakeLock.request('screen'); l.addEventListener('release', () => { if (lock === l) lock = null; }); }
+      else { const l = lock; lock = null; await l.release(); }
+    } catch { lock = null; } finally { asking = false; }
+  };
+  if (g.touch) setInterval(wake, 4000);
+
+  // ---- 뒤로 가기 (안드로이드 버튼, 가장자리 밀기) ----
+  //  닫을 창이 있으면 닫고, 싸우는 중이면 멈춘다. 격납고와 타이틀에서는 원래대로 나간다
+  g.back = () => {
+    const top = BACK.find(([id]) => $(id) && !$(id).hidden);
+    if (top) { $(top[1]).click(); return true; }
+    if (g.state === 'play' && !g.attract) { g.pause(true); return true; }
+    return !['hangar', 'play'].includes(g.state); // 카드 고르기, 장착 연출 등: 나가지지만 않게
+  };
+  if (g.touch) {
+    let armed = false;
+    const arm = () => { if (armed) return; try { history.pushState({ mf: 1 }, ''); armed = true; } catch { /* 막힌 환경 */ } };
+    addEventListener('pointerup', arm); // 손을 댄 뒤에 넣은 기록만 브라우저가 인정한다
+    addEventListener('popstate', () => { armed = false; if (g.back()) arm(); else history.back(); });
+  }
+}
+
+return { installMobile };
+})();
+
+__m["game/player.js"] = (() => {
+// 플레이어 메카: 능력치 계산, 이동/대시(무적), 조준 보조, 피격, 외형 재조립, 대시 잔상
+
+const { angDiff } = __m["game/angle.js"];
+const { Mesh, Material, Geometry, dampAngle } = __m["engine/index.js"];
+const { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } = __m["game/parts.js"];
+const { WEAPONS, SWIVEL, lvOf } = __m["game/weapons.js"];
+
+// 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
+// fx(n): n 단계가 한 번에 오를 때의 효과 [아이콘, 값]
+const STAT_UPS = {
+  power:   { name: '출력 증폭기', tag: 'POWER', max: 5, desc: '모든 무기 피해 +12%', fx: (n) => [['i_dmg', `+${n * 12}%`]] },
+  cooling: { name: '냉각 장치', tag: 'COOL', max: 5, desc: '발사, 휘두르기 속도 +8%', fx: (n) => [['i_rate', `+${n * 8}%`]] },
+  servo:   { name: '고속 서보', tag: 'SERVO', max: 3, desc: '이동 속도 +7%', fx: (n) => [['i_speed', `+${n * 7}%`]] },
+  frame:   { name: '강화 프레임', tag: 'FRAME', max: 5, desc: '최대 체력 +20, 즉시 회복 20', fx: (n) => [['i_hp', `+${n * 20}`]] },
+  focus:   { name: '조준 보정기', tag: 'CRIT', max: 3, desc: '치명타 확률 +6% (피해 2배)', fx: (n) => [['i_range', `치명 +${n * 6}%`]] },
+  field:   { name: '확산 필드', tag: 'AREA', max: 3, desc: '폭발, 빔, 베기 범위 +12%', fx: (n) => [['i_area', `+${n * 12}%`]] },
+  chain:   { name: '연쇄 기폭 장치', tag: 'CHAIN', max: 4, desc: '처치한 적이 15% 확률로 폭발해 주변 적까지 날린다', fx: (n) => [['i_bomb', `+${n * 15}%`]] },
+};
+
+// 변형 모드 (E / Tab 또는 모드 버튼으로 순환)
+const MODES = {
+  walk:  { name: '보행 모드', tag: 'WALK', desc: '균형 잡힌 기본 형태' },
+  fly:   { name: '비행 모드', tag: 'FLY', desc: '떠올라 빠르게 이동. 지상 적과 부딪혀도 다치지 않음. 피해 -15%' },
+  snipe: { name: '저격 모드', tag: 'SNIPE', desc: '자세를 낮추고 정밀 사격. 피해 +60%, 치명 +20%, 사거리 +60%, 관통 +2. 이동 느림' },
+  storm: { name: '섬멸 모드', tag: 'STORM', desc: '모든 무기 자동 난사. 연사 +50%, 범위 +25%. 받는 피해 +30%' },
+};
+const MODE_ORDER = ['walk', 'fly', 'snipe', 'storm'];
+
+
+function computeStats(loadout, ups) {
+  const L = LEGS[loadout.legs].stats, M = loadout.modules || {}, U = ups || {};
+  const F = (FRAMES[loadout.frame] || FRAMES.standard).mods, H = (HEADS[loadout.head] || HEADS.vfin).mods;
+  const lv = (k) => M[k] || 0, u = (k) => U[k] || 0;
+  const mode = U._mode || 'walk', MF = mode === 'fly', MS = mode === 'snipe', MX = mode === 'storm';
+  const SETS = new Set(loadout.sets || []), TR = loadout.transcend ? 1.3 : 1;
+  return {
+    maxHp: Math.round((L.maxHp + (F.hp || 0) + lv('armor') * 25 + u('frame') * 20 + u('_lv') * 4 + u('_mhp') * 12) * TR),
+    speed: L.speed * (F.speedMul || 1) * (1 + lv('booster') * 0.1) * (1 + u('servo') * 0.07) * (u('_od') ? 1.15 : 1) * (MF ? 1.45 : MS ? 0.5 : MX ? 0.85 : 1) * (TR > 1 ? 1.15 : 1),
+    accel: L.accel,
+    armor: L.armor + (F.armor || 0) + lv('armor') + lv('spike'),
+    dashCharges: L.dashCharges,
+    dashCd: L.dashCd * (F.dashCdMul || 1) * (H.dashCdMul || 1) * (1 - lv('booster') * 0.15) * (MF ? 0.75 : 1),
+    dashSpeed: L.dashSpeed || 25,
+    knockResist: L.knockResist || 0,
+    ram: (L.ram || 0) + lv('spike') * 30,
+    dmgMul: (1 + (F.dmgMul || 0) + (H.dmgMul || 0) + u('power') * 0.12 + u('_lv') * 0.03 + u('_mdmg') * 0.06) * (u('_od') ? 1.5 : 1) * (MF ? 0.85 : MS ? 1.6 : 1) * TR,
+    rateMul: (1 + lv('reactor') * 0.12) * (1 + u('cooling') * 0.08) * (u('_od') ? 1.8 : 1) * (MX ? 1.5 : 1) * TR,
+    sets: SETS, transcend: TR > 1,
+    rangeMul: MS ? 1.6 : 1, pierce: MS ? 2 : 0, dmgTaken: MX ? 1.3 : 1, autoFire: MX, flying: MF,
+    chain: u('chain') * 0.15,
+    areaMul: (1 + u('field') * 0.12) * (MX ? 1.25 : 1),
+    crit: 0.08 + (F.crit || 0) + (H.crit || 0) + u('focus') * 0.06 + (MS ? 0.2 : 0) + (SETS.has('railgun') ? 0.3 : 0),
+    magnet: 2.4 * (F.magnetMul || 1) * (H.magnetMul || 1) * (1 + lv('antenna') * 0.45) * (1 + u('_mmag') * 0.2),
+    xpMul: 1 + lv('antenna') * 0.1 + u('_mxp') * 0.08,
+    shieldCd: lv('shield') ? [12, 9, 6][lv('shield') - 1] : 0,
+    specialCd: 6.5 * (1 - lv('reactor') * 0.12) * (1 - u('cooling') * 0.04),
+  };
+}
+
+class Player {
+  constructor(game) {
+    this.game = game;
+    this.r = 0.65;
+    this.ghosts = [];
+    this.mech = null;
+    this.mouseYaw = 0; this.mouseActive = false;
+  }
+
+  reset(loadout) {
+    this.sw = { t: 0, rel: 0, spin: 0, k: 1, dir: 1, fin: false, fist: false, slot: 'armR', body: 0, twist: 0, arm: 0, hand: 0, step: 0, crouch: 0, hop: 0, tilt: 0, dip: 0, reach: 0, pitch: 0, tiltK: 0, lift: 0, arms: null }; // 베기 자세 (swingPose)
+    Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, ex: 0, ez: 0, yaw: Math.PI * 0.25, aimYaw: Math.PI * 0.25, aimGoal: Math.PI * 0.25, aimHold: 0, moveYaw: Math.PI * 0.25, moveMag: 0, attackSlow: 0 });
+    this.loadout = loadout;
+    this.ups = this.game.meta ? this.game.meta.ups() : {};
+    this.revived = false;
+    this.stats = computeStats(loadout, this.ups);
+    this.hp = this.stats.maxHp;
+    this.charges = this.stats.dashCharges; this.chargeT = 0;
+    this.dashT = 0; this.dashId = 0; this.invuln = 0; this.hitFlash = 0; this.buildFlash = 0;
+    this.shieldReady = !!this.stats.shieldCd; this.shieldT = 0;
+    this.size = 1; this.od = 0; this.odT = 0; this.stompT = 0;
+    this.anim = { phase: 0 };
+    this.ghostT = 0;
+    this.rebuild();
+  }
+
+  // 로드아웃이 바뀌면 다시 조립. hideKey: 장착 연출 동안 숨겨 둘 부품 (partKey)
+  rebuild(flash = false, hideKey = null) {
+    const sc = this.game.scene;
+    const visible = this.mech ? this.mech.root.visible : true;
+    if (this.mech) sc.remove(this.mech.root);
+    this.mech = buildMech(this.loadout);
+    this.upperY = this.mech.upper.position[1]; // 변형 움찔이 누적되지 않게 기준 높이 기억
+    this.mech.root.visible = visible;
+    sc.add(this.mech.root);
+    this.hidden = [];
+    if (hideKey) for (const m of [...this.mech.meshes, ...this.mech.glows]) if (m.partKey === hideKey) { m.visible = false; this.hidden.push(m); }
+    this.place();
+    for (const gh of this.ghosts) for (const m of gh.meshes) sc.remove(m);
+    this.ghosts = [];
+    const src = [...this.mech.meshes, ...this.mech.glows].filter((m) => !m.material.rim);
+    for (let i = 0; i < 4; i++) {
+      const meshes = src.map((s) => { const m = sc.add(new Mesh(s.geometry, new Material({ color: [0.35, 0.85, 1], emissive: 0.85, outline: false, castShadow: false, opacity: 0.5 }))); m.visible = false; m.matrix = new Float32Array(16); return m; });
+      this.ghosts.push({ meshes, src, t: 1 });
+    }
+    if (flash) this.buildFlash = 0.45;
+    this.refreshStats();
+    this.game.weapons.syncBits();
+    this.mech.root.updateWorld();
+  }
+  revealHidden() { for (const m of this.hidden || []) m.visible = true; this.hidden = []; }
+
+  refreshStats() {
+    const prevMax = this.stats.maxHp;
+    this.stats = computeStats(this.loadout, this.ups);
+    if (this.stats.maxHp > prevMax) this.hp += this.stats.maxHp - prevMax;
+    this.hp = Math.min(this.hp, this.stats.maxHp);
+    if (this.charges > this.stats.dashCharges) this.charges = this.stats.dashCharges;
+    if (this.stats.shieldCd && !this.shieldReady && !this.shieldT) this.shieldReady = true;
+  }
+
+  place() {
+    const k = this.size || 1;
+    this.mech.root.position = [this.x, this.game.state === 'hangar' ? 0.225 : 0, this.z]; // 격납고에서는 승강대 위에 선다
+    this.mech.root.rotation = [0, this.yaw, 0];
+    this.mech.root.scale = [k, k, k];
+    this.r = 0.65 * Math.pow(k, 0.6);
+    // 탄 판정은 몸집과 따로: 가운데 작은 코어만 (탄막 사이로 빠져나갈 수 있게)
+    this.hit = 0.3 * Math.pow(k, 0.25);
+  }
+
+  // ---- 성장: 레벨이 오를수록 기체가 커진다 ----
+  get baseSize() { return 1 + Math.min(0.85, (this.game.power - 1) * 0.04) + (this.loadout?.transcend ? 0.3 : 0); }
+  get sizeGoal() { return this.baseSize + (this.odT > 0 ? 0.55 : 0); }
+
+  // ---- 변형 모드 ----
+  get mode() { return this.ups._mode || 'walk'; }
+  switchMode(next) {
+    const g = this.game, fx = g.fx;
+    if (this.modeCd > 0 || g.state !== 'play' || g.featOn?.('mode') === false) return; // 첫 판: 깊이 3 에서 열림 (tutorial.js)
+    next = next || MODE_ORDER[(MODE_ORDER.indexOf(this.mode) + 1) % MODE_ORDER.length];
+    this.ups._mode = next; this.refreshStats();
+    this.modeCd = 0.6; this.buildFlash = 0.3; this.transformT = 0.35;
+    const col = { walk: [0.6, 0.9, 1], fly: [0.5, 0.8, 1], snipe: [1, 0.35, 0.35], storm: [1, 0.55, 0.15] }[next];
+    fx.ring(this.x, 0.15, this.z, 2.8, col, 0.3);
+    fx.light([this.x, 1.5, this.z], col, 5, 1, 0.25);
+    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28; fx.sparks.emit({ position: [this.x, 1.2 * this.size, this.z], velocity: [Math.cos(a) * 4, Math.random() * 4, Math.sin(a) * 4], life: 0.3, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 1 }); }
+    g.sfx.play('clank'); g.sfx.play('tune', { vol: 0.6 });
+    g.ui.toast(MODES[next].name, 'i_' + next);
+  }
+  // 모드별 자세 (애니메이션 뒤에 덧씌움)
+  applyModePose(dt) {
+    const m = this.mech, g = this.game, fx = g.fx, mode = this.mode, k = 1 - Math.exp(-10 * dt);
+    this.mk = this.mk || { fly: 0, snipe: 0, storm: 0 };
+    for (const key of ['fly', 'snipe', 'storm']) this.mk[key] += ((mode === key ? 1 : 0) - this.mk[key]) * k;
+    this.modeCd = Math.max(0, (this.modeCd || 0) - dt);
+    const F = this.mk.fly, S = this.mk.snipe, X = this.mk.storm;
+    if (this.transformT > 0) this.transformT -= dt;
+    // 비행: 떠오르고 다리를 접는다, 아래로 추진 화염
+    if (F > 0.01) {
+      m.body.position[1] += F * (1.1 + Math.sin(g.time * 3) * 0.08);
+      if (F > 0.5 && Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.4, (0.9 + F * 0.3) * this.size, this.z + (Math.random() - 0.5) * 0.4], velocity: [0, -5, 0], life: 0.15, size: 3, sizeEnd: 1, color: [0.8, 1, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
+    }
+    // 저격: 자세를 낮추고 다리를 벌림 + 조준선
+    if (!this.sight) {
+      this.sight = g.scene.add(new Mesh(Geometry.box(1, 1, 1, [1, 0.25, 0.25]), new Material({ emissive: 1, outline: false, castShadow: false, opacity: 0.6 })));
+      this.sight.visible = false;
+    }
+    this.sight.visible = S > 0.6 && g.state === 'play';
+    if (this.sight.visible) {
+      const mz = m.muzzle('armR'), len = 18 * this.stats.rangeMul, yaw = this.muzzleYaw(mz, this.attackYaw(len), len);
+      this.sight.position = [mz[0] + Math.sin(yaw) * len / 2, mz[1] - 0.02, mz[2] + Math.cos(yaw) * len / 2];
+      this.sight.rotation = [0, yaw, 0]; this.sight.scale = [0.04, 0.04, len];
+      this.sight.material.opacity = 0.35 + 0.2 * Math.sin(g.time * 10);
+    }
+    // 섬멸: 등에서 붉은 열기
+    if (X > 0.5 && Math.random() < 0.5) fx.sparks.emit({ position: [this.x - Math.sin(this.yaw) * 0.4 * this.size, 1.5 * this.size, this.z - Math.cos(this.yaw) * 0.4 * this.size], velocity: [(Math.random() - 0.5) * 2, 3, (Math.random() - 0.5) * 2], life: 0.35, size: 2, sizeEnd: 1, color: [1, 0.8, 0.3], colorEnd: [1, 0.2, 0.1], emissive: 1, gravity: -0.3 });
+    // 변형 순간: 몸이 살짝 움찔
+    if (this.transformT > 0) { const t = this.transformT / 0.35; m.upper.position[1] += Math.sin(t * Math.PI) * 0.12; }
+  }
+
+  // ---- 조준 가이드: 주무장이 실제로 닿는 범위를 바닥에 그린다 ----
+  //  부채꼴 무기(화염, 베기, 채찍) = 양쪽 테두리 + 끝 호, 총/빔 = 화살표 한 줄. 쏘는 중엔 더 밝게
+  updateAimGuide() {
+    const g = this.game, st = this.stats;
+    if (!this.guide) {
+      this.guide = [];
+      for (let i = 0; i < 14; i++) { const m = g.scene.add(new Mesh(Geometry.box(1, 1, 1, [1, 1, 1]), new Material({ emissive: 1, outline: false, castShadow: false }))); m.visible = false; this.guide.push(m); }
+    }
+    let n = 0;
+    const bar = (x0, z0, x1, z1, w, col, op) => {
+      const m = this.guide[n++]; if (!m) return;
+      const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
+      m.position = [(x0 + x1) / 2, 0.08, (z0 + z1) / 2]; m.rotation = [0, Math.atan2(dx, dz), 0]; m.scale = [w, 0.03, len];
+      m.material.color = col.map((c) => c * op); m.visible = true; // 반투명은 디더링으로 점선이 돼서 밝기로 조절
+    };
+    const show = g.state === 'play' && !g.attract && this.mode !== 'snipe'; // 저격 모드는 자체 조준선
+    const w = g.weapons.primary;
+    if (show) {
+      const L = w ? lvOf(w) : null, W = w ? WEAPONS[w.id] : null;
+      const yaw = this.attackYaw(W ? W.range * st.rangeMul : 4);
+      const firing = g.ctl?.attack || g.weapons.swingLock > 0;
+      const col = this.mouseActive ? [1, 0.6, 0.15] : [0.5, 0.9, 1], op = firing ? 0.7 : 0.45;
+      const x = this.x, z = this.z, r0 = this.r + 0.3;
+      let reach, half;
+      if (!w) { reach = 1.9 * st.areaMul; half = 0.95; }                                       // 주먹
+      else if (L.cone) { reach = W.range * st.rangeMul * (L.far || 1); half = (L.cone * st.areaMul) / 2; } // 화염
+      else if (L.arc && L.reach) { reach = L.reach * st.rangeMul; half = L.arc / 2; }          // 채찍
+      else if (L.arc) { reach = L.radius * st.areaMul; half = Math.min(3.1, L.arc / 2); }      // 사벨
+      if (reach) {
+        const pt = (a, r) => [x + Math.sin(a) * r, z + Math.cos(a) * r];
+        for (const s of [-1, 1]) { const a = pt(yaw + s * half, Math.max(r0, reach * 0.78)), b = pt(yaw + s * half, reach); bar(a[0], a[1], b[0], b[1], 0.1, col, op); } // 끝 모서리만
+        const seg = Math.max(3, Math.min(10, Math.round(half * 4)));
+        for (let i = 0; i < seg; i++) { const a = pt(yaw - half + (2 * half * (i + 0.2)) / seg, reach), b = pt(yaw - half + (2 * half * (i + 0.8)) / seg, reach); bar(a[0], a[1], b[0], b[1], 0.1, col, op); } // 끊어진 호: 닿는 거리만 알려 주고 전투를 가리지 않는다
+      } else {
+        // 총/빔: 6칸까지 가는 화살표
+        const len = Math.min(6, W.range * st.rangeMul), [ex, ez] = [x + Math.sin(yaw) * len, z + Math.cos(yaw) * len];
+        bar(x + Math.sin(yaw) * r0, z + Math.cos(yaw) * r0, ex, ez, 0.12, col, op);
+        for (const s of [-1, 1]) bar(ex, ez, ex - Math.sin(yaw + s * 0.5) * 0.7, ez - Math.cos(yaw + s * 0.5) * 0.7, 0.16, col, op);
+      }
+    }
+    for (let i = n; i < this.guide.length; i++) this.guide[i].visible = false;
+  }
+
+  // ---- 오버드라이브 ----
+  addOd(v) { if (this.odT > 0 || this.game.featOn?.('od') === false) return; const was = this.od >= 1; this.od = Math.min(1, this.od + v * (1 + (this.ups._mod || 0) * 0.15)); if (!was && this.od >= 1) { this.game.ui.toast('오버드라이브!', 'i_od'); this.game.sfx.play('ready'); } }
+  overdrive() {
+    const g = this.game, fx = g.fx;
+    if (this.od < 1 || this.odT > 0 || g.featOn?.('od') === false) return false; // 첫 판: 깊이 2 에서 열림 (tutorial.js)
+    this.od = 0; this.odT = 8;
+    this.ups._od = 1; this.refreshStats();
+    this.invuln = Math.max(this.invuln, 0.8);
+    g.enemies.blast(this.x, this.z, 6.5 * this.stats.areaMul, 60 * this.stats.dmgMul, false, 0.12);
+    fx.light([this.x, 2, this.z], [1, 0.6, 0.25], 5, 1, 0.22);
+    fx.addTrauma(0.5); g.hitStop(0.12);
+    return true;
+  }
+  updateOverdrive(dt) {
+    const g = this.game, fx = g.fx;
+    if (this.odT <= 0) return;
+    this.odT -= dt;
+    // 발 구르기: 주변을 주기적으로 날린다
+    this.stompT -= dt;
+    if (this.stompT <= 0) {
+      this.stompT = 0.45;
+      const R = 3.2 * this.size * this.stats.areaMul;
+      g.enemies.each(this.x, this.z, R, (e) => { const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1; g.enemies.hit(e, 22 * this.stats.dmgMul, dx / d, dz / d, 10, { noNum: true, launch: 4 }); });
+      fx.ring(this.x, 0.12, this.z, R, [1, 0.55, 0.2], 0.25);
+      fx.dust(this.x, this.z, 3);
+      fx.addTrauma(0.04);
+    }
+    if (Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 1.6 * this.size, Math.random() * 2.5 * this.size, this.z + (Math.random() - 0.5) * 1.6 * this.size], velocity: [0, 3, 0], life: 0.4, size: 3, sizeEnd: 1, color: [1, 0.85, 0.4], colorEnd: [1, 0.3, 0.1], emissive: 1, gravity: 0 });
+    if (this.odT <= 0) { this.odT = 0; this.ups._od = 0; this.refreshStats(); }
+  }
+
+  lookAt(yaw, hold = 0.45) { this.aimGoal = yaw; this.aimHold = hold; }
+  kick(x, z) { this.ex += x; this.ez += z; }
+  // 공격하며 앞으로 내딛기 (하데스식 전진 베기)
+  lunge(yaw, power) { this.ex += Math.sin(yaw) * power; this.ez += Math.cos(yaw) * power; this.yaw = yaw; }
+  heal(v) {
+    const before = this.hp;
+    this.hp = Math.min(this.stats.maxHp, this.hp + v);
+    if (this.hp - before >= 1) this.game.fx.number([this.x, 2.2, this.z], this.hp - before, { color: [0.4, 1, 0.5] });
+  }
+
+  // 총구는 기체 중심에서 벗어나 있다 (오른팔). 중심 기준 방향 yaw 로 노린 자리에 탄이 모이게 총구 기준 방향으로 바꾼다
+  //  거리는 그 방향에 걸리는 가장 가까운 적까지, 없으면 사거리의 60%
+  muzzleYaw(mz, yaw, range = 12) {
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    let D = range * 0.6;
+    const see = (e) => {
+      const dx = e.x - this.x, dz = e.z - this.z, t = dx * s + dz * c;
+      if (t > 1 && t < range && Math.abs(dx * c - dz * s) < e.r + 0.5 && (!see.t || t < see.t)) see.t = D = t;
+    };
+    for (const e of this.game.enemies.list) if (!e.dead && !e.under) see(e);
+    const B = this.game.enemies.boss; if (B && B.y < 3) see(B);
+    D = Math.max(D, 2.5 * this.size);
+    const to = Math.atan2(this.x + s * D - mz[0], this.z + c * D - mz[2]);
+    return yaw + Math.max(-0.3, Math.min(0.3, angDiff(to, yaw))); // 코앞의 적이라도 총이 옆으로 꺾이지 않게
+  }
+
+  // 공격 방향: 마우스 > 조준 보조(앞쪽 부채꼴 안의 적) > 바라보는 방향
+  attackYaw(range = 12) {
+    const g = this.game;
+    if (this.mouseActive) return this.mouseYaw;
+    const base = this.moveMag > 0.2 ? this.moveYaw : this.yaw;
+    const cone = 1.25;
+    let best = null, bs = 1e9;
+    const consider = (e, r) => {
+      const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) - r;
+      if (d > range) return;
+      const a = Math.atan2(dx, dz), da = Math.abs(angDiff(a, base));
+      if (da > cone && d > 4.5) return;
+      const s = d * (1 + da * 1.5);
+      if (s < bs) { bs = s; best = a; }
+    };
+    for (const e of g.enemies.list) if (e.spawnT > 0.2 && !e.dead) consider(e, e.r);
+    const B = g.enemies.boss;
+    if (B && B.y < 3) consider(B, B.r);
+    return best ?? base;
+  }
+
+  hurt(dmg, dx, dz) {
+    const g = this.game;
+    if (this.invuln > 0 || this.dashT > 0 || g.state !== 'play') return false;
+    const fx = g.fx;
+    if (this.shieldReady) {
+      this.shieldReady = false; this.shieldT = this.stats.shieldCd;
+      this.invuln = 0.6;
+      fx.ring(this.x, 1.2, this.z, 2.6, [0.5, 0.9, 1], 0.3);
+      fx.light([this.x, 1.5, this.z], [0.5, 0.9, 1], 5, 1, 0.3);
+      fx.hitSpark([this.x, 1.4, this.z], [0.5, 0.9, 1], 10);
+      g.ui.toast('막음', 'i_shield'); g.sfx.play('shield');
+      return true;
+    }
+    const d = Math.max(1, Math.round((dmg - this.stats.armor) * (this.odT > 0 ? 0.35 : 1) * (this.stats.dmgTaken || 1)));
+    g.stats.taken += Math.min(d, this.hp);
+    this.hp -= d;
+    this.invuln = 1.0; this.hitFlash = 0.18;
+    const l = Math.hypot(dx, dz) || 1, kr = 1 - this.stats.knockResist;
+    this.kick((dx / l) * 9 * kr, (dz / l) * 9 * kr);
+    fx.number([this.x, 2.4, this.z], d, { color: [1, 0.3, 0.3], big: true, pin: true });
+    g.sfx.play('hurt');
+    fx.hitSpark([this.x, 1.3, this.z], [1, 0.4, 0.3], 8);
+    // 내가 맞은 건 확실하게: 붉은 8갈래 섬광 + 충격 고리
+    fx.flare([this.x, 1.3 * (this.size || 1), this.z], 'star8', [1, 0.25, 0.2], 3.2, 0.25, { spin: 3 });
+    fx.ring(this.x, 0.15, this.z, 2.2, [1, 0.3, 0.25], 0.25);
+    fx.addTrauma(0.45);
+    g.hitStop(0.07);
+    g.ui.hurtFlash();
+    if (this.hp <= 0 && !this.revived && g.meta.level('revive')) {
+      // 비상 재기동: 런마다 한 번
+      this.revived = true; this.hp = Math.round(this.stats.maxHp * 0.4); this.invuln = 2.5;
+      g.enemies.blast(this.x, this.z, 6, 80 * this.stats.dmgMul, false, 0.05);
+      g.ui.banner('비상 재기동!', false, 'power'); g.sfx.play('overdrive'); g.slowMo(0.8);
+    }
+    if (this.hp <= 0) { this.hp = 0; g.gameOver(); }
+    return true;
+  }
+
+  update(dt, input, ctl) {
+    const g = this.game, st = this.stats, fx = g.fx, cam = g.engine.camera;
+    const ax = input.axis();
+    const dir = g.botAxis ? [g.botAxis.x, 0, g.botAxis.z] : cam.groundDirection(ax.x, ax.y); // botAxis: 밸런스 시뮬용
+    const mag = Math.hypot(dir[0], dir[2]);
+    this.moveMag = mag;
+    if (mag > 0.2) this.moveYaw = Math.atan2(dir[0], dir[2]);
+    const legs = this.loadout.legs, anim = LEGS[legs]?.anim || 'walk'; // walk/roll/hover/wheel/jet/rotor
+
+    // ---- 대시 ----
+    if (ctl.dash && this.charges > 0 && this.dashT <= 0) {
+      let dx = dir[0], dz = dir[2];
+      if (mag < 0.2) { dx = Math.sin(this.yaw); dz = Math.cos(this.yaw); }
+      const l = Math.hypot(dx, dz) || 1;
+      this.dashDir = [dx / l, dz / l];
+      this.dashT = 0.17; this.dashId++; this.game.sfx.play('dash');
+      this.invuln = Math.max(this.invuln, 0.3);
+      this.charges--;
+      this.yaw = Math.atan2(dx, dz);
+      fx.ring(this.x, 0.12, this.z, 1.6, [0.5, 0.9, 1], 0.22);
+      for (let i = 0; i < 5; i++) fx.dust(this.x, this.z, 1);
+      fx.light([this.x, 0.8, this.z], [0.4, 0.8, 1], 3.5, 0.7, 0.15);
+      // 출발: 뒤쪽으로 추진 화염이 확 터진다
+      const sz0 = this.size || 1;
+      for (let i = 0; i < 16; i++) { const sp = 6 + Math.random() * 8, sx = (Math.random() - 0.5) * 3; fx.trail.emit({ position: [this.x - this.dashDir[0] * 0.5 * sz0, 0.9 * sz0, this.z - this.dashDir[1] * 0.5 * sz0], velocity: [-this.dashDir[0] * sp + this.dashDir[1] * sx, Math.random() * 2, -this.dashDir[1] * sp - this.dashDir[0] * sx], life: 0.18 + Math.random() * 0.15, size: 3 + Math.random() * 3, sizeEnd: 1, color: [1, 0.95, 0.7], colorEnd: [1, 0.4, 0.1], emissive: 1, gravity: 0 }); }
+      // 속도선: 진행 반대 방향으로 가는 줄기 + 출발점 십자 섬광
+      fx.flare([this.x, 0.9 * sz0, this.z], 'star4', [0.6, 0.95, 1], 1.6 * sz0, 0.14);
+      fx.streaks([this.x, 0.9 * sz0, this.z], 8, [0.55, 0.9, 1], { dir: [-this.dashDir[0], -this.dashDir[1]], spread: 0.7, speed: [14, 24], len: 0.9, life: 0.2, up: 0.15, width: 0.8 });
+      this.dashLean = 1;
+      this.ghostT = 0;
+      g.weapons.cancelCombo?.();
+    }
+    if (this.charges < st.dashCharges) { this.chargeT += dt; if (this.chargeT >= st.dashCd) { this.charges++; this.chargeT = 0; } }
+    else this.chargeT = 0;
+
+    this.attackSlow = Math.max(0, this.attackSlow - dt);
+    const speed = st.speed * (this.attackSlow > 0 ? 0.45 : 1) * (this.slowK || 1); // slowK: 흡착 드론 (troops.js leech)
+    this.slowK = 1;
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      const sp = st.dashSpeed;
+      this.vx = this.dashDir[0] * sp; this.vz = this.dashDir[1] * sp;
+      this.ghostT -= dt;
+      if (this.ghostT <= 0) { this.ghostT = 0.035; this.snapGhost(); }
+      const szd = this.size || 1;
+      for (let i = 0; i < 3; i++) fx.trail.emit({ position: [this.x - this.dashDir[0] * 0.45 * szd + (Math.random() - 0.5) * 0.3, (1.1 + Math.random() * 0.3) * szd, this.z - this.dashDir[1] * 0.45 * szd + (Math.random() - 0.5) * 0.3], velocity: [-this.dashDir[0] * 7, 0.3, -this.dashDir[1] * 7], life: 0.16, size: 4, sizeEnd: 1, color: [0.8, 1, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
+      if (this.dashT <= 0) {
+        this.vx = this.dashDir[0] * st.speed * 0.6; this.vz = this.dashDir[1] * st.speed * 0.6;
+        for (let i = 0; i < 6; i++) fx.dust(this.x + this.dashDir[0] * 0.4, this.z + this.dashDir[1] * 0.4, 1); // 브레이크 먼지
+      }
+    } else {
+      const k = 1 - Math.exp(-st.accel * dt);
+      this.vx += (dir[0] * speed - this.vx) * k;
+      this.vz += (dir[2] * speed - this.vz) * k;
+    }
+    this.x += (this.vx + this.ex) * dt; this.z += (this.vz + this.ez) * dt;
+    const ek = Math.exp(-9 * dt);
+    this.ex *= ek; this.ez *= ek;
+    g.rooms.clamp(this, this.r, true);
+
+    // ---- 방향: 하체는 이동 방향, 상체는 조준 방향 ----
+    const spd = Math.hypot(this.vx, this.vz);
+    if (mag > 0.2 && this.dashT <= 0 && this.attackSlow <= 0) this.yaw = dampAngle(this.yaw, this.moveYaw, anim === 'roll' ? 7 : anim === 'wheel' ? 10 : 16, dt);
+    this.aimHold -= dt;
+    if (this.aimHold <= 0) {
+      if (this.mouseActive) this.aimGoal = this.mouseYaw;
+      else if (mag > 0.2) this.aimGoal = this.moveYaw;
+      else this.aimGoal = this.yaw;
+    }
+    this.aimYaw = dampAngle(this.aimYaw, this.aimGoal, 24, dt);
+
+    // ---- 타이머 ----
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.buildFlash = Math.max(0, this.buildFlash - dt);
+    if (st.shieldCd && !this.shieldReady) { this.shieldT -= dt; if (this.shieldT <= 0) { this.shieldReady = true; this.shieldT = 0; fx.ring(this.x, 1.2, this.z, 1.8, [0.5, 0.9, 1], 0.25); } }
+
+    // ---- 이동 이펙트 ----
+    const moveK = Math.min(1, spd / st.speed);
+    // 제트: 등 아래로 추진 화염
+    if (anim === 'jet' && Math.random() < 0.7) fx.trail.emit({ position: [this.x - Math.sin(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3, 0.5 * this.size, this.z - Math.cos(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3], velocity: [-Math.sin(this.yaw) * 4, -1.5, -Math.cos(this.yaw) * 4], life: 0.18, size: 3, sizeEnd: 1, color: [1, 0.9, 0.6], colorEnd: [1, 0.4, 0.15], emissive: 1, gravity: 0 });
+    if (anim === 'rotor' && Math.random() < 0.12) fx.dust(this.x + (Math.random() - 0.5) * 1.6, this.z + (Math.random() - 0.5) * 1.6, 1);
+    if (anim === 'hover' && Math.random() < 0.6) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.8, 0.15, this.z + (Math.random() - 0.5) * 0.8], velocity: [-this.vx * 0.2, 0.2, -this.vz * 0.2], life: 0.25, size: 2, sizeEnd: 1, color: [0.6, 0.95, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
+    if ((anim === 'roll' || anim === 'wheel') && moveK > 0.3 && Math.random() < 0.35) fx.dust(this.x - Math.sin(this.yaw) * 0.7, this.z - Math.cos(this.yaw) * 0.7, 1);
+    const prevPhase = this.anim.phase;
+    this.animate(dt, moveK);
+    if (anim === 'walk' && Math.floor(prevPhase / Math.PI) !== Math.floor(this.anim.phase / Math.PI) && moveK > 0.3) fx.dust(this.x, this.z, 2);
+    this.updateOverdrive(dt);
+    this.updateGhosts(dt);
+  }
+
+  // 하체 방향: 허리는 정해진 각도까지만 돌고, 그보다 옆이나 뒤를 보면 다리까지 따라 돈다 (포탑은 끝까지 돈다)
+  //  움직임과 사격 방향(yaw, aimYaw)은 그대로 두고 보이는 몸만 정한다. waist = 하체 기준 상체 각도
+  bodyYaw(dt, moveK) {
+    const anim = LEGS[this.loadout.legs]?.anim || 'walk';
+    if (this.game.state === 'hangar') { this.waist = 0; return this.face = this.yaw; }
+    const lim = FRAMES[this.loadout.frame]?.hatch ? 9 : anim === 'walk' ? 0.8 : anim === 'roll' || anim === 'wheel' ? 1.1 : 0.3;
+    let goal = this.yaw;
+    if (this.dashT <= 0) {
+      const d = Math.abs(angDiff(this.aimYaw, this.yaw));
+      this.backing = lim < 9 && moveK > 0.15 && d > (this.backing ? 1.5 : 1.9);   // 뒤를 보며 물러날 때는 뒷걸음
+      if (this.backing) goal += Math.PI;
+      const r = angDiff(this.aimYaw, goal);
+      if (Math.abs(r) > lim) goal = this.aimYaw - Math.sign(r) * lim;
+    }
+    this.face = dampAngle(this.face ?? this.yaw, goal, this.sw?.t > 0 ? 26 : 15, dt);
+    const r = angDiff(this.aimYaw, this.face), m = lim + 0.3;
+    this.waist = Math.max(-m, Math.min(m, r));
+    return this.face;
+  }
+
+  // 베기 자세. weapons.js animSwing 이 매 프레임 칼 각도(rel: 몸 정면 기준)와 회전량(spin)을 넣어 주면
+  //  골반 → 허리 → 어깨 → 손목으로 나눠 싣는다. 끝나면 잠깐 멈췄다(잔심) 부드럽게 돌아온다
+  setSwing(q) { Object.assign(this.sw, q, { t: 0.13 }); }
+  swingPose(dt) {
+    const S = this.sw;
+    S.t -= dt;
+    const on = S.t > 0, to = (key, v, r) => { S[key] += (v - S[key]) * (1 - Math.exp(-r * dt)); };
+    const lim = (v, a) => Math.max(-a, Math.min(a, v)), bell = on ? Math.sin(Math.PI * Math.min(1, S.k)) : 0;
+    const walk = (LEGS[this.loadout.legs]?.anim || 'walk') === 'walk', rel = on ? S.rel : 0, r = on ? 60 : 9;
+    if (!on || !S.fin) S.spin = angDiff(S.spin, 0) * Math.exp(-14 * dt);
+    to('body', lim(rel * 0.18, 0.35), r); to('twist', lim(rel * 0.3, 0.6), r); to('arm', lim(rel * 0.34, 0.75), r);
+    // 손목은 나머지 각도를 채운다 (칼끝이 궤적과 맞게)
+    if (on && !S.fist) S.hand = lim(rel - S.body - S.twist - S.arm, 1.3); else to('hand', 0, 9);
+    to('step', on && walk ? (S.fin ? 0 : -S.dir * 0.9) : 0, on ? 22 : 7);
+    to('crouch', on && walk ? (S.fin ? 0.15 : 0.4) : 0, on ? 22 : 7);
+    S.hop = S.fin && walk ? bell : 0;
+    to('tilt', on ? S.dir * (S.fin ? 0.2 * bell : -0.1) : 0, on ? 24 : 9);
+    to('dip', on ? 0.16 : 0, on ? 24 : 9);
+    to('reach', on ? (S.fist ? 0.55 : 0.34) : 0, on ? 34 : 9);
+    // 1타는 위에서 아래로, 2타는 아래에서 위로 올려 벤다. 칼날은 비스듬한 면(tiltK, weapons.js animSwing)을 따라간다
+    const sn = Math.sin(lim(rel, 1.57));
+    to('lift', on ? S.fin ? 0.3 : 0.24 - sn * 0.28 : 0, on ? 40 : 8);
+    to('pitch', on && !S.fist ? Math.asin(Math.sin(S.tiltK || 0) * 1.4 * sn) : 0, on ? 60 : 9);
+    const other = S.slot === 'armL' ? 'armR' : 'armL', free = !this.loadout.modules.shield && !this.mech.slotInfo[other];
+    S.arms = Math.abs(S.arm) + S.reach + S.lift < 0.004 ? null : { [S.slot]: { yaw: S.arm, reach: S.reach, lift: S.lift, flat: !S.fist }, [other]: free ? { yaw: -S.arm * 0.7, reach: -S.reach * 0.5, lift: S.lift * 0.7 } : null };
+    return S;
+  }
+
+  animate(dt, moveK) {
+    const m = this.mech, g = this.game;
+    if (g.state !== 'hangar') this.size += (this.sizeGoal - this.size) * Math.min(1, dt * 3); else this.size = 1;
+    this.place();
+    const S = this.swingPose(dt), body = this.bodyYaw(dt, moveK) + S.body + S.spin;
+    m.root.rotation[1] = body;
+    const c = Math.cos(body), s = Math.sin(body);
+    const fwd = (this.vx * s + this.vz * c) / 10, side = (this.vx * c - this.vz * s) / 10;
+    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.waist + S.twist, dir: angDiff(this.yaw, body), step: S.step, arms: S.arms, since: (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w?.fireT !== undefined ? g.time - w.fireT : 9; }, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0, S.hop), crouch: Math.max(this.mk?.snipe || 0, S.crouch) });
+    animateWeapons(m, g.time, dt, (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w && w.fireT !== undefined ? g.time - w.fireT : 9; });
+    // 대시: 앞으로 확 숙였다가 복귀 / 사격 반동: 상체가 뒤로 젖혀짐
+    this.dashLean = Math.max(0, (this.dashLean || 0) - dt * 4);
+    this.recoil = Math.max(0, (this.recoil || 0) - dt * 5);
+    m.body.rotation[0] += this.dashLean * 0.55 + S.hop * 0.25; m.body.rotation[2] += S.tilt; m.body.position[1] += S.hop * 0.42;
+    m.upper.rotation[0] = -this.recoil * 0.5 + S.dip;
+    m.upper.position[1] = this.upperY;
+    m.upper.position[2] = -this.recoil * 0.12;
+    this.applyModePose?.(dt);
+    this.updateAimGuide();
+    for (const w of g.weapons.list) {
+      const si = m.slotInfo[w.slot];
+      if (!si) continue;
+      if (w.id !== 'saber') si.inner.position[2] = -(w.kick || 0) * 0.5;
+      if (w.id === 'saber' || w.id === 'rod') { si.inner.rotation[1] = w.slot === S.slot ? S.hand : 0; si.inner.rotation[0] = w.slot === S.slot ? S.pitch : 0; }
+      // 어깨/등/허리 포는 목표 쪽으로 돌았다가 쉴 때 천천히 앞으로 돌아온다. 머리 쪽으로 돌 때는 살짝 들어 올려 넘긴다
+      if (SWIVEL.has(w.id) && !w.slot.startsWith('arm')) {
+        const busy = g.time - (w.trackT ?? -9) < 0.6, goal = busy ? angDiff(w.trackYaw, this.aimYaw) : 0;
+        w.sw = dampAngle(w.sw || 0, goal, busy ? 18 : 4, dt);
+        const rel = w.sw = angDiff(w.sw, 0), sd = w.slot.endsWith('L') ? -1 : w.slot.endsWith('R') ? 1 : 0;
+        si.y0 ??= si.inner.position[1];
+        si.inner.rotation[1] = rel;
+        si.inner.position[1] = si.y0 + (sd ? Math.max(0, -sd * Math.sin(rel)) * 0.24 : 0);
+        const k = -(w.kick || 0) * 0.5; si.inner.position[0] = Math.sin(rel) * k; si.inner.position[2] = Math.cos(rel) * k; // 반동도 포신 방향으로
+      }
+      // 쏜 순간: 그 무기의 발광 부분이 번쩍 + 살짝 커졌다 돌아온다 (어느 무기가 쐈는지 기체에서 보이게)
+      const ft = g.time - (w.fireT ?? -9), fl = ft < 0.1;
+      if (si.blade && w.id !== 'saber') si.blade.material.color = fl ? [2.2, 2.2, 2.2] : [1, 1, 1];
+      if (w.id !== 'saber' && w.id !== 'rod' && w.swing === undefined && si.base) { const b = si.base * (1 + Math.max(0, 0.12 - ft) * 1.6); si.inner.scale = [b, b, b]; }
+    }
+    // 무적 시간: 몸은 그대로 보이고 하늘색으로 은은하게 반짝인다 (투명하게 깜빡이면 내 기체를 놓친다)
+    const inv = this.invuln > 0 && this.hitFlash <= 0 ? 0.5 + 0.5 * Math.sin(g.engine.time * 26) : 0;
+    const hf = this.hitFlash > 0, bf = this.buildFlash > 0;
+    for (const mesh of m.meshes) {
+      const od = this.odT > 0 ? 0.1 + 0.08 * Math.sin(g.engine.time * 12) : 0;
+      const hw = this.hitFlash > 0.11;
+      mesh.material.color = hw ? [2.4, 2.4, 2.4] : hf ? [2.2, 0.45, 0.4] : bf ? [0.9 + this.buildFlash * 3, 1.2 + this.buildFlash * 3, 2 + this.buildFlash * 2] : od ? [1 + od * 2, 1 + od, 1 - od] : inv ? [1 + inv * 0.25, 1 + inv * 0.5, 1 + inv * 0.75] : [1, 1, 1];
+      mesh.material.emissive = hf ? 1 : bf ? this.buildFlash * 1.5 : od || inv * 0.22;
+    }
+    for (const gl of m.glows) gl.material.color = [1, 1, 1].map((v) => v * (0.85 + Math.random() * 0.3));
+    if (m.bubble) {
+      m.bubble.visible = this.shieldReady;
+      m.bubble.material.rim = 0.7 + Math.sin(g.engine.time * 4) * 0.2;
+    }
+    m.root.updateWorld();
+  }
+
+  snapGhost() {
+    const gh = this.ghosts.reduce((a, b) => (a.t > b.t ? a : b));
+    gh.t = 0;
+    gh.meshes.forEach((m, i) => { m.matrix.set(gh.src[i].world); m.visible = gh.src[i].visible; });
+  }
+  updateGhosts(dt) {
+    for (const gh of this.ghosts) {
+      if (gh.t >= 1) continue;
+      gh.t += dt / 0.28;
+      const vis = gh.t < 1;
+      for (const m of gh.meshes) { if (!vis) m.visible = false; m.material.opacity = 0.55 * (1 - gh.t); }
+    }
+  }
+}
+
+return { STAT_UPS, MODES, MODE_ORDER, computeStats, Player };
+})();
+
+__m["game/chips.js"] = (() => {
+// 효과를 글 대신 [아이콘 + 짧은 값] 으로: 카드, 격납고, 정비 기지, 일시정지가 같이 쓴다
+//  chipify('체력 +40, 방어 +1, 속도 -10%')  → [['i_hp', '+40'], ['i_shield', '+1'], ['i_speed', '-10%', 'bad']]
+//  weaponChips('mg', 1, 3)                 → 단계 사이에 바뀐 수치만 골라 보여준다
+
+const { WEAPONS, EVOLUTIONS } = __m["game/weapons.js"];
+
+// 낱말 → 아이콘 (위에서부터 먼저 맞는 것). inv: 줄어드는 게 좋은 값
+const WORDS = [
+  [/대시 (재충전|충전 시간)|대시충전/, 'i_dash', true], [/특수기 재충전/, 'i_burst', true], [/경험치/, 'xp'], [/고철/, 'i_gear'], [/정비 포인트/, 'i_gear'], [/회수( 범위)?/, 'i_magnet'],
+  [/받는 피해/, 'i_shield', true], [/(최대 )?체력|즉시 회복|회복량|수리( 키트)?/, 'i_hp'], [/방어/, 'i_shield'], [/넉백/, 'i_shield'], [/대시/, 'i_dash'], [/(이동 )?속도|기동/, 'i_speed'],
+  [/치명타?( 확률)?/, 'i_range'], [/(모든 무기 )?(발사|휘두르기)[^+\-]*속도|연사|재장전|쿨/, 'i_rate'], [/사거리/, 'i_range'], [/관통/, 'i_pierce'], [/범위|굵기/, 'i_area'],
+  [/물량|비트/, 'i_count'], [/오버드라이브/, 'i_od'], [/피해|화력/, 'i_dmg'], [/시간/, 'i_clock'], [/중간 보스|타이탄|수호자/, 'i_skull'], [/폭발/, 'i_bomb'],
+];
+function chipify(text) {
+  const out = [];
+  for (const part of String(text).split(/[,.] ?(?=\D|$)/)) {
+    const s = part.trim(); if (!s) continue;
+    const num = s.match(/[+\-×]\s?\d+(\.\d+)?%?p?/), w = WORDS.find((q) => q[0].test(s));
+    if (num && w) out.push([w[1], num[0], (num[0][0] === '-') !== !!w[2] ? 'bad' : '']);
+    else out.push([w ? w[1] : '', s, w ? '' : 'text']);
+  }
+  return out;
+}
+
+// 무기: 레벨 표의 항목 → 아이콘. pct: 비율로, 아니면 개수로
+const KEYS = [
+  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['march', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
+  ['chains', 'i_pierce'], ['bounce', 'i_pierce'], ['pierce', 'i_pierce'], ['burn', 'i_bomb', 1], ['aoe', 'i_area', 1], ['radius', 'i_area', 1], ['width', 'i_area', 1], ['size', 'i_area', 1], ['cone', 'i_area', 1],
+  ['reach', 'i_range', 1], ['len', 'i_range', 1], ['arc', 'i_area', 1], ['dur', 'i_clock', 1], ['spin', 'i_rate', 1],
+];
+function weaponChips(id, from, to, max = 3) {
+  const W = WEAPONS[id], a = W.levels[from - 1], b = to === 'evo' ? EVOLUTIONS[id].stats : W.levels[to - 1], out = [], seen = new Set();
+  for (const [k, ic, mode] of KEYS) {
+    const x = a[k], y = b[k];
+    if (y === undefined || x === y || seen.has(ic)) continue;
+    let v;
+    if (mode === 2) v = Math.round((x / y - 1) * 100); else if (mode) v = Math.round((y / (x || 1) - 1) * 100); else v = y - (x || 0);
+    if (v <= 0 || (mode && v < 5)) continue;
+    seen.add(ic); out.push([ic, mode ? `+${v}%` : `+${v}`, '', v / (mode ? 100 : 2)]);
+  }
+  return out.sort((p, q) => (q[0] === 'i_count') - (p[0] === 'i_count') || q[3] - p[3]).slice(0, max);
+}
+
+// 처음 얻는 부품: 무엇을 하는지 아주 짧게 (열두 글자 안팎)
+const SHORT = {
+  mg: '빠른 연사', shotgun: '가까이서 산탄', missile: '유도 미사일', laser: '전부 꿰뚫는 빔', saber: '3단 베기', flamer: '불길, 화상', rod: '끌어당기는 채찍',
+  saw: '몸 주위를 도는 톱날', tesla: '번개가 옮겨 감', mine: '지뢰 뿌리기', disc: '돌아오는 원반', stomp: '땅을 찍어 날리기', gravity: '빨아들이는 우물', gauss: '제일 센 적 저격', turret: '빙빙 도는 레이저',
+  cluster: '흩어지는 포탄', ricochet: '튕기는 탄', cannon: '폭발하는 포탄', funnel: '알아서 쏘는 비트', harpoon: '작살로 꿰어 묶기', frost: '얼려서 부수기', drill: '파고드는 드릴',
+  shield: '한 대 막아 주기', spike: '들이받아 피해', chain: '처치하면 폭발',
+};
+const EVO_SHORT = {
+  mg: '총열 4개, 관통', shotgun: '산탄마다 폭발', missile: '10발 일제 사격', laser: '빔 3줄', saber: '참격파가 날아감', funnel: '비트 8기', flamer: '푸른 불길', rod: '감전 채찍', saw: '톱날 8개', tesla: '번개 두 줄기',
+  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 4기', cannon: '폭발이 앞으로 행진',
+};
+
+return { chipify, weaponChips, SHORT, EVO_SHORT };
+})();
+
+__m["game/upgrades.js"] = (() => {
+// 업그레이드 카드: 무기 / 몸통 모듈 / 시스템(스탯) 중에서 뽑기 + 적용
+//  kind 필터: 'part'(무기·모듈) / 'system'(스탯) / 'any'
+//  각 카드에는 그림이 붙는다: 무기·모듈 = 엔진으로 렌더한 3D 픽셀 썸네일, 스탯 = 도트 아이콘
+
+const { WEAPONS, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } = __m["game/weapons.js"];
+const { MODULES, SLOT_IDS, partPreview } = __m["game/parts.js"];
+const { STAT_UPS } = __m["game/player.js"];
+const { pixURL } = __m["game/icons.js"];
+const { weaponChips, SHORT, EVO_SHORT } = __m["game/chips.js"];
+
+// 카드 한 장이 이미 가진 부품을 올리는 단계 수. 카드가 드물게 나오는 대신 한 장이 크게 느껴지게 (main.js 의 xpNeedFor 와 짝)
+const CARD_STEP = 2;
+// 레벨 업이 밀려 있으면 카드 한 번에 묶는다 (game.cardMul = 2): 올리는 단계도 두 배, 새 부품은 그만큼 높은 레벨로
+let mul = 1;
+const up = (lv, max) => Math.min(max, lv + CARD_STEP * mul), first = (max) => Math.min(max, 1 + CARD_STEP * (mul - 1));
+
+// 시작 무기 1 + 런 무기 5 (호위 비트 포함)
+const MAX_WEAPONS = 6;
+
+// 무기를 놓을 빈 슬롯 (선호 슬롯 우선). 팔 무기 외에는 왼팔(armL)도 마지막 자리로 쓴다
+const SLOT_ORDER = {
+  arm: ['armR', 'armL', 'shR', 'shL'],
+  shoulder: ['shR', 'shL', 'hpR', 'hpL', 'back', 'armL'],
+  hip: ['hpR', 'hpL', 'shR', 'shL', 'back', 'armL'],
+  back: ['back', 'hpL', 'hpR', 'shL', 'shR', 'armL'],
+};
+function freeSlot(weapons, prefer) {
+  const used = new Set(weapons.map((w) => w.slot));
+  return (SLOT_ORDER[prefer] || SLOT_ORDER.arm).find((s) => !used.has(s) && SLOT_IDS.includes(s)) || null;
+}
+const SLOT_NAMES = { armR: '오른팔', armL: '왼팔', shR: '오른 어깨', shL: '왼 어깨', back: '등', hpR: '오른 허리', hpL: '왼 허리' };
+
+function rollChoices(game, kind = 'any', n = 3) {
+  mul = game.cardMul || 1;
+  const p = game.player, ws = game.weapons.list, mods = p.loadout.modules, ups = p.ups;
+  const pool = [];
+  if (kind !== 'system') {
+    // 새 무기 후보: 시작 무기(격납고 전용)와 노획 무기(적에게서만)는 빼고, 후보가 많아도 카드가 무기로 도배되지 않게 가중치를 나눈다
+    const fresh = ws.length < MAX_WEAPONS ? Object.keys(WEAPONS).filter((id) => !WEAPONS[id].starter && !WEAPONS[id].salvage && !ws.some((w) => w.id === id)) : [];
+    const freshW = Math.min(3.2, 18 / (fresh.length || 1));
+    for (const [id, W] of Object.entries(WEAPONS)) {
+      const own = ws.find((w) => w.id === id);
+      if (own) { if (own.level < MAX_LEVEL) { const to = up(own.level, MAX_LEVEL); pool.push({ kind: 'weapon', id, level: to, from: own.level, w: 5, name: W.name, tag: W.tag, desc: W.levels.slice(own.level, to).map((q) => q.up).join(', '), chips: weaponChips(id, own.level, to), slot: own.slot }); }; }
+      else if (fresh.includes(id)) {
+        const slot = freeSlot(ws, W.prefer);
+        if (slot) pool.push({ kind: 'weapon', id, level: first(MAX_LEVEL), w: freshW, name: W.name, tag: W.tag, desc: W.desc, line: SHORT[id], isNew: true, slot });
+      }
+    }
+    for (const [id, M] of Object.entries(MODULES)) {
+      const lv = mods[id] || 0;
+      if (M.salvage && !lv) continue;
+      const to = lv ? up(lv, M.max) : first(M.max);
+      if (lv < M.max) pool.push({ kind: 'module', id, level: to, from: lv, w: lv ? 2.5 : 3, name: M.name, tag: M.tag, desc: M.desc(to), chips: M.fx(to - lv, to), line: lv ? '' : SHORT[id], isNew: !lv });
+    }
+  }
+  if (kind !== 'part') {
+    for (const [id, U] of Object.entries(STAT_UPS)) {
+      const lv = ups[id] || 0;
+      const to = up(lv, U.max);
+      if (lv < U.max) pool.push({ kind: 'stat', id, level: to, from: lv, w: kind === 'system' ? 3 : 1.6, name: U.name, tag: U.tag, desc: U.desc, chips: U.fx(to - lv), line: SHORT[id] });
+    }
+  }
+  // 진화: 최대 레벨 + 필요한 몸통 부품 → 거의 확정으로 등장
+  const evo = [];
+  if (kind !== 'system') for (const w of ws) {
+    const E = EVOLUTIONS[w.id];
+    if (E && !w.evo && w.level >= MAX_LEVEL && mods[E.need]) evo.push({ kind: 'evolve', id: w.id, level: 0, name: E.name, tag: E.tag, desc: `${WEAPONS[w.id].name} 진화. ${E.desc}`, line: EVO_SHORT[w.id], chips: weaponChips(w.id, w.level, 'evo', 2), slot: w.slot, isEvo: true });
+  }
+  const out = evo.slice(0, 1);
+  while (out.length < n && pool.length) {
+    const sum = pool.reduce((s, c) => s + c.w, 0);
+    let r = Math.random() * sum, i = 0;
+    while ((r -= pool[i].w) > 0) i++;
+    out.push(pool.splice(i, 1)[0]);
+  }
+  while (out.length < n) out.push({ kind: 'heal', id: 'repair', level: 0, name: '긴급 수리', tag: 'REPAIR', desc: '체력 50% 회복', chips: [['i_hp', '+50%']] });
+  for (const c of out) {
+    if (c.kind === 'evolve') { c.where = '무기 진화'; continue; }
+    const arc = ARC_FREE.has(c.id) ? 'any' : slotArc(c.slot || '');
+    c.where = c.kind === 'weapon' ? `${SLOT_NAMES[c.slot] || ''}${c.slot?.startsWith('arm') && WEAPONS[c.id].prefer === 'arm' ? ', 직접 조작' : arc === 'any' ? ', 자동 사격' : `, ${ARCS[arc].name}만 자동 사격 (피해 +${Math.round((ARCS[arc].dmg - 1) * 100)}%)`}` : c.kind === 'module' ? '몸통 부품' : c.kind === 'stat' ? '시스템 튜닝' : '정비';
+  }
+  return out;
+}
+
+// 카드 그림 (dataURL). 썸네일은 엔진으로 한 번 렌더한 뒤 캐시
+function cardImage(game, c) {
+  const paint = game.player.loadout.paint;
+  // 무기는 옆모습 (총 모양이 한눈에)
+  const side = Math.PI / 2 + 0.4;
+  if (c.kind === 'evolve') return game.thumbs.get(`e2-${c.id}-${paint}`, () => partPreview('evolve', c.id, paint), { size: 104, dots: 34, yaw: side });
+  if (c.kind === 'weapon') return game.thumbs.get(`w2-${c.id}-${paint}`, () => partPreview('weapon', c.id, paint), { size: 104, dots: 34, yaw: side });
+  if (c.kind === 'module') return game.thumbs.get(`m2-${c.id}-${paint}`, () => partPreview('module', c.id, paint), { size: 104, dots: 34 });
+  if (c.kind === 'stat') return pixURL(c.id, 6);
+  return pixURL('repair', 6);
+}
+
+// 적용 → 장착 연출 정보 반환 { mode: 'part'|'weld'|'tune', key }
+function applyChoice(game, c) {
+  const p = game.player, lo = p.loadout;
+  if (c.kind === 'evolve') {
+    const w = game.weapons.get(c.id);
+    w.evo = true; w.cd = 0.2;
+    lo.weapons = game.weapons.list.map((q) => ({ id: q.id, slot: q.slot, evo: q.evo }));
+    p.rebuild(false, 'w:' + w.slot);
+    game.weapons.syncBits();
+    return { mode: 'part', key: 'w:' + w.slot };
+  }
+  if (c.kind === 'weapon') {
+    let w = game.weapons.get(c.id);
+    if (w) { w.level = c.level; game.weapons.syncBits(); return { mode: 'weld', key: 'w:' + w.slot }; }
+    const slot = freeSlot(game.weapons.list, WEAPONS[c.id].prefer);
+    w = { id: c.id, level: c.level || 1, slot, cd: 0.3 };
+    game.weapons.list.push(w);
+    lo.weapons = game.weapons.list.map((q) => ({ id: q.id, slot: q.slot, evo: q.evo }));
+    p.rebuild(false, 'w:' + slot);
+    return { mode: 'part', key: 'w:' + slot };
+  }
+  if (c.kind === 'module') {
+    const first = !lo.modules[c.id];
+    lo.modules[c.id] = c.level;
+    p.rebuild(false, 'm:' + c.id);
+    return { mode: first ? 'part' : 'part', key: 'm:' + c.id };
+  }
+  if (c.kind === 'stat') {
+    p.ups[c.id] = c.level;
+    p.refreshStats();
+    if (c.id === 'frame') p.heal(20 * (c.level - (c.from || 0)));
+    return { mode: 'tune' };
+  }
+  p.heal(p.stats.maxHp * 0.5);
+  return { mode: 'weld', key: null };
+}
+
+return { CARD_STEP, MAX_WEAPONS, freeSlot, rollChoices, cardImage, applyChoice };
+})();
+
 __m["game/install.js"] = (() => {
 // 장착 연출: 지원 드론이 날아와서 부품을 붙이거나 튜닝한다
 //
@@ -13412,13 +13780,16 @@ class Sound {
     this.voices = {};
     this.muted = false;
     try { this.muted = localStorage.getItem('mf-mute') === '1'; } catch { /* 저장 불가 환경 */ }
+    // 음량 0~5 칸 (기본 5 = 원래 크기)
+    this.vols = { sfx: 5, music: 5 };
+    for (const k in this.vols) try { const v = parseInt(localStorage.getItem(`mf-vol-${k}`), 10); if (v >= 0 && v <= 5) this.vols[k] = v; } catch { /* 저장 불가 환경 */ }
     this.track = null; this.wantTrack = null;
     const unlock = () => this.unlock();
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, unlock, { capture: true, passive: true });
   }
 
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; } // 아이폰은 전화가 오면 'interrupted'
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
@@ -13427,12 +13798,21 @@ class Sound {
     this.comp = this.ctx.createDynamicsCompressor();
     this.comp.threshold.value = -14; this.comp.ratio.value = 6; this.comp.attack.value = 0.003; this.comp.release.value = 0.15;
     this.comp.connect(this.master);
-    this.sfxBus = this.ctx.createGain(); this.sfxBus.connect(this.comp);
-    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = MUSIC_VOL; this.musicBus.connect(this.master);
+    this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = this.vols.sfx / 5; this.sfxBus.connect(this.comp);
+    this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = this.musicVol; this.musicBus.connect(this.master);
     // 효과음 먼저, 음악은 필요할 때 디코딩
     for (const [k, b] of Object.entries(SFX)) this.ctx.decodeAudioData(b64ToBuf(b)).then((buf) => { this.buffers[k] = buf; }).catch(() => {});
     if (this.wantTrack) this.music(this.wantTrack);
   }
+
+  get musicVol() { return MUSIC_VOL * this.vols.music / 5; }
+  setVol(k, v) {
+    this.vols[k] = v = Math.max(0, Math.min(5, v));
+    try { localStorage.setItem(`mf-vol-${k}`, String(v)); } catch { /* 무시 */ }
+    if (this.ctx) (k === 'sfx' ? this.sfxBus : this.musicBus).gain.setTargetAtTime(k === 'sfx' ? v / 5 : this.musicVol, this.ctx.currentTime, 0.05);
+  }
+  // 앱이 뒤로 가면 통째로 멈춘다 (배터리, 다른 앱 소리)
+  sleep(v) { if (this.ctx) (v ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); }
 
   setMuted(m) {
     this.muted = m;
@@ -13486,7 +13866,7 @@ class Sound {
     if (this.track && this.ctx) { this.track.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3); this.track.src.stop(this.ctx.currentTime + 1.5); this.track = null; }
   }
   // 레벨업 카드 같은 순간에 음악을 살짝 줄임
-  duck(on) { if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? MUSIC_VOL * 0.35 : MUSIC_VOL, this.ctx.currentTime, 0.15); }
+  duck(on) { if (this.ctx) this.musicBus.gain.setTargetAtTime(this.musicVol * (on ? 0.35 : 1), this.ctx.currentTime, 0.15); }
 }
 
 return { Sound };
@@ -13555,7 +13935,7 @@ const ACHIEVEMENTS = [
   { id: 'evolve', icon: 'i_star', goal: '무기 진화', name: '진화', desc: '무기 진화시키기', test: (r) => r.evolved, reward: { kind: 'head', id: 'samurai' } },
   { id: 'transcend', icon: 'i_od', goal: '초월 달성', name: '초월자', desc: '세트 3개로 초월 달성', test: (r) => r.transcend, reward: { kind: 'paint', id: 'transcend' } },
   { id: 'jetwin', icon: 'legs:jet', goal: '제트로 승리', name: '제트 에이스', desc: '제트 다리로 승리', test: (r) => r.win && r.sel.legs === 'jet', reward: { kind: 'paint', id: 'skyace' } },
-  { id: 'saberwin', icon: 'weapon:saber', goal: '사벨로 승리', name: '검의 길', desc: '빔 사벨을 주무장으로 승리', test: (r) => r.win && r.sel.weapon === 'saber', reward: { kind: 'paint', id: 'blade' } },
+  { id: 'saberwin', icon: 'weapon:saber', goal: '블레이드로 승리', name: '검의 길', desc: '빔 블레이드를 주무장으로 승리', test: (r) => r.win && r.sel.weapon === 'saber', reward: { kind: 'paint', id: 'blade' } },
   { id: 'station10', icon: 'workshop', goal: '강화 10회', name: '정비의 달인', desc: '정비 기지에서 강화/진화 누적 10회', test: (r, L) => L.stationUps >= 10, reward: { kind: 'pilot', id: 'engineer' } },
   { id: 'scrap1500', icon: 'part', goal: '고철 1500', name: '고철 부자', desc: '고철 누적 1500 획득', test: (r, L) => L.scrap >= 1500, reward: { kind: 'pilot', id: 'scav' } },
   { id: 'runs10', icon: 'i_flag', goal: '출격 10회', name: '베테랑', desc: '출격 10회', test: (r, L) => L.runs >= 10, reward: { kind: 'paint', id: 'veteran' } },
@@ -13980,6 +14360,7 @@ function installTutorial(game, store) {
   const life = () => g.meta.data.life;
   // 기능 해금 상태. 처음 켤 때 진행 기록(런, 고철, 최고 기록)이 있으면 전부 열린 채로 시작
   let feat = store.get('feat', null);
+  if (typeof feat !== 'object') feat = null; // 깨진 저장
   if (!feat) {
     const L = life(), old = L.runs > 0 || L.wins > 0 || g.meta.data.scrap > 0 || store.get('best2', { depth: 0 }).depth > 0;
     feat = old ? { od: 1, mode: 1, hangar: 1 } : {};
@@ -14241,197 +14622,6 @@ function installTutorial(game, store) {
 }
 
 return { installTutorial };
-})();
-
-__m["game/archetypes.js"] = (() => {
-// 기체 계열: 격납고에서 고르는 시작 성향. 계열마다 시작 장비 하나와 고유 규칙 하나가 있다.
-//  규칙은 다른 모듈을 고치지 않고 감싸서 붙인다 (runhooks.js 와 같은 방식)
-//   striker 강습: 대시로 적을 꿰뚫어 베고, 대시 중 처치하면 대시가 바로 찬다
-//   siege   포격: 멈춰 서면 거치 모드. 자동 무기 연사와 사거리가 오른다
-//   carrier 모함: 처치할수록 호위 드론이 늘고, 드론이 대신 맞아 준다
-//   bulwark 중장: 맞을 때마다 반격 충격파, 체력이 낮을수록 화력이 오른다
-
-const { Geometry, Material, InstancedMesh, m4 } = __m["engine/index.js"];
-const { PIX } = __m["game/icons.js"];
-
-const ARCHETYPES = {
-  striker: {
-    name: '강습', tag: 'STRIKER', icon: 'a_striker', color: [0.45, 0.85, 1],
-    rule: '돌파 대시', chips: [['i_dash', '베고 지나감'], ['i_skull', '처치하면 재충전'], ['i_dash', '+1']], ruleDesc: '대시로 적을 꿰뚫고 베어 낸다. 대시 중에 처치하면 대시가 바로 다시 찬다',
-    kitText: '대시 +1회', kit: [], stats: { mul: { dashCd: 0.85, maxHp: 0.9 }, add: { dashCharges: 1 } },
-    flaw: '최대 체력 -10%',
-  },
-  siege: {
-    name: '포격', tag: 'SIEGE', icon: 'a_siege', color: [1, 0.62, 0.25],
-    rule: '거치 포격', chips: [['i_first', '멈추면 포격 자세'], ['i_rate', '+50%'], ['i_bomb', '전차 포신']], ruleDesc: '멈춰 서면 다리를 박고 거치 모드: 자동 무기 연사 +50%, 사거리 +20%, 방어 +2. 움직이면 풀린다',
-    kitText: '전차 포신 장착', kit: [['weapon', 'cannon']], stats: { mul: { speed: 0.92 }, add: {} },
-    flaw: '기동 -8%',
-  },
-  carrier: {
-    name: '모함', tag: 'CARRIER', icon: 'a_carrier', color: [0.45, 1, 0.8],
-    rule: '호위 편대', chips: [['i_skull', '18기마다 드론'], ['i_shield', '대신 맞아 줌'], ['i_count', '비트']], ruleDesc: '적 18기를 처치할 때마다 호위 드론 1기 (최대 5). 드론은 알아서 쏘고, 내가 맞으면 하나가 몸으로 막아 피해를 60% 줄인다',
-    kitText: '판넬 비트 장착, 드론 1기로 시작', kit: [['weapon', 'funnel']], stats: { mul: { maxHp: 0.92 }, add: {} },
-    flaw: '최대 체력 -8%', unlock: { text: '출격 2회', chip: '출격 2', test: (g) => (g.meta.data.life?.runs || 0) >= 2 },
-  },
-  bulwark: {
-    name: '중장', tag: 'BULWARK', icon: 'a_bulwark', color: [1, 0.4, 0.35],
-    rule: '반격 장갑', chips: [['i_burst', '맞으면 충격파'], ['i_dmg', '위기에 +50%'], ['i_shield', '장갑판']], ruleDesc: '맞을 때마다 주변으로 반격 충격파. 체력이 낮을수록 화력이 오른다 (최대 +50%)',
-    kitText: '복합 장갑판 Lv1', kit: [['module', 'armor']], stats: { mul: { speed: 0.9, dmgTaken: 0.88 }, add: {} },
-    flaw: '기동 -10%', unlock: { text: '방 6개 돌파', chip: '깊이 6', test: (g) => (g.best?.depth || 0) >= 6 },
-  },
-};
-const ARCH_IDS = Object.keys(ARCHETYPES);
-const archUnlocked = (g, id) => !ARCHETYPES[id]?.unlock || ARCHETYPES[id].unlock.test(g);
-
-Object.assign(PIX, {
-  a_striker: ['....cc....', '...cccc...', '..c.cc.c..', '....cc....', '.c..cc..c.', 'cc..cc..cc', '.c..cc..c.', '....cc....', '...c..c...', '..c....c..'],
-  a_siege:   ['......oo..', '.....oo...', '....oo....', '..#oo#....', '.######...', '.#dddd#...', '.######...', '..#..#....', '.##..##...', '..........'],
-  a_carrier: ['g......g..', '.g....g...', '..gggg....', '..g##g....', '.g####g...', '..g##g....', '..gggg....', '.g....g...', 'g......g..', '..........'],
-  a_bulwark: ['.rrrrrrr..', '.r#####r..', '.r#rrr#r..', '.r#r#r#r..', '.r#rrr#r..', '.r#####r..', '..r###r...', '...r#r....', '....r.....', '..........'],
-});
-
-// 능력치 덧씌우기 (계열 고정치 + 거치/분노 같은 상태)
-function archStatMods(id, p = null) {
-  const A = ARCHETYPES[id] || ARCHETYPES.striker, mul = { ...A.stats.mul }, add = { ...A.stats.add };
-  if (p && id === 'siege' && p.siege) { mul.rateMul = (mul.rateMul || 1) * 1.5; mul.rangeMul = (mul.rangeMul || 1) * 1.2; add.armor = (add.armor || 0) + 2; }
-  if (p && id === 'bulwark' && p.stats?.maxHp) { const k = 1 - Math.max(0, p.hp) / p.stats.maxHp; mul.dmgMul = (mul.dmgMul || 1) * (1 + 0.5 * Math.max(0, k)); }
-  return { mul, add };
-}
-
-const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
-const rr = (a, b) => a + (b - a) * Math.random();
-
-function installArchetypes(game) {
-  const { player: p, enemies: en, fx } = game;
-  const arch = () => (game.state === 'hangar' ? null : game.arch || 'striker');
-
-  // 능력치: 계열 배율
-  wrap(p, 'refreshStats', (orig) => {
-    orig();
-    const id = game.arch || 'striker', { mul, add } = archStatMods(id, p);
-    for (const k in mul) p.stats[k] *= mul[k];
-    for (const k in add) p.stats[k] += add[k];
-    p.stats.maxHp = Math.max(1, Math.round(p.stats.maxHp));
-    p.hp = Math.min(p.hp, p.stats.maxHp);
-  });
-
-  // ---- 호위 드론 (모함) ----
-  const dg = new Geometry();
-  dg.merge(Geometry.box(0.34, 0.16, 0.34, [0.85, 0.9, 0.95]));
-  dg.merge(Geometry.box(0.7, 0.06, 0.14, [0.3, 0.32, 0.4]), { position: [0, 0.02, 0] });
-  dg.merge(Geometry.box(0.16, 0.08, 0.16, [0.45, 1, 0.8]), { position: [0, 0.1, 0.06] });
-  const droneMesh = game.scene.add(new InstancedMesh(dg, new Material({ outline: true, castShadow: true }), 6));
-  game.escorts = [];
-
-  wrap(en, 'kill', (orig, e) => {
-    const was = e.dead || e._killed;
-    orig(e);
-    if (was || game.state !== 'play') return;
-    const a = arch();
-    if (a === 'striker' && (p.dashT > 0 || p.dashGrace > 0) && p._refund !== p.dashId && p.charges < p.stats.dashCharges) {
-      p._refund = p.dashId; p.charges++;
-      fx.ring(p.x, 0.12, p.z, 1.2, [0.45, 0.85, 1], 0.16);
-      game.sfx.play('ready', { vol: 0.35, pitch: 1.6 });
-    }
-    if (a === 'carrier') {
-      game.escortKills = (game.escortKills || 0) + 1;
-      if (game.escortKills >= 18) { game.escortKills = 0; addEscort(); }
-    }
-  });
-  const addEscort = () => {
-    if (game.escorts.length >= 5) return;
-    const d = { a: Math.random() * 6.28, cd: 0.3, x: p.x, z: p.z, y: 1.6, t: 0 };
-    game.escorts.push(d);
-    fx.rise(p.x, p.z, 0.8, [0.45, 1, 0.8], 12);
-    game.sfx.play('drone', { vol: 0.5 });
-  };
-
-  // 피격: 모함은 드론이 막고, 중장은 반격
-  wrap(p, 'hurt', (orig, dmg, dx, dz) => {
-    const a = arch();
-    let saved = null;
-    if (a === 'carrier' && game.escorts.length && p.invuln <= 0 && p.dashT <= 0) { saved = game.escorts.pop(); dmg *= 0.4; }
-    const hit = orig(dmg, dx, dz);
-    if (saved) {
-      if (hit) { fx.explosion(saved.x, saved.y, saved.z, 0.6, { color: [0.45, 1, 0.8], scorch: false }); game.ui.toast('드론이 막음', 'i_shield'); }
-      else game.escorts.push(saved);
-    }
-    if (hit && a === 'bulwark' && game.state === 'play') {
-      const r = 3.8 * p.stats.areaMul;
-      const prev = game.dmgSrc; game.dmgSrc = 'counter';
-      en.blast(p.x, p.z, r, (30 + game.power * 4) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), false, 0.08);
-      game.dmgSrc = prev;
-      fx.after(0.08, () => { fx.ring(p.x, 0.12, p.z, r, [1, 0.4, 0.35], 0.22); fx.impact([p.x, 1.2, p.z], [1, 0.45, 0.35], 1.2); });
-    }
-    if (hit && a === 'bulwark') p.refreshStats();
-    return hit;
-  });
-  wrap(p, 'heal', (orig, v) => { orig(v); if (arch() === 'bulwark') p.refreshStats(); });
-
-  // 매 프레임 규칙
-  game.archUpdate = (dt) => {
-    const a = arch();
-    // 강습: 대시로 꿰뚫기
-    p.dashGrace = Math.max(0, (p.dashGrace || 0) - dt);
-    if (a === 'striker' && p.dashT > 0) {
-      p.dashGrace = 0.2;
-      en.each(p.x, p.z, 1.3 * (p.size || 1), (e) => {
-        if (e._dashCut === p.dashId || e.dead || e.spawnT < 0.2) return;
-        e._dashCut = p.dashId;
-        const prev = game.dmgSrc; game.dmgSrc = 'dash';
-        en.hit(e, (16 + game.power * 2.5) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.2), p.dashDir[0], p.dashDir[1], 8, { stun: 0.35 });
-        game.dmgSrc = prev;
-        fx.slashArc(e.x, 1, e.z, 0.7, Math.atan2(p.dashDir[0], p.dashDir[1]) - 2.4, 1.6, [0.45, 0.85, 1], 0.12, 1, 1);
-        game.sfx.play('hit', { pitch: 1.3, vol: 0.5 });
-      });
-    }
-    // 포격: 멈춰 서면 거치
-    if (a === 'siege') {
-      const still = p.moveMag < 0.2 && p.dashT <= 0;
-      p.stillT = still ? (p.stillT || 0) + dt : 0;
-      const want = p.stillT > 0.35;
-      if (want !== !!p.siege) {
-        p.siege = want; p.refreshStats();
-        if (want) { game.sfx.play('clank', { pitch: 0.7 }); fx.ring(p.x, 0.12, p.z, 1.6, [1, 0.62, 0.25], 0.18); for (let i = 0; i < 4; i++) fx.dust(p.x, p.z, 2); }
-      }
-      if (p.siege && (game.frame & 3) === 0) for (let i = 0; i < 4; i++) { const q = (i / 4) * 6.28 + 0.78 + p.yaw; fx.pxr.emit({ position: [p.x + Math.sin(q) * 1.1, 0.08, p.z + Math.cos(q) * 1.1], velocity: [0, 0, 0], life: 0.07, size: 2, sizeEnd: 2, ramp: [[1, 0.62, 0.25]], emissive: 0.6, hard: true }); }
-    } else if (p.siege) { p.siege = false; p.refreshStats(); }
-    // 모함: 드론 비행과 사격
-    let n = 0;
-    if (a === 'carrier' && game.state === 'play') {
-      const N = game.escorts.length;
-      game.escorts.forEach((d, i) => {
-        d.t += dt; d.a += dt * 1.6;
-        const ang = d.a * 0 + game.time * 1.6 + (i / N) * 6.28, tx = p.x + Math.sin(ang) * 1.9, tz = p.z + Math.cos(ang) * 1.9;
-        d.x += (tx - d.x) * Math.min(1, dt * 8); d.z += (tz - d.z) * Math.min(1, dt * 8); d.y = 1.7 + Math.sin(game.time * 4 + i) * 0.12;
-        d.cd -= dt * p.stats.rateMul;
-        if (d.cd <= 0) {
-          const t = en.nearest(d.x, d.z, 9);
-          if (t) {
-            d.cd = 0.55;
-            const yaw = Math.atan2(t.x - d.x, t.z - d.z);
-            game.shots.add({ x: d.x, y: d.y - 0.3, z: d.z, vx: Math.sin(yaw) * 26, vz: Math.cos(yaw) * 26, dmg: (6 + game.power * 0.8) * p.stats.dmgMul * (1 + Math.max(0, game.rooms.depth) * 0.15), life: 0.45, pierce: 0, color: [0.45, 1, 0.8], scale: [0.1, 0.1, 0.5], knock: 1.5, quiet: true, src: 'escort' });
-            fx.muzzle([d.x, d.y - 0.3, d.z], [Math.sin(yaw), 0, Math.cos(yaw)], [0.45, 1, 0.8], 0);
-            d.yaw = yaw;
-          } else d.cd = 0.2;
-        }
-        droneMesh.setAt(n++, m4.fromTRS([d.x, d.y, d.z], [0, d.yaw || ang, 0], [1, 1, 1]), [1, 1, 1], 0.15);
-        if ((game.frame & 1) === 0) fx.pxr.emit({ position: [d.x, d.y - 0.12, d.z], velocity: [0, -1.5, 0], life: 0.08, size: 1, sizeEnd: 1, ramp: [[0.45, 1, 0.8]], emissive: 0.6, hard: true });
-      });
-    }
-    droneMesh.count = n; droneMesh.dirty = true;
-  };
-
-  // 런 시작: 계열 적용
-  game.archStart = () => {
-    game.arch = game.selection.arch || 'striker';
-    game.escorts = []; game.escortKills = 0; p.siege = false; p.stillT = 0;
-    if (game.arch === 'carrier') addEscort();
-    p.refreshStats(); p.hp = p.stats.maxHp; p.charges = p.stats.dashCharges;
-  };
-}
-
-return { ARCHETYPES, ARCH_IDS, archUnlocked, archStatMods, installArchetypes };
 })();
 
 __m["game/telemetry.js"] = (() => {
@@ -15039,6 +15229,7 @@ function installPrologue(game, store) {
   // 타이틀의 '출격'
   function start() {
     if (demo !== 'title') return;
+    if (g.resume.start()) return; // 하던 판이 있으면 이어서
     if (veteran()) { g.startRun(); return; }
     set('solo');
     g.botAxis = null; g.btn.attack = false; t = 0; p.hp = p.stats.maxHp;
@@ -15100,6 +15291,7 @@ function installPrologue(game, store) {
     if (!on) { if (drawn) { for (const id of Object.values(BTN)) $(id).classList.remove('tut-glow'); drawn = ''; } return; }
     let ch = false;
     for (const [k, , , , ok] of KEYS) if (!seen[k] && ok()) { seen[k] = 1; ch = true; }
+    if (g.autoAtk) seen.hit = 1; // 자동 공격이면 가르칠 게 없다
     if (ch) { store.set('coach', seen); g.sfx.play('ready', { vol: 0.5 }); }
     // 폰: 아직 안 해 본 것 하나만 크게 + 그 단추를 반짝인다
     if (g.touch && !g.pad?.on) {
@@ -15164,6 +15356,8 @@ const { Fx } = __m["game/fx.js"];
 const { Shots, WeaponSystem, WEAPONS, weaponName, ARCS, ARC_FREE, slotArc } = __m["game/weapons.js"];
 const { Enemies, AFFIXES, FINAL_BOSSES } = __m["game/enemies.js"];
 const { Pickups } = __m["game/pickups.js"];
+const { installResume } = __m["game/resume.js"];
+const { installMobile } = __m["game/mobile.js"];
 const { Player } = __m["game/player.js"];
 const { rollChoices, applyChoice, freeSlot, cardImage, MAX_WEAPONS } = __m["game/upgrades.js"];
 const { MODULES, LEGS, FRAMES, HEADS, PAINTS } = __m["game/parts.js"];
@@ -15182,7 +15376,7 @@ const { installTelemetry } = __m["game/telemetry.js"];
 const { installPrologue } = __m["game/prologue.js"];
 
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('mechaforge.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  get(k, d) { try { const v = localStorage.getItem('mechaforge.' + k); if (!v) return d; const q = JSON.parse(v); return d && typeof d === 'object' && (!q || typeof q !== 'object') ? d : q; } catch { return d; } }, // 깨진 값이면 기본값
   set(k, v) { try { localStorage.setItem('mechaforge.' + k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } },
 };
 // 카드는 방마다 한 번쯤: 레벨 하나의 값이 예전의 두 배인 대신 경험치도 그만큼 든다 (upgrades.js CARD_STEP, 레벨 능력치 _lv)
@@ -15240,6 +15434,8 @@ class Game {
     this.hangarLighting();
     installPrologue(this, store); // 타이틀 뒤 자동 전투 + 첫 출격 오프닝 (prologue.js)
     this.engine.onUpdate = (dt) => this.update(dt);
+    installResume(this, store); // 이어하기 (resume.js)
+    installMobile(this); // 자동 공격, 진동, 뒤로 가기, 화면 꺼짐 (mobile.js)
     installTelemetry(this, store); // 플레이 기록, F3 성능 표시, ?bench=1, ?autotest=1 (telemetry.js). 맨 바깥에서 감싸도록 마지막에
   }
 
@@ -15270,9 +15466,10 @@ class Game {
     this.player.yaw = this.player.aimYaw = this.turn || 0.6;
   }
 
-  startRun() {
-    this.mods = runMods(this.meta.threatSel, this.meta.pilot);
-    this.setSelection(this.selection);
+  // S: 이어하기로 되살릴 판 (resume.js). 없으면 새 판
+  startRun(S = null) {
+    this.mods = S ? S.mods : runMods(this.meta.threatSel, this.meta.pilot);
+    this.setSelection(S ? { ...this.selection, ...S.selection } : this.selection);
     this.weapons.reset(); this.weapons.list = this.loadout.weapons.map((w) => ({ ...w, level: 1, cd: 0.4 }));
     this.time = 0;
     this.stats = { kills: 0, dealt: 0, taken: 0, bestCombo: 0, mids: 0, byWeapon: {} };
@@ -15283,12 +15480,15 @@ class Game {
     this.hangar.show(false);
     this.player.mech.root.visible = true;
     this.rooms.newRun();
-    this.rooms.enter('start', 'E');
-    if (!this.trainingRun) this.rooms.enter('part', 'E'); // 빈 출격 지점은 건너뛰고 바로 첫 싸움 (훈련만 거기서 한다)
+    if (S) this.restoreRun(S);
+    else {
+      this.rooms.enter('start', 'E');
+      if (!this.trainingRun) this.rooms.enter('part', 'E'); // 빈 출격 지점은 건너뛰고 바로 첫 싸움 (훈련만 거기서 한다)
+    }
     this.zoneMusic();
     this.player.invuln = 1.2;
     this.state = 'play';
-    this.archStart();
+    if (!S) this.archStart();
     this.fx.ring(this.player.x, 0.15, this.player.z, 4, [0.5, 0.9, 1], 0.5);
     this.ui.onStart();
   }
@@ -16029,18 +16229,19 @@ function start() {
       doorEls.clear();
     },
     onStart() {
-      for (const id of ['hangar', 'result', 'paused', 'levelup', 'achv', 'credits', 'savebox', 'bayframe', 'title', 'story', 'station']) $(id).hidden = true;
+      for (const id of ['hangar', 'result', 'paused', 'levelup', 'achv', 'credits', 'savebox', 'setbox', 'bayframe', 'title', 'story', 'station']) $(id).hidden = true;
       $('hud').hidden = false; $('boss').hidden = true;
       $('pad').hidden = !coarse; $('skills').hidden = coarse; 
       $('view').focus();
     },
     // 타이틀: 뒤에서는 자동 전투가 돈다 (prologue.js)
     onTitle() {
-      ui.onStart(); $('hangar').hidden = true; $('title').hidden = false;
+      ui.onStart(); $('hangar').hidden = true; $('title').hidden = false; showResume();
       setTimeout(() => $('tstart').focus({ preventScroll: true, focusVisible: false }), 50);
     },
     onHangar() {
-      for (const id of ['hud', 'result', 'paused', 'credits', 'levelup', 'pad', 'skills', 'banner', 'skip', 'combo', 'cutin', 'station', 'rack']) $(id).hidden = true;
+      showResume();
+      for (const id of ['hud', 'result', 'paused', 'setbox', 'credits', 'levelup', 'pad', 'skills', 'banner', 'skip', 'combo', 'cutin', 'station', 'rack', 'intro']) $(id).hidden = true;
       $('title').hidden = $('story').hidden = true; $('hangar').hidden = false; $('bayframe').hidden = false;
       for (const el of doorEls.values()) el.remove();
       doorEls.clear();
@@ -16073,8 +16274,9 @@ function start() {
     closeLevelUp() { $('levelup').hidden = true; $('pad').hidden = !coarse; $('view').focus(); },
     pause(v) {
       $('paused').hidden = !v;
-      if (!v) $('credits').hidden = true; // 일시정지에서 연 크레딧은 같이 닫는다
+      if (!v) $('credits').hidden = $('setbox').hidden = true; // 일시정지에서 연 크레딧은 같이 닫는다
       document.body.classList.toggle('paused', !!v);
+      $('pausenote').hidden = !game.resume.load() || !!game.prologue.state;
       if (v) $('pausebuild').dataset.chips = game.chips || 0;
       if (!v) $('view').focus();
       if (v) renderSets($('pausesets'));
@@ -16110,7 +16312,7 @@ function start() {
       setTimeout(() => $('retry').focus({ preventScroll: true, focusVisible: false }), 50);
     },
     // Enter 출격: 업적 창이 열려 있거나 방금 Enter 로 닫았으면 무시
-    launch() { if (['achv', 'credits', 'savebox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.startRun(); },
+    launch() { if (['achv', 'credits', 'savebox', 'setbox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.resume.start() || game.startRun(); },
     comboMilestone(m) { /* 숫자만 크게 */ const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'big'); setTimeout(() => c.classList.remove('big'), 600); },
     comboEnd() { $('combo').classList.add('fade'); },
     // 컷인: 화면을 가로지르는 띠 + 큰 글자 (진화, 오버드라이브)
@@ -16656,7 +16858,8 @@ function start() {
     const best = M.bestThreat > 0 ? ['i_warn', `위협 ${M.bestThreat}`] : b.win ? ['i_skull', '보스 격파'] : b.depth ? ['i_door', `방 ${b.depth}`] : null;
     $('besttext').innerHTML = best ? `<span title="최고 기록">최고 ${icon(best[0], 2)}${best[1]}</span>` : '';
     $('achbtn').innerHTML = `${icon('trophy', 2)}<span>${M.achCount}/${ACHIEVEMENTS.length}</span>`; $('achbtn').title = '업적'; $('achbtn').setAttribute('aria-label', `업적 ${M.achCount}/${ACHIEVEMENTS.length}`); $('achbtn').classList.add('icb');
-    $('launch').innerHTML = M.threat ? `출격<small>위협 ${M.threat}</small>` : '출격';
+    const go = game.resume.load() ? '새 판' : '출격';
+    $('launch').innerHTML = M.threat ? `${go}<small>위협 ${M.threat}</small>` : go;
   }
   // ---- 업적 목록 ----
   function renderAch() {
@@ -16745,8 +16948,18 @@ function start() {
   renderHangar();
   $('dots').hidden = coarse;
   $('launch').addEventListener('click', () => game.startRun());
+  $('hresume').addEventListener('click', () => game.resume.start());
   $('tstart').addEventListener('click', () => game.prologue.start());
+  $('tnew').addEventListener('click', () => { game.resume.clear(); game.prologue.start(); });
   $('tbuild').addEventListener('click', () => game.toHangar());
+
+  // 하던 판이 있으면 '이어하기'가 큰 단추가 되고, 새로 시작하는 단추는 옆으로 물러난다
+  function showResume() {
+    const s = game.resume.load(), go = `이어하기<small>${game.resume.label(s)}</small>`;
+    $('tstart').innerHTML = s ? go : '출격'; $('tnew').hidden = !s;
+    $('hresume').textContent = '이어하기'; $('hresume').title = game.resume.label(s); $('hresume').hidden = !s;
+    $('launch').classList.toggle('primary', !s);
+  }
 
   // ---- 소리 ----
   // 메뉴 버튼은 그림으로: 이름은 말풍선(title)과 화면 읽기 이름으로만
@@ -16762,9 +16975,36 @@ function start() {
   const SHAKE = [['약하게', 0.45, 'i_shake1'], ['끔', 0, 'i_shake0'], ['강하게', 1, 'i_shake2']];
   let shakeI = 0;
   try { shakeI = Math.max(0, SHAKE.findIndex((s) => s[0] === localStorage.getItem('mf-shake'))); } catch { /* 무시 */ }
-  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; for (const id of ['shakehangar', 'shakepause']) iconBtn(id, SHAKE[shakeI][2], `화면 흔들림 ${SHAKE[shakeI][0]}`); try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
-  for (const id of ['shakehangar', 'shakepause']) $(id).addEventListener('click', () => { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); });
+  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
   applyShake();
+
+  // ---- 설정 창 ----
+  const setRows = () => {
+    const vol = (k, ic, name) => `<div class="setrow">${icon(ic, 2)}<span>${name}</span><button type="button" class="mini" data-vol="${k},-1" aria-label="${name} 줄이기">−</button><span class="vol" role="img" aria-label="${game.sfx.vols[k]}/5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < game.sfx.vols[k] ? 'on' : ''}"></i>`).join('')}</span><button type="button" class="mini" data-vol="${k},1" aria-label="${name} 키우기">+</button></div>`;
+    const tog = (k, ic, name, val, on, hint = '') => `<div class="setrow">${icon(ic, 2)}<span>${name}${hint ? `<small>${hint}</small>` : ''}</span><button type="button" class="btn ${on ? 'on' : ''}" data-set="${k}" aria-label="${name} ${val}">${val}</button></div>`;
+    $('setrows').innerHTML = vol('sfx', 'i_snd', '효과음') + vol('music', 'i_music', '음악')
+      + tog('auto', 'i_burst', '자동 공격', game.autoAtk ? '켬' : '끔', game.autoAtk, '적이 가까우면 알아서 공격')
+      + (game.canBuzz ? tog('vib', 'i_vib', '진동', game.vib ? '켬' : '끔', game.vib) : '')
+      + tog('shake', SHAKE[shakeI][2], '화면 흔들림', SHAKE[shakeI][0], shakeI !== 1);
+  };
+  const showSet = (v) => {
+    $('setbox').hidden = !v; if (!v) { achClosedAt = performance.now(); return; }
+    setRows(); setTimeout(() => $('setclose').focus({ preventScroll: true, focusVisible: false }), 30);
+  };
+  $('setrows').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const key = b.dataset.vol ? `[data-vol="${b.dataset.vol}"]` : `[data-set="${b.dataset.set}"]`;
+    if (b.dataset.vol) {
+      const [k, d] = b.dataset.vol.split(',');
+      game.sfx.setVol(k, game.sfx.vols[k] + Number(d));
+      if (game.sfx.muted) { game.sfx.setMuted(false); sndLabel(); } // 음량을 만졌으면 듣고 싶다는 뜻
+    } else if (b.dataset.set === 'auto') game.setAuto(!game.autoAtk);
+    else if (b.dataset.set === 'vib') game.setVib(!game.vib);
+    else { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); }
+    setRows(); $('setrows').querySelector(key)?.focus({ preventScroll: true });
+  });
+  for (const id of ['sethangar', 'setpause']) { iconBtn(id, 'i_set', '설정'); $(id).addEventListener('click', () => showSet(true)); }
+  $('setclose').addEventListener('click', () => showSet(false));
   let lastHover = null;
   document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && !b.closest('#pad') && !b.classList.contains('card')) game.sfx.play(b.id === 'launch' || b.id === 'tstart' ? 'select' : 'click'); }, true);
   document.addEventListener('pointerover', (e) => { const b = e.target.closest?.('.opt, .tab, .card'); if (b && e.pointerType === 'mouse' && b !== lastHover) { lastHover = b; game.sfx.play('hover'); } });
@@ -16781,7 +17021,7 @@ function start() {
   // 크레딧/저장 창이 위에 떠 있으면 Esc 는 그 창만 닫는다 (캡처 단계: 엔진 입력과 일시정지 해제까지 안 가게)
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    const open = !$('credits').hidden ? showCred : !$('savebox').hidden ? showSave : null;
+    const open = !$('setbox').hidden ? showSet : !$('credits').hidden ? showCred : !$('savebox').hidden ? showSave : null;
     if (open) { open(false); e.stopImmediatePropagation(); }
   }, true);
   addEventListener('keydown', (e) => {

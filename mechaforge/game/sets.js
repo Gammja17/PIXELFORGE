@@ -24,7 +24,7 @@ export const SETS = {
   hive: {
     name: '벌집', tag: 'HIVE', color: [0.4, 1, 0.8],
     parts: [['weapon', 'funnel'], ['weapon', 'mg'], ['module', 'reactor']],
-    desc: '판넬 비트 +4기, 비트 연사 +50%, 머신건 관통 +2.',
+    desc: '호위 비트 +4기, 비트 연사 +50%, 머신건 관통 +2.',
   },
 };
 

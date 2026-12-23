@@ -91,6 +91,7 @@ export function installPrologue(game, store) {
   // 타이틀의 '출격'
   function start() {
     if (demo !== 'title') return;
+    if (g.resume.start()) return; // 하던 판이 있으면 이어서
     if (veteran()) { g.startRun(); return; }
     set('solo');
     g.botAxis = null; g.btn.attack = false; t = 0; p.hp = p.stats.maxHp;
@@ -152,6 +153,7 @@ export function installPrologue(game, store) {
     if (!on) { if (drawn) { for (const id of Object.values(BTN)) $(id).classList.remove('tut-glow'); drawn = ''; } return; }
     let ch = false;
     for (const [k, , , , ok] of KEYS) if (!seen[k] && ok()) { seen[k] = 1; ch = true; }
+    if (g.autoAtk) seen.hit = 1; // 자동 공격이면 가르칠 게 없다
     if (ch) { store.set('coach', seen); g.sfx.play('ready', { vol: 0.5 }); }
     // 폰: 아직 안 해 본 것 하나만 크게 + 그 단추를 반짝인다
     if (g.touch && !g.pad?.on) {

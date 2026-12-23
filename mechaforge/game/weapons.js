@@ -62,7 +62,7 @@ export const WEAPONS = {
     range: 18,
   },
   saber: {
-    color: [0.5, 0.72, 1], name: '빔 사벨', tag: 'SABER', starter: true, prefer: 'arm', desc: '3단 콤보 베기, 마지막 타격이 적을 띄운다. 특수기: 회전 베기.',
+    color: [0.5, 0.72, 1], name: '빔 블레이드', tag: 'SABER', starter: true, prefer: 'arm', desc: '3단 콤보 베기, 마지막 타격이 적을 띄운다. 특수기: 회전 베기.',
     levels: [
       { dmg: 24, cd: 1.1, radius: 2.7, arc: 2.6 },
       { dmg: 30, cd: 1.0, radius: 2.9, arc: 2.8, up: '피해 증가, 범위 +' },
@@ -84,7 +84,7 @@ export const WEAPONS = {
     range: 6,
   },
   rod: {
-    color: [1, 0.65, 0.2], name: '히트 로드', tag: 'ROD', starter: true, prefer: 'arm', desc: '중거리를 휩쓰는 채찍. 맞은 적을 끌어당긴다. 특수기: 회전 채찍.',
+    color: [1, 0.65, 0.2], name: '전열 채찍', tag: 'ROD', starter: true, prefer: 'arm', desc: '중거리를 휩쓰는 채찍. 맞은 적을 끌어당긴다. 특수기: 회전 채찍.',
     levels: [
       { dmg: 17, cd: 0.7, reach: 6, arc: 1.3 },
       { dmg: 21, cd: 0.65, reach: 6.4, arc: 1.4, up: '피해 증가, 길이 +' },
@@ -253,7 +253,7 @@ export const WEAPONS = {
     range: 15,
   },
   funnel: {
-    color: [0.45, 1, 0.95], name: '판넬 비트', tag: 'BIT', prefer: 'back', desc: '등에서 나온 비트가 주위를 돌며 자동 사격.',
+    color: [0.45, 1, 0.95], name: '호위 비트', tag: 'BIT', prefer: 'back', desc: '등에서 나온 비트가 주위를 돌며 자동 사격.',
     levels: [
       { dmg: 11, cd: 0.95, bits: 2 },
       { dmg: 13, cd: 0.9, bits: 3, up: '비트 +1' },
@@ -271,9 +271,9 @@ export const EVOLUTIONS = {
   mg:      { need: 'reactor', name: '개틀링 포대', tag: 'GATLING', desc: '총열 4개가 쉬지 않고 돈다. 관통 2.', stats: { dmg: 15, cd: 0.055, count: 4, pierce: 2 } },
   shotgun: { need: 'armor', name: '드래곤 브레스', tag: 'DRAGON', desc: '산탄 하나하나가 작은 폭발을 일으킨다.', stats: { dmg: 24, cd: 0.5, pellets: 14, boom: 1.1 } },
   missile: { need: 'antenna', name: '스웜 미사일', tag: 'SWARM', desc: '미사일 10발 일제 사격, 폭발 범위 대폭 증가.', stats: { dmg: 32, cd: 1.0, count: 10, aoe: 3.1 } },
-  laser:   { need: 'booster', name: '하이퍼 메가 빔', tag: 'HYPER', desc: '빔 3줄을 부채꼴로 쏜다.', stats: { dmg: 155, cd: 1.05, width: 1.5, fan: 3 } },
+  laser:   { need: 'booster', name: '하이퍼 빔', tag: 'HYPER', desc: '빔 3줄을 부채꼴로 쏜다.', stats: { dmg: 155, cd: 1.05, width: 1.5, fan: 3 } },
   saber:   { need: 'shield', name: '광자 대검', tag: 'PHOTON', desc: '거대한 칼날, 휘두를 때마다 참격파가 날아간다.', stats: { dmg: 66, cd: 0.6, radius: 5.0, arc: 6.3, wave: true } },
-  funnel:  { need: 'reactor', name: '판넬 폭풍', tag: 'STORM', desc: '비트 8기가 폭풍처럼 쏟아붓는다.', stats: { dmg: 25, cd: 0.32, bits: 8 } },
+  funnel:  { need: 'reactor', name: '비트 폭풍', tag: 'STORM', desc: '비트 8기가 폭풍처럼 쏟아붓는다.', stats: { dmg: 25, cd: 0.32, bits: 8 } },
   flamer:  { need: 'reactor', name: '지옥불', tag: 'INFERNO', desc: '푸른 불길이 두 배 멀리 뻗고, 화상이 훨씬 오래 탄다.', stats: { dmg: 17, cd: 0.065, cone: 1.3, burn: 26, far: 1.7 } },
   rod:     { need: 'antenna', name: '뇌룡 채찍', tag: 'THUNDER', desc: '길이 10, 왕복 2회. 맞은 적을 감전시켜 멈춘다.', stats: { dmg: 60, cd: 0.42, reach: 10, arc: 2.5, double: true, stun: 0.7 } },
   saw:     { need: 'armor', name: '분쇄 톱니', tag: 'GRINDER', desc: '거대한 톱날 8개가 두 겹으로 돈다.', stats: { dmg: 34, blades: 8, radius: 3.8, spin: 5, big: 1.5, ring2: true } },
@@ -847,7 +847,8 @@ export class WeaponSystem {
     const arms = this.list.filter(isManual);
     const melee = !arms.length || arms[0].id === 'saber';
     // 섬멸 모드: 공격 버튼 없이도 근처에 적이 있으면 자동으로 쏘고 벤다
-    const auto = p.stats.autoFire && g.enemies.nearest(p.x, p.z, 11);
+    //  폰의 자동 공격(mobile.js)도 같다. 누르지 않은 베기는 발이 느려지거나 앞으로 끌려가지 않는다 (slash)
+    const auto = (p.stats.autoFire || g.autoAtk && !g.attract) && g.enemies.nearest(p.x, p.z, 11);
     const firing = ctl.attack || ctl.attackPressed || !!auto;
     if (melee) {
       // 누르고 있으면 콤보가 이어진다 (버튼 연타도 OK)
@@ -880,8 +881,7 @@ export class WeaponSystem {
     const D = L.dmg * st.dmgMul * (fin ? 1.8 : 1) * (w ? 1 : 1 + (g.power - 1) * 0.08);
     const yaw = p.attackYaw(radius + 3);
     p.lookAt(yaw, 0.35);
-    p.lunge(yaw, fin ? 9 : 5);
-    p.attackSlow = 0.18;
+    if (!g.autoAtk || g.ctl.attack || g.ctl.attackPressed) { p.lunge(yaw, fin ? 9 : 5); p.attackSlow = 0.18; }
     this.swingLock = fin ? 0.42 : 0.2;
     this.comboT = 0.55;
     let n = 0;
@@ -1491,7 +1491,7 @@ export class WeaponSystem {
   }
   hideOrbitals() { this.sawMesh.count = 0; this.sawMesh.dirty = true; for (const b of this.turretBeams) b.m.visible = b.core.visible = false; }
 
-  // 판넬 비트
+  // 호위 비트
   syncBits() {
     const g = this.game, w = this.get('funnel');
     const n = w ? lvOf(w).bits + (g.player.stats?.sets?.has('hive') ? 4 : 0) : 0;

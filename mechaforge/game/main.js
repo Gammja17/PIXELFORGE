@@ -9,6 +9,8 @@ import { Fx } from './fx.js';
 import { Shots, WeaponSystem, WEAPONS, weaponName, ARCS, ARC_FREE, slotArc } from './weapons.js';
 import { Enemies, AFFIXES, FINAL_BOSSES } from './enemies.js';
 import { Pickups } from './pickups.js';
+import { installResume } from './resume.js';
+import { installMobile } from './mobile.js';
 import { Player } from './player.js';
 import { rollChoices, applyChoice, freeSlot, cardImage, MAX_WEAPONS } from './upgrades.js';
 import { MODULES, LEGS, FRAMES, HEADS, PAINTS } from './parts.js';
@@ -27,7 +29,7 @@ import { installTelemetry } from './telemetry.js';
 import { installPrologue } from './prologue.js';
 
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('mechaforge.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  get(k, d) { try { const v = localStorage.getItem('mechaforge.' + k); if (!v) return d; const q = JSON.parse(v); return d && typeof d === 'object' && (!q || typeof q !== 'object') ? d : q; } catch { return d; } }, // 깨진 값이면 기본값
   set(k, v) { try { localStorage.setItem('mechaforge.' + k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } },
 };
 // 카드는 방마다 한 번쯤: 레벨 하나의 값이 예전의 두 배인 대신 경험치도 그만큼 든다 (upgrades.js CARD_STEP, 레벨 능력치 _lv)
@@ -85,6 +87,8 @@ export class Game {
     this.hangarLighting();
     installPrologue(this, store); // 타이틀 뒤 자동 전투 + 첫 출격 오프닝 (prologue.js)
     this.engine.onUpdate = (dt) => this.update(dt);
+    installResume(this, store); // 이어하기 (resume.js)
+    installMobile(this); // 자동 공격, 진동, 뒤로 가기, 화면 꺼짐 (mobile.js)
     installTelemetry(this, store); // 플레이 기록, F3 성능 표시, ?bench=1, ?autotest=1 (telemetry.js). 맨 바깥에서 감싸도록 마지막에
   }
 
@@ -115,9 +119,10 @@ export class Game {
     this.player.yaw = this.player.aimYaw = this.turn || 0.6;
   }
 
-  startRun() {
-    this.mods = runMods(this.meta.threatSel, this.meta.pilot);
-    this.setSelection(this.selection);
+  // S: 이어하기로 되살릴 판 (resume.js). 없으면 새 판
+  startRun(S = null) {
+    this.mods = S ? S.mods : runMods(this.meta.threatSel, this.meta.pilot);
+    this.setSelection(S ? { ...this.selection, ...S.selection } : this.selection);
     this.weapons.reset(); this.weapons.list = this.loadout.weapons.map((w) => ({ ...w, level: 1, cd: 0.4 }));
     this.time = 0;
     this.stats = { kills: 0, dealt: 0, taken: 0, bestCombo: 0, mids: 0, byWeapon: {} };
@@ -128,12 +133,15 @@ export class Game {
     this.hangar.show(false);
     this.player.mech.root.visible = true;
     this.rooms.newRun();
-    this.rooms.enter('start', 'E');
-    if (!this.trainingRun) this.rooms.enter('part', 'E'); // 빈 출격 지점은 건너뛰고 바로 첫 싸움 (훈련만 거기서 한다)
+    if (S) this.restoreRun(S);
+    else {
+      this.rooms.enter('start', 'E');
+      if (!this.trainingRun) this.rooms.enter('part', 'E'); // 빈 출격 지점은 건너뛰고 바로 첫 싸움 (훈련만 거기서 한다)
+    }
     this.zoneMusic();
     this.player.invuln = 1.2;
     this.state = 'play';
-    this.archStart();
+    if (!S) this.archStart();
     this.fx.ring(this.player.x, 0.15, this.player.z, 4, [0.5, 0.9, 1], 0.5);
     this.ui.onStart();
   }

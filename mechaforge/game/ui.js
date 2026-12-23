@@ -179,18 +179,19 @@ function start() {
       doorEls.clear();
     },
     onStart() {
-      for (const id of ['hangar', 'result', 'paused', 'levelup', 'achv', 'credits', 'savebox', 'bayframe', 'title', 'story', 'station']) $(id).hidden = true;
+      for (const id of ['hangar', 'result', 'paused', 'levelup', 'achv', 'credits', 'savebox', 'setbox', 'bayframe', 'title', 'story', 'station']) $(id).hidden = true;
       $('hud').hidden = false; $('boss').hidden = true;
       $('pad').hidden = !coarse; $('skills').hidden = coarse; 
       $('view').focus();
     },
     // 타이틀: 뒤에서는 자동 전투가 돈다 (prologue.js)
     onTitle() {
-      ui.onStart(); $('hangar').hidden = true; $('title').hidden = false;
+      ui.onStart(); $('hangar').hidden = true; $('title').hidden = false; showResume();
       setTimeout(() => $('tstart').focus({ preventScroll: true, focusVisible: false }), 50);
     },
     onHangar() {
-      for (const id of ['hud', 'result', 'paused', 'credits', 'levelup', 'pad', 'skills', 'banner', 'skip', 'combo', 'cutin', 'station', 'rack']) $(id).hidden = true;
+      showResume();
+      for (const id of ['hud', 'result', 'paused', 'setbox', 'credits', 'levelup', 'pad', 'skills', 'banner', 'skip', 'combo', 'cutin', 'station', 'rack', 'intro']) $(id).hidden = true;
       $('title').hidden = $('story').hidden = true; $('hangar').hidden = false; $('bayframe').hidden = false;
       for (const el of doorEls.values()) el.remove();
       doorEls.clear();
@@ -223,8 +224,9 @@ function start() {
     closeLevelUp() { $('levelup').hidden = true; $('pad').hidden = !coarse; $('view').focus(); },
     pause(v) {
       $('paused').hidden = !v;
-      if (!v) $('credits').hidden = true; // 일시정지에서 연 크레딧은 같이 닫는다
+      if (!v) $('credits').hidden = $('setbox').hidden = true; // 일시정지에서 연 크레딧은 같이 닫는다
       document.body.classList.toggle('paused', !!v);
+      $('pausenote').hidden = !game.resume.load() || !!game.prologue.state;
       if (v) $('pausebuild').dataset.chips = game.chips || 0;
       if (!v) $('view').focus();
       if (v) renderSets($('pausesets'));
@@ -260,7 +262,7 @@ function start() {
       setTimeout(() => $('retry').focus({ preventScroll: true, focusVisible: false }), 50);
     },
     // Enter 출격: 업적 창이 열려 있거나 방금 Enter 로 닫았으면 무시
-    launch() { if (['achv', 'credits', 'savebox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.startRun(); },
+    launch() { if (['achv', 'credits', 'savebox', 'setbox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.resume.start() || game.startRun(); },
     comboMilestone(m) { /* 숫자만 크게 */ const c = $('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop', 'big'); setTimeout(() => c.classList.remove('big'), 600); },
     comboEnd() { $('combo').classList.add('fade'); },
     // 컷인: 화면을 가로지르는 띠 + 큰 글자 (진화, 오버드라이브)
@@ -806,7 +808,8 @@ function start() {
     const best = M.bestThreat > 0 ? ['i_warn', `위협 ${M.bestThreat}`] : b.win ? ['i_skull', '보스 격파'] : b.depth ? ['i_door', `방 ${b.depth}`] : null;
     $('besttext').innerHTML = best ? `<span title="최고 기록">최고 ${icon(best[0], 2)}${best[1]}</span>` : '';
     $('achbtn').innerHTML = `${icon('trophy', 2)}<span>${M.achCount}/${ACHIEVEMENTS.length}</span>`; $('achbtn').title = '업적'; $('achbtn').setAttribute('aria-label', `업적 ${M.achCount}/${ACHIEVEMENTS.length}`); $('achbtn').classList.add('icb');
-    $('launch').innerHTML = M.threat ? `출격<small>위협 ${M.threat}</small>` : '출격';
+    const go = game.resume.load() ? '새 판' : '출격';
+    $('launch').innerHTML = M.threat ? `${go}<small>위협 ${M.threat}</small>` : go;
   }
   // ---- 업적 목록 ----
   function renderAch() {
@@ -895,8 +898,18 @@ function start() {
   renderHangar();
   $('dots').hidden = coarse;
   $('launch').addEventListener('click', () => game.startRun());
+  $('hresume').addEventListener('click', () => game.resume.start());
   $('tstart').addEventListener('click', () => game.prologue.start());
+  $('tnew').addEventListener('click', () => { game.resume.clear(); game.prologue.start(); });
   $('tbuild').addEventListener('click', () => game.toHangar());
+
+  // 하던 판이 있으면 '이어하기'가 큰 단추가 되고, 새로 시작하는 단추는 옆으로 물러난다
+  function showResume() {
+    const s = game.resume.load(), go = `이어하기<small>${game.resume.label(s)}</small>`;
+    $('tstart').innerHTML = s ? go : '출격'; $('tnew').hidden = !s;
+    $('hresume').textContent = '이어하기'; $('hresume').title = game.resume.label(s); $('hresume').hidden = !s;
+    $('launch').classList.toggle('primary', !s);
+  }
 
   // ---- 소리 ----
   // 메뉴 버튼은 그림으로: 이름은 말풍선(title)과 화면 읽기 이름으로만
@@ -912,9 +925,36 @@ function start() {
   const SHAKE = [['약하게', 0.45, 'i_shake1'], ['끔', 0, 'i_shake0'], ['강하게', 1, 'i_shake2']];
   let shakeI = 0;
   try { shakeI = Math.max(0, SHAKE.findIndex((s) => s[0] === localStorage.getItem('mf-shake'))); } catch { /* 무시 */ }
-  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; for (const id of ['shakehangar', 'shakepause']) iconBtn(id, SHAKE[shakeI][2], `화면 흔들림 ${SHAKE[shakeI][0]}`); try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
-  for (const id of ['shakehangar', 'shakepause']) $(id).addEventListener('click', () => { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); });
+  const applyShake = () => { game.fx.shakeScale = SHAKE[shakeI][1]; try { localStorage.setItem('mf-shake', SHAKE[shakeI][0]); } catch { /* 무시 */ } };
   applyShake();
+
+  // ---- 설정 창 ----
+  const setRows = () => {
+    const vol = (k, ic, name) => `<div class="setrow">${icon(ic, 2)}<span>${name}</span><button type="button" class="mini" data-vol="${k},-1" aria-label="${name} 줄이기">−</button><span class="vol" role="img" aria-label="${game.sfx.vols[k]}/5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < game.sfx.vols[k] ? 'on' : ''}"></i>`).join('')}</span><button type="button" class="mini" data-vol="${k},1" aria-label="${name} 키우기">+</button></div>`;
+    const tog = (k, ic, name, val, on, hint = '') => `<div class="setrow">${icon(ic, 2)}<span>${name}${hint ? `<small>${hint}</small>` : ''}</span><button type="button" class="btn ${on ? 'on' : ''}" data-set="${k}" aria-label="${name} ${val}">${val}</button></div>`;
+    $('setrows').innerHTML = vol('sfx', 'i_snd', '효과음') + vol('music', 'i_music', '음악')
+      + tog('auto', 'i_burst', '자동 공격', game.autoAtk ? '켬' : '끔', game.autoAtk, '적이 가까우면 알아서 공격')
+      + (game.canBuzz ? tog('vib', 'i_vib', '진동', game.vib ? '켬' : '끔', game.vib) : '')
+      + tog('shake', SHAKE[shakeI][2], '화면 흔들림', SHAKE[shakeI][0], shakeI !== 1);
+  };
+  const showSet = (v) => {
+    $('setbox').hidden = !v; if (!v) { achClosedAt = performance.now(); return; }
+    setRows(); setTimeout(() => $('setclose').focus({ preventScroll: true, focusVisible: false }), 30);
+  };
+  $('setrows').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const key = b.dataset.vol ? `[data-vol="${b.dataset.vol}"]` : `[data-set="${b.dataset.set}"]`;
+    if (b.dataset.vol) {
+      const [k, d] = b.dataset.vol.split(',');
+      game.sfx.setVol(k, game.sfx.vols[k] + Number(d));
+      if (game.sfx.muted) { game.sfx.setMuted(false); sndLabel(); } // 음량을 만졌으면 듣고 싶다는 뜻
+    } else if (b.dataset.set === 'auto') game.setAuto(!game.autoAtk);
+    else if (b.dataset.set === 'vib') game.setVib(!game.vib);
+    else { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); }
+    setRows(); $('setrows').querySelector(key)?.focus({ preventScroll: true });
+  });
+  for (const id of ['sethangar', 'setpause']) { iconBtn(id, 'i_set', '설정'); $(id).addEventListener('click', () => showSet(true)); }
+  $('setclose').addEventListener('click', () => showSet(false));
   let lastHover = null;
   document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && !b.closest('#pad') && !b.classList.contains('card')) game.sfx.play(b.id === 'launch' || b.id === 'tstart' ? 'select' : 'click'); }, true);
   document.addEventListener('pointerover', (e) => { const b = e.target.closest?.('.opt, .tab, .card'); if (b && e.pointerType === 'mouse' && b !== lastHover) { lastHover = b; game.sfx.play('hover'); } });
@@ -931,7 +971,7 @@ function start() {
   // 크레딧/저장 창이 위에 떠 있으면 Esc 는 그 창만 닫는다 (캡처 단계: 엔진 입력과 일시정지 해제까지 안 가게)
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    const open = !$('credits').hidden ? showCred : !$('savebox').hidden ? showSave : null;
+    const open = !$('setbox').hidden ? showSet : !$('credits').hidden ? showCred : !$('savebox').hidden ? showSave : null;
     if (open) { open(false); e.stopImmediatePropagation(); }
   }, true);
   addEventListener('keydown', (e) => {

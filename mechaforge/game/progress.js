@@ -60,7 +60,7 @@ export const ACHIEVEMENTS = [
   { id: 'evolve', icon: 'i_star', goal: '무기 진화', name: '진화', desc: '무기 진화시키기', test: (r) => r.evolved, reward: { kind: 'head', id: 'samurai' } },
   { id: 'transcend', icon: 'i_od', goal: '초월 달성', name: '초월자', desc: '세트 3개로 초월 달성', test: (r) => r.transcend, reward: { kind: 'paint', id: 'transcend' } },
   { id: 'jetwin', icon: 'legs:jet', goal: '제트로 승리', name: '제트 에이스', desc: '제트 다리로 승리', test: (r) => r.win && r.sel.legs === 'jet', reward: { kind: 'paint', id: 'skyace' } },
-  { id: 'saberwin', icon: 'weapon:saber', goal: '사벨로 승리', name: '검의 길', desc: '빔 사벨을 주무장으로 승리', test: (r) => r.win && r.sel.weapon === 'saber', reward: { kind: 'paint', id: 'blade' } },
+  { id: 'saberwin', icon: 'weapon:saber', goal: '블레이드로 승리', name: '검의 길', desc: '빔 블레이드를 주무장으로 승리', test: (r) => r.win && r.sel.weapon === 'saber', reward: { kind: 'paint', id: 'blade' } },
   { id: 'station10', icon: 'workshop', goal: '강화 10회', name: '정비의 달인', desc: '정비 기지에서 강화/진화 누적 10회', test: (r, L) => L.stationUps >= 10, reward: { kind: 'pilot', id: 'engineer' } },
   { id: 'scrap1500', icon: 'part', goal: '고철 1500', name: '고철 부자', desc: '고철 누적 1500 획득', test: (r, L) => L.scrap >= 1500, reward: { kind: 'pilot', id: 'scav' } },
   { id: 'runs10', icon: 'i_flag', goal: '출격 10회', name: '베테랑', desc: '출격 10회', test: (r, L) => L.runs >= 10, reward: { kind: 'paint', id: 'veteran' } },

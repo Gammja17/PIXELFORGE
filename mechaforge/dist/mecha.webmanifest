@@ -1,0 +1,41 @@
+{
+  "id": "./mecha.html",
+  "name": "메카포지",
+  "short_name": "메카포지",
+  "description": "적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크",
+  "lang": "ko",
+  "start_url": "./mecha.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#1b1d2a",
+  "theme_color": "#1b1d2a",
+  "categories": [
+    "games",
+    "action"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ export const CARD_STEP = 2;
 let mul = 1;
 const up = (lv, max) => Math.min(max, lv + CARD_STEP * mul), first = (max) => Math.min(max, 1 + CARD_STEP * (mul - 1));
 
-// 시작 무기 1 + 런 무기 5 (판넬 비트 포함)
+// 시작 무기 1 + 런 무기 5 (호위 비트 포함)
 export const MAX_WEAPONS = 6;
 
 // 무기를 놓을 빈 슬롯 (선호 슬롯 우선). 팔 무기 외에는 왼팔(armL)도 마지막 자리로 쓴다
