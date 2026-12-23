@@ -253,7 +253,7 @@ export class RoomHazards {
 
   // ---- 특수 방 ----
   setupSpecial(kind) {
-    this.special = kind;
+    this.special = kind; this.resoTold = false;
     const g = this.game, sc = g.scene, R = this.rooms;
     if (kind === 'dark') {
       this.base = { sun: sc.sun.intensity, sky: [...sc.ambientSky], gnd: [...sc.ambientGround], fog: [...sc.skyColor] };
@@ -509,7 +509,7 @@ export class RoomHazards {
         let prev = [p.x, 1.4, p.z];
         for (const e of list.slice(0, 8)) { const q = [e.x, 0.9, e.z]; g.weapons.bolt(prev, q, [0.55, 0.95, 1]); en.hit(e, Math.max(40 * p.stats.dmgMul, enemyDmg(e, 0.5)), e.x - p.x, e.z - p.z, 4, { stun: 0.5 }); prev = q; }
         fx.impact([p.x, 1.4, p.z], [0.55, 0.95, 1], 1.2); g.sfx.play('beam', { pitch: 1.6, vol: 0.6 });
-        g.ui.toast('공명 방출!', 'power');
+        if (!this.resoTold) { this.resoTold = true; g.ui.toast('공명 방출!', 'power'); } // 방마다 한 번만
       }
       if (fight && (g.frame & 3) === 0 && this.reso > 0.05) { const a = Math.random() * 6.28, r = 1.2; fx.pxr.emit({ position: [p.x + Math.sin(a) * r, 0.1, p.z + Math.cos(a) * r], velocity: [0, 2 + this.reso * 4, 0], life: 0.2, size: this.reso > 0.75 ? 2 : 1, sizeEnd: 1, ramp: [[0.8, 1, 1], [0.55, 0.95, 1]], emissive: 0.7, hard: true }); }
     } else if (kind === 'blizzard') {

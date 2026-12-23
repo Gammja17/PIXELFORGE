@@ -221,7 +221,7 @@ export class Player {
   }
 
   // ---- 오버드라이브 ----
-  addOd(v) { if (this.odT > 0 || this.game.featOn?.('od') === false) return; const was = this.od >= 1; this.od = Math.min(1, this.od + v * (1 + (this.ups._mod || 0) * 0.15)); if (!was && this.od >= 1) { this.game.ui.toast('오버드라이브 준비 완료!'); this.game.sfx.play('ready'); } }
+  addOd(v) { if (this.odT > 0 || this.game.featOn?.('od') === false) return; const was = this.od >= 1; this.od = Math.min(1, this.od + v * (1 + (this.ups._mod || 0) * 0.15)); if (!was && this.od >= 1) { this.game.ui.toast('오버드라이브!', 'i_od'); this.game.sfx.play('ready'); } }
   overdrive() {
     const g = this.game, fx = g.fx;
     if (this.od < 1 || this.odT > 0 || g.featOn?.('od') === false) return false; // 첫 판: 깊이 2 에서 열림 (tutorial.js)
@@ -248,7 +248,7 @@ export class Player {
       fx.addTrauma(0.04);
     }
     if (Math.random() < 0.8) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 1.6 * this.size, Math.random() * 2.5 * this.size, this.z + (Math.random() - 0.5) * 1.6 * this.size], velocity: [0, 3, 0], life: 0.4, size: 3, sizeEnd: 1, color: [1, 0.85, 0.4], colorEnd: [1, 0.3, 0.1], emissive: 1, gravity: 0 });
-    if (this.odT <= 0) { this.odT = 0; this.ups._od = 0; this.refreshStats(); g.ui.toast('종료', 'i_od'); }
+    if (this.odT <= 0) { this.odT = 0; this.ups._od = 0; this.refreshStats(); }
   }
 
   lookAt(yaw, hold = 0.45) { this.aimGoal = yaw; this.aimHold = hold; }
