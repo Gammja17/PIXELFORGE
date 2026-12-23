@@ -100,7 +100,7 @@ export class MidBoss {
     e.ctrl = true; e.guard = this; e.hp = e.maxHp = hp; e.spawnT = 1; e.y = 16; e.under = true;
     this.vy = 0; this.state = 'drop'; this.st = 0; this.pat = (R() * 3) | 0; this.yaw = 0; this.spin = 0; this.lasers = [];
     this.marks = [];
-    game.ui.banner(this.name, true, 'boss');
+    // 이름은 위쪽 체력 막대와 소개 카드에 나온다 (배너까지 띄우면 세 번 겹친다)
     game.ui.enemyIntro?.(kind, true);
     game.sfx.play('alarm');
   }

@@ -110,7 +110,6 @@ export class Guardian {
       game.sfx.play('door');
     }
     game.ui.bossBar(1, this.name);
-    game.ui.banner(`수호자 ${this.name}`, true, 'boss');
     game.ui.enemyIntro?.(this.kind, true);
     game.sfx.play('alarm');
   }

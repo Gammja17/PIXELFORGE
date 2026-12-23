@@ -298,7 +298,6 @@ export class Enemies {
     this.warn.visible = true;
     this.warn.position = [x, 0.05, z];
     this.warn.scale = [3.2, 1, 3.2];
-    g.ui.banner('대형 기체 강하', true, 'boss');
     g.sfx.play('alarm');
     g.ui.bossBar(1, V.name);
     g.ui.enemyIntro?.(V.id, true);
@@ -929,7 +928,8 @@ export class Enemies {
     const counts = {};
     for (const id in this.meshes) counts[id] = 0;
     let na = 0, nb = 0, nm = 0, nt = 0, nd = 0, nl = 0;
-    const p = this.game.player, RED = [1, 0.18, 0.25], blink = 0.6 + 0.4 * Math.sin(time * 22);
+    const p = this.game.player, RED = [1, 0.18, 0.25], blink = 0.82 + 0.18 * Math.sin(time * 22); // 너무 어둡게 꺼지면 예고선이 갈색 줄로 보인다
+    const hotK = 0.5 + 0.5 * Math.sin(time * 22), AIM = [1, 0.5 + 0.4 * hotK, 0.15 + 0.6 * hotK]; // 조준선: 주황 ↔ 밝은 노랑
     // 같은 적이 떼로 몰려오면 고리와 체력 막대가 겹겹이 쌓여 지저분하다: 7기부터는 공격하려는 놈만 고리를 단다
     const kin = (this.kin = {});
     for (const e of this.list) if (!e.dead && !e.elite) kin[e.type] = (kin[e.type] || 0) + 1;
@@ -948,7 +948,7 @@ export class Enemies {
         } else if (e.charging && (e.T.shoots || e.type === 'tank')) {
           // 포격 조준선
           const yaw = Math.atan2(p.x - e.x, p.z - e.z);
-          this.tele.setAt(nt++, m4.fromTRS([e.x, 0.07, e.z], [0, yaw, 0], [0.16, 1, Math.min(14, Math.hypot(p.x - e.x, p.z - e.z) + 1)]), [1, 0.5, 0.15].map((v) => v * blink * 0.8), 1);
+          this.tele.setAt(nt++, m4.fromTRS([e.x, 0.07, e.z], [0, yaw, 0], [0.16, 1, Math.min(14, Math.hypot(p.x - e.x, p.z - e.z) + 1)]), AIM, 1);
         }
       }
       // 자폭: 폭발 범위 원
