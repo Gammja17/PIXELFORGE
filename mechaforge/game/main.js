@@ -629,7 +629,7 @@ export class Game {
     const sk = 1 - Math.min(1, this.weapons.specialT / st.specialCd), sw = Math.round(24 * dpr);
     ctx.fillStyle = '#05060a'; ctx.fillRect(x0 + W - sw - u, gy - u, sw + 2 * u, ph + 2 * u);
     ctx.fillStyle = sk >= 1 ? '#ff6bc8' : '#8a3a6e'; ctx.fillRect(x0 + W - sw, gy, Math.round(sw * sk), ph);
-    // 판정 코어: 적 탄이 가까울 때 또렷하게
+    // 판정 코어: 적 탄이 가까울 때 또렷하게. 적 탄이 흰 심이라 하늘색으로 구분한다
     const dg = this.shots.danger || 0;
     this.shots.danger = Math.max(0, dg - 0.08);
     if (dg > 0.02) {
@@ -638,8 +638,8 @@ export class Game {
         const r = Math.max(3 * u, (p.hit / (this.engine.camera.pixelWorld || 0.05)) * this.engine.scale);
         ctx.globalAlpha = Math.min(1, dg * 1.6);
         ctx.fillStyle = '#05060a'; ctx.beginPath(); ctx.arc(c[0], c[1], r + 3 * u, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#ff3355'; ctx.beginPath(); ctx.arc(c[0], c[1], r + 1.5 * u, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(c[0], c[1], r + 1.5 * u, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#19d3ff'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.29); ctx.fill();
         ctx.globalAlpha = 1;
       }
     }

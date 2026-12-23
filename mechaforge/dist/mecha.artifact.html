@@ -839,7 +839,7 @@
 
   /* 연속 처치: 처치 수 밑에 작게, 크게 튀는 건 숫자만 */
   #combo { top: calc(var(--sat) + 64px) !important; right: calc(var(--sar) + 12px); opacity: 1; } #combo span { display: none; }
-  #combo b { font-size: 24px; } #combo.big b { font-size: 36px; }
+  #combo b { font-size: 24px; } #combo.big b { font-size: 36px; } #combo b { transform-origin: 100% 50%; }
   body.bossing #combo { top: calc(var(--sat) + 84px) !important; }
 
   /* 폰: 단추도 그림만 */
@@ -6307,7 +6307,8 @@ class Shots {
       const orb = s.kind === 'orb', pulse = 1 + Math.sin(s.t * 18) * (orb ? 0.18 : 0.06), sc = (orb ? 1.15 : 1) * pulse;
       if (orb) this.enemyMesh.setAt(nor++, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), [1, 0.15, 0.6], 1);
       else this.enemyShell.setAt(nsh++, m4.fromTRS([s.x, s.y, s.z], [0, Math.atan2(s.vx, s.vz), s.t * 9], [0.6 * sc, 0.6 * sc, 1.05]), [1, 0.22, 0.16], 1);
-      this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y + (orb ? 0 : 0.12), s.z], [0, 0, 0], orb ? [1, 1, 1] : [0.8, 0.8, 0.8]), [1, 0.95, 0.9], 1);
+      const ck = orb ? 1.05 : 0.8; // 심은 카메라 쪽으로 띄운다. 가운데 두면 껍질에 파묻혀 안 보인다
+      this.enemyCore.setAt(ne, m4.fromTRS(this.toCam([s.x, s.y, s.z], 0.5), [0, 0, 0], [ck, ck, ck]), [1, 0.92, 0.95], 1);
       this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc * 0.7, 1, sc * 0.7]), [1, 1, 1], 0);
       ne++;
     }
@@ -10650,6 +10651,7 @@ const PIX = {
   i_od: ['.....ooo..', '....ooo...', '...ooo....', '..oyo.....', '.oyyyyoo..', '...yyoo...', '...oyo....', '..ooo.....', '..oo......', '.oo.......'],
   i_burst: ['....p.....', '.p..p..p..', '..p.p.p...', '...###....', 'ppp###ppp.', '...###....', '..p.p.p...', '.p..p..p..', '....p.....', '..........'],
   i_dmg: ['.......##.', '......###.', '.....###..', '....###...', 'o..###....', 'oo###.....', '.ooo......', '.ooo......', 'oo.oo.....', 'o.........'],
+  i_hurt: ['.rr....rr.', 'r#r.r.rrrr', 'r#rr.rrrrr', 'rrr.r.rrrr', 'rrrr.rrrr.', '.rr.r.rrr.', '..rr.rrr..', '...r.rr...', '....r.....', '..........'], // 금 간 심장: 받은 피해
   i_hp: ['....gg....', '....gg....', '....gg....', '.gggggggg.', '.gggggggg.', '....gg....', '....gg....', '....gg....', '..........', '..........'],
   i_speed: ['..........', '...cccccc.', '.cc.......', '....cccccc', 'ccc.......', '....cccccc', '.cc.......', '...cccccc.', '..........', '..........'],
   i_range: ['r........r', '.r......r.', '..........', '....##....', '...#..#...', '...#..#...', '....##....', '..........', '.r......r.', 'r........r'],
@@ -15678,7 +15680,7 @@ class Game {
     const sk = 1 - Math.min(1, this.weapons.specialT / st.specialCd), sw = Math.round(24 * dpr);
     ctx.fillStyle = '#05060a'; ctx.fillRect(x0 + W - sw - u, gy - u, sw + 2 * u, ph + 2 * u);
     ctx.fillStyle = sk >= 1 ? '#ff6bc8' : '#8a3a6e'; ctx.fillRect(x0 + W - sw, gy, Math.round(sw * sk), ph);
-    // 판정 코어: 적 탄이 가까울 때 또렷하게
+    // 판정 코어: 적 탄이 가까울 때 또렷하게. 적 탄이 흰 심이라 하늘색으로 구분한다
     const dg = this.shots.danger || 0;
     this.shots.danger = Math.max(0, dg - 0.08);
     if (dg > 0.02) {
@@ -15687,8 +15689,8 @@ class Game {
         const r = Math.max(3 * u, (p.hit / (this.engine.camera.pixelWorld || 0.05)) * this.engine.scale);
         ctx.globalAlpha = Math.min(1, dg * 1.6);
         ctx.fillStyle = '#05060a'; ctx.beginPath(); ctx.arc(c[0], c[1], r + 3 * u, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#ff3355'; ctx.beginPath(); ctx.arc(c[0], c[1], r + 1.5 * u, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(c[0], c[1], r + 1.5 * u, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#19d3ff'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 6.29); ctx.fill();
         ctx.globalAlpha = 1;
       }
     }
@@ -16069,12 +16071,12 @@ function start() {
       const big = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : `${Math.round(n)}`);
       $('resscrap').innerHTML = `${icon('i_gear', 3)}+${s.scrap + s.bonus}<small>보유 ${s.total}</small>`;
       const rows = [['i_door', '돌파', `${s.win ? s.last + 1 : s.depth}/${s.last + 1}`], ['i_clock', '시간', fmt(s.time)], ['i_skull', '처치', big(s.kills)], ['i_storm', '최대 연속', big(s.combo)],
-        ['i_star', '레벨', s.level], ['i_duel', '수호자', s.mids], ['i_dmg', '준 피해', big(s.dealt)], ['i_hp', '받은 피해', big(s.taken)]];
+        ['i_star', '레벨', s.level], ['i_duel', '수호자', s.mids], ['i_dmg', '준 피해', big(s.dealt)], ['i_hurt', '받은 피해', big(s.taken)]];
       if (s.threat) rows[5] = ['i_warn', s.newBest ? '위협 신기록' : '위협', s.threat];
       $('resstats').innerHTML = rows.map(([ic, k, v]) => `<div class="stat"><img class="px-img" alt="" src="${pixURL(ic, 2)}"><b>${v}</b><span>${k}</span></div>`).join('');
       // 무기별 초당 피해 (상위 6개): 무기 그림 + 막대
       const top = s.dps.filter((q) => q.dps >= 1).slice(0, 6), max = top[0]?.dps || 1;
-      const pic = (id) => { const w = game.weapons.get(id); return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
+      const pic = (id) => { const w = game.weapons.get(id) || WEAPONS[id]; return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
       $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${big(q.dps)}/s</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
       $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>${a.name}</b><small>${a.reward}</small></div></div>`).join('');
       // 새로 열린 기체 계열 알림

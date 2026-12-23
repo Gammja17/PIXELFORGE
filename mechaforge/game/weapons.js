@@ -504,7 +504,8 @@ export class Shots {
       const orb = s.kind === 'orb', pulse = 1 + Math.sin(s.t * 18) * (orb ? 0.18 : 0.06), sc = (orb ? 1.15 : 1) * pulse;
       if (orb) this.enemyMesh.setAt(nor++, m4.fromTRS([s.x, s.y, s.z], [0, s.t * 4, 0], [sc, sc, sc]), [1, 0.15, 0.6], 1);
       else this.enemyShell.setAt(nsh++, m4.fromTRS([s.x, s.y, s.z], [0, Math.atan2(s.vx, s.vz), s.t * 9], [0.6 * sc, 0.6 * sc, 1.05]), [1, 0.22, 0.16], 1);
-      this.enemyCore.setAt(ne, m4.fromTRS([s.x, s.y + (orb ? 0 : 0.12), s.z], [0, 0, 0], orb ? [1, 1, 1] : [0.8, 0.8, 0.8]), [1, 0.95, 0.9], 1);
+      const ck = orb ? 1.05 : 0.8; // 심은 카메라 쪽으로 띄운다. 가운데 두면 껍질에 파묻혀 안 보인다
+      this.enemyCore.setAt(ne, m4.fromTRS(this.toCam([s.x, s.y, s.z], 0.5), [0, 0, 0], [ck, ck, ck]), [1, 0.92, 0.95], 1);
       this.enemyShadow.setAt(ne, m4.fromTRS([s.x, 0.04, s.z], [0, 0, 0], [sc * 0.7, 1, sc * 0.7]), [1, 1, 1], 0);
       ne++;
     }

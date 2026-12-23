@@ -228,12 +228,12 @@ function start() {
       const big = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : `${Math.round(n)}`);
       $('resscrap').innerHTML = `${icon('i_gear', 3)}+${s.scrap + s.bonus}<small>보유 ${s.total}</small>`;
       const rows = [['i_door', '돌파', `${s.win ? s.last + 1 : s.depth}/${s.last + 1}`], ['i_clock', '시간', fmt(s.time)], ['i_skull', '처치', big(s.kills)], ['i_storm', '최대 연속', big(s.combo)],
-        ['i_star', '레벨', s.level], ['i_duel', '수호자', s.mids], ['i_dmg', '준 피해', big(s.dealt)], ['i_hp', '받은 피해', big(s.taken)]];
+        ['i_star', '레벨', s.level], ['i_duel', '수호자', s.mids], ['i_dmg', '준 피해', big(s.dealt)], ['i_hurt', '받은 피해', big(s.taken)]];
       if (s.threat) rows[5] = ['i_warn', s.newBest ? '위협 신기록' : '위협', s.threat];
       $('resstats').innerHTML = rows.map(([ic, k, v]) => `<div class="stat"><img class="px-img" alt="" src="${pixURL(ic, 2)}"><b>${v}</b><span>${k}</span></div>`).join('');
       // 무기별 초당 피해 (상위 6개): 무기 그림 + 막대
       const top = s.dps.filter((q) => q.dps >= 1).slice(0, 6), max = top[0]?.dps || 1;
-      const pic = (id) => { const w = game.weapons.get(id); return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
+      const pic = (id) => { const w = game.weapons.get(id) || WEAPONS[id]; return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
       $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${big(q.dps)}/s</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
       $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>${a.name}</b><small>${a.reward}</small></div></div>`).join('');
       // 새로 열린 기체 계열 알림
