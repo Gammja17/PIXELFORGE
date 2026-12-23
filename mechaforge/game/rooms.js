@@ -111,7 +111,7 @@ export const CURVE = [
   /* 5 */ [1.2, 0.11, 1.1, 0.03, 3.1, 0.62, 2.5, [3.8, 0.6], 0.6, 0.2, 0.8, 1.3, 0.6],
   /* 6 */ [1.3, 0.13, 1.5, 0.04, 4.0, 0.7, 2.9, [4.6, 0.65], 1.05, 0.25, 0.7, 1, 1],
   /* 7 */ [1.5, 0.15, 1.7, 0.05, 4.8, 0.76, 3.3, [5.4, 0.7], 1.2, 0.3, 0.65, 1, 1],
-  /* 8 */ [1.6, 0.15, 1.7, 0.05, 5.2, 0.8, 3.6, [5.6, 0.7], 0.6, 0.3, 0.6, 1, 1],
+  /* 8 */ [1.6, 0.15, 1.4, 0.04, 5.2, 0.8, 3.6, [5.6, 0.7], 0.6, 0.3, 0.6, 1, 1],
 ].map(([dens, densPw, dmg, dmgPw, hp, hpExp, swarm, mid, haz, troop, xp, guard, bul]) => ({ dens, densPw, dmg, dmgPw, hp, hpExp, swarm, mid, haz, troop, xp, guard, bul }));
 export const ROOKIE = { dmg: 0.7, upTo: 2, survive: 28, zone: 'desert', ops: ['horde', 'survive'] };
 export const curveAt = (depth) => CURVE[Math.max(0, Math.min(CURVE.length - 1, depth | 0))];

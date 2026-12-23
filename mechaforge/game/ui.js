@@ -88,6 +88,7 @@ function start() {
   }
   // ---- 알림 줄 (왼쪽 위, 체력 밑): 아이콘 + 짧은 말. 최대 3줄, 같은 말은 횟수만 올린다. 기체를 절대 가리지 않는다 ----
   const feed = [];
+  let feedPush = 0;
   function pushFeed(text, ic) {
     const same = feed.find((f) => f.text === text);
     if (same) { same.n++; same.t = 2.6; same.el.lastChild.textContent = `×${same.n}`; same.el.classList.remove('in'); void same.el.offsetWidth; same.el.classList.add('in'); return; }
@@ -119,7 +120,7 @@ function start() {
   }
   let bannerAge = 9;
   $('hpicon').src = pixURL('heart', 2); $('killicon').src = pixURL('i_skull', 2); $('chipicon').src = pixURL('i_gear', 2);
-  for (const [id, ic] of [['dashicon', 'i_dash'], ['spicon', 'i_burst'], ['odicon', 'i_od']]) $(id).src = pixURL(ic, 3);
+  for (const [id, ic] of [['dashicon', 'i_dash'], ['skipicon', 'i_dash'], ['spicon', 'i_burst'], ['odicon', 'i_od']]) $(id).src = pixURL(ic, 3);
   for (const [id, ic] of [['bdash', 'i_dash'], ['bsp', 'i_burst'], ['bod', 'i_od'], ['batk', 'i_dmg']]) $(id).src = pixURL(ic, 4);
   const cutQueue = [];
   const doorEls = new Map();
@@ -140,7 +141,7 @@ function start() {
       if (!introOn) nextIntro();
     },
     hurtFlash() { const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 200); },
-    fade(on) { $('fade').classList.toggle('on', on); },
+    fade(on) { $('fade').classList.toggle('on', on); if (on) introQ.length = 0; }, // 지난 방의 적 소개가 다음 방까지 밀리지 않게
     bossBar(k, name) {
       $('boss').hidden = k <= 0;
       $('hud').classList.toggle('bossing', k > 0); document.body.classList.toggle('bossing', k > 0);
@@ -283,8 +284,12 @@ function start() {
       }
       // 알림 줄: 위쪽 판(보스 체력, 무기 칸이 위에 있는 폰)과 겹치지 않게 그 아래로
       if (feed.length) {
-        $('feed').style.top = `${(topEdge(['rack', 'tut', 'tuttip']) + 6) / uiz}px`;
-      }
+        let ft = topEdge(['rack', 'tut', 'tuttip']) + 6;
+        // 띠 배너와 겹치면 배너 아래로 (배너가 사라져도 줄이 남아 있는 동안은 자리를 유지해 덜컹거리지 않게)
+        if (bannerT > 0) { const b = $('banner').getBoundingClientRect(), fr = $('feed').getBoundingClientRect(); if (fr.right > b.left && ft < b.bottom && ft + fr.height > b.top) feedPush = b.bottom + 4; }
+        ft = Math.max(ft, feedPush);
+        $('feed').style.top = `${ft / uiz}px`;
+      } else feedPush = 0;
       $('skip').hidden = g.state !== 'install';
       const s = g.engine.input.stick;
       $('stick').hidden = !s.active || g.state !== 'play';

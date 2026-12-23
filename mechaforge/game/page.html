@@ -915,6 +915,7 @@
   .door.boss { border-color: var(--pink) !important; box-shadow: 0 0 0 1px #000, inset 0 -2px 0 var(--pink) !important; }
   .ui-touch body #tut.low { top: auto !important; bottom: calc(var(--sab) + 10px) !important; left: 50% !important; transform: translateX(-50%) !important; } .ui-touch body #tut.low .tk { display: none; }
   #besttext span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 8px; background: rgba(8, 10, 16, .85); } #besttext:empty { display: none; }
+  #skip { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: rgba(8, 10, 16, .85); border: 1px solid #3b4357; } #skip[hidden] { display: none; }
 </style>
 
 <canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
@@ -958,7 +959,7 @@
 <div id="combo" hidden><b class="px">0</b><span>연속 처치</span><i></i></div>
 <div id="cutin" hidden></div>
 <div id="toast" class="pix dark" hidden></div>
-<div id="skip" class="pix dark" hidden>장착 중 (공격/대시로 건너뛰기)</div>
+<div id="skip" hidden><img id="skipicon" class="px-img" alt="">건너뛰기</div>
 
 <div id="dots" class="pix" role="group" aria-label="도트 크기">
   <span class="dots-label lbl">DOT</span>

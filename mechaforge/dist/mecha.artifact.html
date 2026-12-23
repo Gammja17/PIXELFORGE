@@ -915,6 +915,7 @@
   .door.boss { border-color: var(--pink) !important; box-shadow: 0 0 0 1px #000, inset 0 -2px 0 var(--pink) !important; }
   .ui-touch body #tut.low { top: auto !important; bottom: calc(var(--sab) + 10px) !important; left: 50% !important; transform: translateX(-50%) !important; } .ui-touch body #tut.low .tk { display: none; }
   #besttext span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 8px; background: rgba(8, 10, 16, .85); } #besttext:empty { display: none; }
+  #skip { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: rgba(8, 10, 16, .85); border: 1px solid #3b4357; } #skip[hidden] { display: none; }
 </style>
 
 <canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
@@ -958,7 +959,7 @@
 <div id="combo" hidden><b class="px">0</b><span>연속 처치</span><i></i></div>
 <div id="cutin" hidden></div>
 <div id="toast" class="pix dark" hidden></div>
-<div id="skip" class="pix dark" hidden>장착 중 (공격/대시로 건너뛰기)</div>
+<div id="skip" hidden><img id="skipicon" class="px-img" alt="">건너뛰기</div>
 
 <div id="dots" class="pix" role="group" aria-label="도트 크기">
   <span class="dots-label lbl">DOT</span>
@@ -12612,7 +12613,7 @@ const CURVE = [
   /* 5 */ [1.2, 0.11, 1.1, 0.03, 3.1, 0.62, 2.5, [3.8, 0.6], 0.6, 0.2, 0.8, 1.3, 0.6],
   /* 6 */ [1.3, 0.13, 1.5, 0.04, 4.0, 0.7, 2.9, [4.6, 0.65], 1.05, 0.25, 0.7, 1, 1],
   /* 7 */ [1.5, 0.15, 1.7, 0.05, 4.8, 0.76, 3.3, [5.4, 0.7], 1.2, 0.3, 0.65, 1, 1],
-  /* 8 */ [1.6, 0.15, 1.7, 0.05, 5.2, 0.8, 3.6, [5.6, 0.7], 0.6, 0.3, 0.6, 1, 1],
+  /* 8 */ [1.6, 0.15, 1.4, 0.04, 5.2, 0.8, 3.6, [5.6, 0.7], 0.6, 0.3, 0.6, 1, 1],
 ].map(([dens, densPw, dmg, dmgPw, hp, hpExp, swarm, mid, haz, troop, xp, guard, bul]) => ({ dens, densPw, dmg, dmgPw, hp, hpExp, swarm, mid, haz, troop, xp, guard, bul }));
 const ROOKIE = { dmg: 0.7, upTo: 2, survive: 28, zone: 'desert', ops: ['horde', 'survive'] };
 const curveAt = (depth) => CURVE[Math.max(0, Math.min(CURVE.length - 1, depth | 0))];
@@ -15656,7 +15657,9 @@ class Game {
   // 기체 발밑 게이지: 체력 바 + 대시 칸 + 특수기, 그리고 탄이 가까우면 판정 코어
   drawPlayerGauge(ctx, px) {
     const p = this.player, st = p.stats, dpr = this.engine.dpr, sz = p.size || 1;
-    const base = this.project([p.x, 0, p.z]);
+    // 다리가 넓게 벌어진 기체는 앞발이 화면 아래로 나오므로 막대를 그만큼 카메라 쪽(+x, +z)으로 내린다
+    const legR = ({ quad: 0.62, spider: 0.62, treads: 0.4, tankbase: 0.5, stomper: 0.3 }[p.mech?.legs] || 0) * p.size, cf = this.engine.camera.forward, cl = Math.hypot(cf[0], cf[2]) || 1;
+    const base = this.project([p.x - (cf[0] / cl) * legR * 1.4, 0, p.z - (cf[2] / cl) * legR * 1.4]);
     if (!base) return;
     // 사격 방향 표시: 어깨(전방), 등(후방) 무기가 있으면 발밑에 그 범위를 점선 호로. 쏠 준비가 되면 밝게
     const arcs = {};
@@ -15955,6 +15958,7 @@ function start() {
   }
   // ---- 알림 줄 (왼쪽 위, 체력 밑): 아이콘 + 짧은 말. 최대 3줄, 같은 말은 횟수만 올린다. 기체를 절대 가리지 않는다 ----
   const feed = [];
+  let feedPush = 0;
   function pushFeed(text, ic) {
     const same = feed.find((f) => f.text === text);
     if (same) { same.n++; same.t = 2.6; same.el.lastChild.textContent = `×${same.n}`; same.el.classList.remove('in'); void same.el.offsetWidth; same.el.classList.add('in'); return; }
@@ -15986,7 +15990,7 @@ function start() {
   }
   let bannerAge = 9;
   $('hpicon').src = pixURL('heart', 2); $('killicon').src = pixURL('i_skull', 2); $('chipicon').src = pixURL('i_gear', 2);
-  for (const [id, ic] of [['dashicon', 'i_dash'], ['spicon', 'i_burst'], ['odicon', 'i_od']]) $(id).src = pixURL(ic, 3);
+  for (const [id, ic] of [['dashicon', 'i_dash'], ['skipicon', 'i_dash'], ['spicon', 'i_burst'], ['odicon', 'i_od']]) $(id).src = pixURL(ic, 3);
   for (const [id, ic] of [['bdash', 'i_dash'], ['bsp', 'i_burst'], ['bod', 'i_od'], ['batk', 'i_dmg']]) $(id).src = pixURL(ic, 4);
   const cutQueue = [];
   const doorEls = new Map();
@@ -16007,7 +16011,7 @@ function start() {
       if (!introOn) nextIntro();
     },
     hurtFlash() { const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 200); },
-    fade(on) { $('fade').classList.toggle('on', on); },
+    fade(on) { $('fade').classList.toggle('on', on); if (on) introQ.length = 0; }, // 지난 방의 적 소개가 다음 방까지 밀리지 않게
     bossBar(k, name) {
       $('boss').hidden = k <= 0;
       $('hud').classList.toggle('bossing', k > 0); document.body.classList.toggle('bossing', k > 0);
@@ -16150,8 +16154,12 @@ function start() {
       }
       // 알림 줄: 위쪽 판(보스 체력, 무기 칸이 위에 있는 폰)과 겹치지 않게 그 아래로
       if (feed.length) {
-        $('feed').style.top = `${(topEdge(['rack', 'tut', 'tuttip']) + 6) / uiz}px`;
-      }
+        let ft = topEdge(['rack', 'tut', 'tuttip']) + 6;
+        // 띠 배너와 겹치면 배너 아래로 (배너가 사라져도 줄이 남아 있는 동안은 자리를 유지해 덜컹거리지 않게)
+        if (bannerT > 0) { const b = $('banner').getBoundingClientRect(), fr = $('feed').getBoundingClientRect(); if (fr.right > b.left && ft < b.bottom && ft + fr.height > b.top) feedPush = b.bottom + 4; }
+        ft = Math.max(ft, feedPush);
+        $('feed').style.top = `${ft / uiz}px`;
+      } else feedPush = 0;
       $('skip').hidden = g.state !== 'install';
       const s = g.engine.input.stick;
       $('stick').hidden = !s.active || g.state !== 'play';

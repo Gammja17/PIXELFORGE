@@ -581,7 +581,9 @@ export class Game {
   // 기체 발밑 게이지: 체력 바 + 대시 칸 + 특수기, 그리고 탄이 가까우면 판정 코어
   drawPlayerGauge(ctx, px) {
     const p = this.player, st = p.stats, dpr = this.engine.dpr, sz = p.size || 1;
-    const base = this.project([p.x, 0, p.z]);
+    // 다리가 넓게 벌어진 기체는 앞발이 화면 아래로 나오므로 막대를 그만큼 카메라 쪽(+x, +z)으로 내린다
+    const legR = ({ quad: 0.62, spider: 0.62, treads: 0.4, tankbase: 0.5, stomper: 0.3 }[p.mech?.legs] || 0) * p.size, cf = this.engine.camera.forward, cl = Math.hypot(cf[0], cf[2]) || 1;
+    const base = this.project([p.x - (cf[0] / cl) * legR * 1.4, 0, p.z - (cf[2] / cl) * legR * 1.4]);
     if (!base) return;
     // 사격 방향 표시: 어깨(전방), 등(후방) 무기가 있으면 발밑에 그 범위를 점선 호로. 쏠 준비가 되면 밝게
     const arcs = {};
