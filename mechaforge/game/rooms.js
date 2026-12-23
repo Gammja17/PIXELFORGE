@@ -591,6 +591,7 @@ export class Rooms {
     const g = this.game, en = g.enemies, p = g.player;
     // 지형: 위험 요소, 소품, 적 길찾기
     this.hazards.update(dt);
+    if (g.state !== 'play') return; // 이번 프레임에 기체가 파괴됐으면 보상/승리로 넘어가지 않는다
     this.animT += dt; for (const o of this.anims) this.poseAnim(o, dt);
     this.flow.update(dt, p.x, p.z);
     if (this.special && !this.told && this.phase === 'fight') { this.told = true; g.ui.banner(SPECIALS[this.special].desc, true, SPECIALS[this.special].icon); }

@@ -886,7 +886,7 @@ function start() {
   const iconBtn = (id, ic, label, text = '') => { const b = $(id); b.innerHTML = `${icon(ic, 2)}${text ? `<span>${text}</span>` : ''}`; b.title = label; b.setAttribute('aria-label', label); b.classList.add('icb'); };
   for (const id of ['credhangar', 'credpause']) iconBtn(id, 'i_info', '크레딧');
   iconBtn('savehangar', 'i_save', '저장 관리');
-  iconBtn('quit', 'i_home', '격납고로', '격납고');
+  iconBtn('quit', 'i_home', '격납고로', '격납고'); iconBtn('tohangar', 'i_home', '격납고로', '격납고');
   $('dots').querySelector('.dots-label').innerHTML = icon('i_dots', 2); $('dots').title = '도트 크기';
   const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) iconBtn(id, game.sfx.muted ? 'i_mute' : 'i_snd', game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'); };
   for (const id of ['sndhangar', 'sndpause']) $(id).addEventListener('click', () => { game.sfx.setMuted(!game.sfx.muted); sndLabel(); });
