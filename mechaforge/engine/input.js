@@ -96,6 +96,7 @@ export class Input {
     if (this.down('w') || this.down('ArrowUp')) y += 1;
     if (this.down('s') || this.down('ArrowDown')) y -= 1;
     if (this.stick.active) { x += this.stick.x; y += this.stick.y; }
+    if (this.pad) { x += this.pad.x; y += this.pad.y; }
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     return { x, y };

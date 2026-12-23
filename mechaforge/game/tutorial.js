@@ -14,6 +14,7 @@
 //  저장: store 'tutorial' (끝냈거나 건너뜀), store 'tips' ({ id: 1 }), store 'feat' ({ od, mode, hangar: 1 = 열림 })
 
 import { pixURL } from './icons.js';
+import { PAD_KEY } from './gamepad.js';
 
 const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ const STEPS = [
   { id: 'mode', feat: 'mode', title: '변형', text: '모드 바꾸기', keys: ['E', 'Tab'], touch: '초록 변형 버튼', btn: 'modebtn' },
   { id: 'od', feat: 'od', title: '오버드라이브', text: '8초간 거대화!', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn' },
 ];
-const CARD = { title: '레벨 업!', text: '카드 1장을 골라 기체 강화', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치' };
+const CARD = { title: '레벨 업!', text: '카드 1장 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치' };
 const TIPS = {
   salvage: { icon: 'i_pick', title: '부품 줍기', text: '빛기둥으로 다가가기' },
   crate: { icon: 'supply', title: '부품 상자', text: '3장 중 1장 고르기' },
@@ -136,7 +137,8 @@ export function installTutorial(game, store) {
   const kbd = (k) => `<kbd>${k}</kbd>`;
   // 지금 쓰는 조작 장치 것만 보여 준다. 마우스는 그림으로
   const mouse = (S) => (S.mouse ? `<img class="px-img" alt="${S.mouse}" src="${pixURL(S.mouse === '오른쪽 클릭' ? 'i_mouseR' : 'i_mouseL', 2)}">` : '');
-  const keyLine = (S) => (g.touch ? (S.touch ? `<span>${S.touch}</span>` : '') : `<span>${(S.keys || []).map(kbd).join('')}${mouse(S)}</span>`);
+  // 패드로 놀면 첫 키만 패드 글자로 (나머지 키와 마우스 그림은 뺀다)
+  const keyLine = (S) => (g.pad?.on ? `<span>${kbd(PAD_KEY[S.keys?.[0]] || S.keys?.[0] || '')}</span>` : g.touch ? (S.touch ? `<span>${S.touch}</span>` : '') : `<span>${(S.keys || []).map(kbd).join('')}${mouse(S)}</span>`);
 
   // 격납고: 출격 버튼 줄에 '튜토리얼' 버튼 (없으면 격납고 화면 아래에)
   const replayBtn = document.createElement('button');
@@ -158,6 +160,7 @@ export function installTutorial(game, store) {
     q('.tb').hidden = !S.need; q('.tb i').style.width = '0%';
     glow(g.touch ? S.btn : null);
   }
+  addEventListener('mf-pad', () => { const S = panel.classList.contains('low') ? CARD : tut?.steps[tut.i]; if (S) q('.tk').innerHTML = keyLine(S); });
   function begin() {
     // 아직 안 열린 기능(변형, 오버드라이브)은 훈련에서 빼고, 열리는 순간 따로 알려 준다
     tut = { steps: STEPS.filter((S) => !S.feat || feat[S.feat]), i: -1, t: 0, n: 0, spawnT: 0, cardDone: false, lastX: p.x, lastZ: p.z };
@@ -255,7 +258,7 @@ export function installTutorial(game, store) {
     tipNow = id; tipT = T.t || 4.5;
     if (T.btn) glow(T.btn); // 새 기능: 그 버튼/슬롯을 반짝여서 어디 있는지 보여 준다
     tipEl.className = 'pix dark' + (T.warn ? ' warn' : '') + (T.tag === 'NEW' ? ' new' : '') + (g.state === 'levelup' ? ' low' : '') + (panel.classList.contains('compact') ? ' compact' : '');
-    tipEl.innerHTML = `<img class="px-img" alt="" src="${pixURL(T.icon, 4)}"><div><b>${T.title}</b><p>${T.text}</p></div>${T.keys && !g.touch ? `<span class="tk">${T.keys.map(kbd).join('')}</span>` : ''}`;
+    tipEl.innerHTML = `<img class="px-img" alt="" src="${pixURL(T.icon, 4)}"><div><b>${T.title}</b><p>${T.text}</p></div>${T.keys && (g.pad?.on || !g.touch) ? `<span class="tk">${keyLine(T)}</span>` : ''}`;
     tipEl.hidden = false;
     tipEl.style.animation = 'none'; void tipEl.offsetWidth; tipEl.style.animation = '';
   }
@@ -271,7 +274,7 @@ export function installTutorial(game, store) {
     let bot = innerHeight;
     for (const id of ['rack', 'skills']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) bot = Math.min(bot, el.getBoundingClientRect().top); } // 고정 위치라 offsetParent 가 없다
     // 무기 슬롯과 스킬 슬롯 사이 가운데가 비어 있으면 그 줄까지 내려서 기체 발밑을 가리지 않는다
-    const rk = $('rack')?.getBoundingClientRect(), sk = $('skills')?.getBoundingClientRect(), need = 200 * z;
+    const rk = $('rack')?.getBoundingClientRect(), sk = $('skills')?.getBoundingClientRect(), need = (panel.offsetWidth || 220) * z / 2 + 14;
     if (bot < innerHeight && sk?.width && sk.left - innerWidth / 2 > need && innerWidth / 2 - (rk?.right || 0) > need) st.setProperty('--tut-bot', '10px');
     else if (bot < innerHeight) st.setProperty('--tut-bot', `${Math.round((innerHeight - bot + 10) / z)}px`); else st.removeProperty('--tut-bot');
     const hp = box('hpbox'), side = box('side'), xp = box('xprow');

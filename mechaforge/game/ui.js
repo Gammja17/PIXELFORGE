@@ -1,5 +1,6 @@
 // UI 연결: HUD, 방 정보/문 표지, 격납고(부품 썸네일), 업그레이드 카드(그림), 결과 화면, 터치 버튼 (진입점)
 
+import { installGamepad } from './gamepad.js';
 import { boot } from './main.js';
 import { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, MODULES, partPreview, buildMech } from './parts.js';
 import { WEAPONS, weaponName, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } from './weapons.js';
@@ -916,6 +917,16 @@ function start() {
     if (!$('achv').hidden && e.key === 'Escape') showAch(false);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(true); });
+  if (!/autotest/.test(location.search)) addEventListener('blur', () => game.pause(true)); // 다른 창을 누르면 멈춘다
+  // 그래픽 장치가 끊기면(폰에서 앱을 오래 바꿔 뒀을 때 등) 검은 화면 대신 다시 여는 버튼을 보여 준다
+  $('view').addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); game.pause(true); engine.stop();
+    for (const q of document.querySelectorAll('.screen:not(#error)')) q.hidden = true;
+    $('error').querySelector('h2').textContent = '화면이 끊겼어요';
+    $('error').querySelectorAll('.note').forEach((q) => { q.hidden = true; });
+    $('error').hidden = false; $('errreload').hidden = false; $('errreload').focus();
+  });
+  $('errreload').addEventListener('click', () => location.reload());
 
   // ---- 터치 버튼 (누르고 있으면 계속 공격) ----
   const hold = (el, down, up) => {
@@ -962,6 +973,7 @@ function start() {
     slowT = engine.fps < 42 ? slowT + dt : Math.max(0, slowT - dt * 2);
     if (slowT > 2.5) { engine.coarser++; slowT = -4; }
   };
+  installGamepad(game);
   const prevUpdate = engine.onUpdate;
   engine.onUpdate = (dt, t) => {
     const p = game.player, inp = engine.input;
@@ -969,9 +981,11 @@ function start() {
     // 키보드(J/K)로 공격하면 자동 조준으로 돌아가고, 그때는 최근에 마우스를 움직였을 때만 마우스 조준
     if (inp.pressed('j') || inp.pressed('k')) mouseMode = false;
     p.mouseActive = !coarse && game.state === 'play' && (mouseMode ? inside : performance.now() - mouseT < 2500);
-    const cur = !coarse && (game.state === 'play' || game.state === 'install') ? CROSS : '';
+    const cur = game.pad.on ? 'none' : !coarse && (game.state === 'play' || game.state === 'install') ? CROSS : '';
     if (cur !== lastCur) { canvas.style.cursor = lastCur = cur; } // 격납고(grab)는 CSS 커서 그대로
     if (p.mouseActive) updateAim();
+    game.pad.poll(dt);
+    if (game.pad.on) { p.mouseActive = game.pad.aim !== null; if (p.mouseActive) p.mouseYaw = game.pad.aim; }
     watchFps(dt);
     prevUpdate(dt, t);
   };

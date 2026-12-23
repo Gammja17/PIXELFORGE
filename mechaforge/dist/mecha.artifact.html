@@ -42,6 +42,7 @@
   #fx { pointer-events: none; }
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .padsel { outline: 3px solid #fff !important; outline-offset: 2px !important; } .ui-pad .ckey { visibility: hidden; }
   img.px-img { image-rendering: pixelated; display: block; }
   .px { font-family: var(--font-tech); font-weight: 600; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
   .tick { font-family: var(--font-tech); font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--dim); }
@@ -656,7 +657,7 @@
   }
 
   /* ==== 정비 기지/결과 리마스터 (v7): 조종석 프레임으로 통일 (격납고는 위 v8 에서 따로) ==== */
-  #station .modal, #result .modal, #credits .modal, #savebox .modal, #achv .modal {
+  #station .modal, #result .modal, #credits .modal, #savebox .modal, #achv .modal, #error .modal {
     border: 2px solid var(--medge) !important; border-image: none !important;
     background:
       linear-gradient(var(--mk) 0 0) 0 0 / 16px 3px no-repeat, linear-gradient(var(--mk) 0 0) 0 0 / 3px 16px no-repeat,
@@ -883,7 +884,7 @@
   #credits .modal, #savebox .modal { display: flex; flex-direction: column; } #credits .modal { overflow: hidden; } #credits .modal > * { flex: none; }
   #credits #credlist { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--mk) transparent; padding-right: 6px; }
   #savebox .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } #savebox .note { margin: 0; }
-  #station .btn.primary, #paused .btn.primary, #result .btn.primary, #credits .btn.primary, #savebox .btn.primary, #achv .btn.primary { font-size: 24px; letter-spacing: 0; }
+  #station .btn.primary, #paused .btn.primary, #result .btn.primary, #credits .btn.primary, #savebox .btn.primary, #achv .btn.primary, #error .btn.primary { font-size: 24px; letter-spacing: 0; }
   .strow b, .proute, .sets b { word-break: keep-all; white-space: nowrap; }
   /* 좁은 화면: 이름과 효과를 윗줄에, 버튼 둘을 아랫줄에 나란히 */
   .ui-narrow:not(.ui-short) .strow { grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; }
@@ -902,6 +903,17 @@
   .door img.big + b:last-child { grid-row: 1 / 3; }
   .door .opt { grid-column: 2; padding: 0; display: flex; align-items: center; gap: 5px; } .door .opt img { width: 20px; height: 20px; }
   .door .zonetag { grid-column: 1 / 3; margin: 2px 0 0 4px; font-size: 12px; font-weight: 800; justify-content: center; }
+  /* 훈련 안내: 다른 창과 같은 얇은 틀. 카드가 떠 있을 때는 카드를 가리지 않게 한 줄만 */
+  body #tut, body #tuttip { border: 2px solid #3b4357 !important; border-image: none !important; background: rgba(8, 10, 16, .92) !important; box-shadow: 0 0 0 1px #000, inset 0 2px 0 var(--mk) !important; }
+  body #tut .tx { border: 1px solid #3b4357 !important; border-image: none !important; background: #121621 !important; }
+  body #tut { padding: 8px 12px !important; gap: 5px !important; }
+  body #tuttip { padding: 8px 12px 7px 10px !important; }
+  body #tut.low { display: flex !important; align-items: center; gap: 12px !important; padding: 5px 12px !important; } body #tut[hidden] { display: none !important; }
+  body #tut.low .th, body #tut.low b.tt, body #tut.low .tb { display: none !important; }
+  .ui-narrow:not(.ui-short) .card .cbody, .ui-tiny .card .cbody { padding-top: 9px; padding-bottom: 8px; align-self: center; }
+  .door { border: 2px solid #3b4357 !important; border-image: none !important; background: rgba(8, 10, 16, .9) !important; box-shadow: 0 0 0 1px #000, inset 0 -2px 0 var(--mk) !important; padding: 6px 12px 6px 7px !important; }
+  .door.boss { border-color: var(--pink) !important; box-shadow: 0 0 0 1px #000, inset 0 -2px 0 var(--pink) !important; }
+  .ui-touch body #tut.low { top: auto !important; bottom: calc(var(--sab) + 10px) !important; left: 50% !important; transform: translateX(-50%) !important; } .ui-touch body #tut.low .tk { display: none; }
 </style>
 
 <canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
@@ -1109,6 +1121,7 @@
     <h2>렌더러를 시작하지 못했어요</h2>
     <p class="note" id="error-msg"></p>
     <p class="note">WebGL2를 지원하는 최신 브라우저(Chrome, Safari 15+, Firefox)에서 다시 열어 주세요.</p>
+    <div class="btns"><button type="button" class="btn primary" id="errreload" hidden>다시 열기</button></div>
   </div>
 </div>
 
@@ -1116,6 +1129,131 @@
 (() => {
 'use strict';
 const __m = {};
+__m["game/gamepad.js"] = (() => {
+// 게임패드 (표준 배치). 브라우저의 Gamepad API 만 쓴다
+//  전투: 왼쪽 스틱/십자 = 이동, 오른쪽 스틱 = 조준 + 사격, A = 대시, X/RT = 공격, B/RB = 특수기, Y = 변형, LB/LT = 오버드라이브, Start = 일시정지
+//  메뉴: 십자/왼쪽 스틱 = 옮기기, A = 고르기, B = 닫기, Start = 출격/계속하기
+//  마지막으로 만진 입력이 패드면 <html> 에 ui-pad 를 달고, 화면의 키 글자를 패드 글자로 바꾼다
+
+const DEAD = 0.22;
+const HUD_KEYS = { dashline: 'A', spline: 'B', modeline: 'Y', odline: 'LB' };
+// 튜토리얼에서 쓰는 키 → 패드 글자
+const PAD_KEY = { W: 'L', J: 'X', K: 'B', SPACE: 'A', Space: 'A', E: 'Y', Q: 'LB', 1: 'A' };
+// 위에 뜬 창부터
+const SCREENS = ['savebox', 'credits', 'achv', 'paused', 'station', 'levelup', 'result', 'hangar'];
+
+function installGamepad(game) {
+  const $ = (id) => document.getElementById(id), root = document.documentElement;
+  const S = { on: false, aim: null, prev: [], fire: false, nav: '', navT: 0, el: null, screen: null };
+  game.pad = S;
+
+  const setOn = (v) => {
+    if (S.on === v) return;
+    S.on = v; root.classList.toggle('ui-pad', v);
+    for (const [id, k] of Object.entries(HUD_KEYS)) { const el = $(id)?.querySelector('kbd'); if (el) { el.dataset.key ||= el.textContent; el.textContent = v ? k : el.dataset.key; } }
+    dispatchEvent(new Event('mf-pad')); // 튜토리얼 키 그림도 바꾸게
+    if (!v) { focus(null); S.aim = null; game.engine.input.pad = null; if (S.fire) { S.fire = false; game.btn.attack = false; } }
+  };
+  addEventListener('keydown', (e) => { if (e.isTrusted) setOn(false); }, true);
+  addEventListener('pointerdown', (e) => { if (e.isTrusted) setOn(false); }, true);
+  addEventListener('pointermove', (e) => { if (e.isTrusted && e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 6) setOn(false); }, true);
+
+  // ---- 메뉴: 보이는 버튼 사이를 방향으로 옮긴다 ----
+  const hover = (el, type) => el?.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse' }));
+  function focus(el) {
+    if (S.el === el) return;
+    if (S.el) { S.el.classList.remove('padsel'); hover(S.el, 'pointerleave'); }
+    S.el = el;
+    if (el) { el.classList.add('padsel'); el.scrollIntoView({ block: 'nearest' }); hover(el, 'pointerenter'); }
+  }
+  const buttons = (scr) => [...scr.querySelectorAll('button, a.btn')].filter((b) => !b.disabled && b.getClientRects().length);
+  const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  function move(list, dx, dy) {
+    if (!S.el) return;
+    const [x, y] = mid(S.el); let best = null, bs = 1e9;
+    for (const b of list) {
+      if (b === S.el) continue;
+      const [bx, by] = mid(b), f = (bx - x) * dx + (by - y) * dy, s = Math.abs((bx - x) * dy) + Math.abs((by - y) * dx);
+      if (f < 4) continue;
+      const c = f + s * 2.2; if (c < bs) { bs = c; best = b; }
+    }
+    if (best) { focus(best); game.sfx.play('hover'); }
+  }
+  // 창마다 처음 고를 버튼
+  const FIRST = { hangar: 'launch', paused: 'resume', station: 'stleave', result: 'retry', achv: 'achclose', credits: 'credclose', savebox: 'saveclose' };
+  const BACK = { paused: 'resume', achv: 'achclose', credits: 'credclose', savebox: 'saveclose', station: 'stleave' };
+
+  function menu(edge, dir, dt) {
+    const id = SCREENS.find((q) => $(q) && !$(q).hidden);
+    if (!id) { focus(null); S.screen = null; return; }
+    const list = buttons($(id));
+    // 고른 버튼이 다시 그려져 사라졌으면 가장 가까운 자리의 버튼으로 잇는다
+    if (S.screen !== id) { S.screen = id; S.at = null; focus($(FIRST[id]) || list[0] || null); }
+    else if (!S.el || !list.includes(S.el)) {
+      const at = S.at; let best = list[0] || null, bd = 1e9;
+      if (at) for (const b of list) { const [x, y] = mid(b), d = Math.hypot(x - at[0], y - at[1]); if (d < bd) { bd = d; best = b; } }
+      focus(best);
+    }
+    if (S.el) S.at = mid(S.el);
+    // 누르고 있으면 0.35초 뒤부터 이어서 옮긴다
+    if (dir !== S.nav) { S.nav = dir; S.navT = 0.35; if (dir) move(list, ...DIRS[dir]); }
+    else if (dir && (S.navT -= dt) <= 0) { S.navT = 0.11; move(list, ...DIRS[dir]); }
+    if (edge(0) && S.el) { const el = S.el; el.focus?.({ preventScroll: true }); el.click(); }
+    if (edge(1) && BACK[id]) $(BACK[id]).click();
+    if (edge(9)) { if (id === 'hangar') $('launch').click(); else if (id === 'paused') $('resume').click(); }
+  }
+  const DIRS = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
+
+  // ---- 진동: 화면 흔들림이 커지는 순간에만 (흔들림 끔이면 진동도 없음) ----
+  let lastTr = 0;
+  const rumble = (gp) => {
+    const t = game.fx.trauma;
+    if (t > lastTr + 0.06) gp.vibrationActuator?.playEffect?.('dual-rumble', { duration: 90 + t * 160, strongMagnitude: Math.min(1, t * 1.3), weakMagnitude: Math.min(1, t * 0.9) })?.catch?.(() => {});
+    lastTr = t;
+  };
+
+  /** 매 프레임, 게임 업데이트 전에 */
+  S.poll = (dt) => {
+    let gp = null;
+    try { for (const q of navigator.getGamepads?.() || []) if (q && q.connected && q.buttons.length >= 10) { gp = q; break; } } catch { /* 막힌 환경 */ }
+    if (!gp) { if (S.on) { setOn(false); game.pause(true); } return; } // 패드가 빠지면 멈춘다
+    const down = gp.buttons.map((b) => b.pressed || b.value > 0.5), edge = (i) => down[i] && !S.prev[i];
+    const stick = (i) => { const x = gp.axes[i] || 0, y = gp.axes[i + 1] || 0, l = Math.hypot(x, y); if (l < DEAD) return null; const k = Math.min(1, (l - DEAD) / (0.95 - DEAD)) / l; return [x * k, y * k]; };
+    const L = stick(0), R = stick(2);
+    const dx = (down[15] ? 1 : 0) - (down[14] ? 1 : 0), dy = (down[13] ? 1 : 0) - (down[12] ? 1 : 0);
+    if (L || R || down.some((v, i) => v && !S.prev[i])) setOn(true);
+    if (S.on) {
+      const play = game.state === 'play', b = game.btn;
+      const mv = dx || dy ? [dx, dy] : L;
+      game.engine.input.pad = play && mv ? { x: mv[0], y: -mv[1] } : null;
+      if (play) {
+        focus(null); S.screen = null;
+        if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
+        S.aim = null;
+        if (R) { const d = game.engine.camera.groundDirection(R[0], -R[1]); S.aim = Math.atan2(d[0], d[2]); }
+        const fire = !!(down[2] || down[7] || R);
+        if (fire && !S.fire) b.attackPressed = true;
+        if (fire !== S.fire) { S.fire = fire; b.attack = fire; }
+        if (edge(0)) b.dash = true;
+        if (edge(1) || edge(5)) b.special = true;
+        if (edge(3)) b.mode = true;
+        if (edge(4) || edge(6)) b.overdrive = true;
+        if (edge(9)) game.pause(true);
+        rumble(gp);
+      } else {
+        S.aim = null;
+        if (S.fire) { S.fire = false; b.attack = false; }
+        if (game.state === 'install') { if (edge(0) || edge(2)) b.attackPressed = true; }
+        else menu(edge, dx > 0 || (L && L[0] > 0.6) ? 'r' : dx < 0 || (L && L[0] < -0.6) ? 'l' : dy > 0 || (L && L[1] > 0.6) ? 'd' : dy < 0 || (L && L[1] < -0.6) ? 'u' : '', dt);
+      }
+    }
+    S.prev = down;
+  };
+}
+
+return { PAD_KEY, installGamepad };
+})();
+
 __m["engine/shaders.js"] = (() => {
 // PixelForge — GLSL 셰이더 모음
 // 렌더 순서:  그림자맵 → 장면(저해상도, MRT: 색+법선+깊이) → 물 → 블룸 → 합성(외곽선/색보정/팔레트) → 업스케일
@@ -2668,6 +2806,7 @@ class Input {
     if (this.down('w') || this.down('ArrowUp')) y += 1;
     if (this.down('s') || this.down('ArrowDown')) y -= 1;
     if (this.stick.active) { x += this.stick.x; y += this.stick.y; }
+    if (this.pad) { x += this.pad.x; y += this.pad.y; }
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     return { x, y };
@@ -13857,6 +13996,7 @@ __m["game/tutorial.js"] = (() => {
 //  저장: store 'tutorial' (끝냈거나 건너뜀), store 'tips' ({ id: 1 }), store 'feat' ({ od, mode, hangar: 1 = 열림 })
 
 const { pixURL } = __m["game/icons.js"];
+const { PAD_KEY } = __m["game/gamepad.js"];
 
 const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
 const $ = (id) => document.getElementById(id);
@@ -13871,7 +14011,7 @@ const STEPS = [
   { id: 'mode', feat: 'mode', title: '변형', text: '모드 바꾸기', keys: ['E', 'Tab'], touch: '초록 변형 버튼', btn: 'modebtn' },
   { id: 'od', feat: 'od', title: '오버드라이브', text: '8초간 거대화!', keys: ['Q'], touch: 'OD 버튼', btn: 'odbtn' },
 ];
-const CARD = { title: '레벨 업!', text: '카드 1장을 골라 기체 강화', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치' };
+const CARD = { title: '레벨 업!', text: '카드 1장 고르기', keys: ['1', '2', '3'], mouse: '카드 클릭', touch: '카드 터치' };
 const TIPS = {
   salvage: { icon: 'i_pick', title: '부품 줍기', text: '빛기둥으로 다가가기' },
   crate: { icon: 'supply', title: '부품 상자', text: '3장 중 1장 고르기' },
@@ -13979,7 +14119,8 @@ function installTutorial(game, store) {
   const kbd = (k) => `<kbd>${k}</kbd>`;
   // 지금 쓰는 조작 장치 것만 보여 준다. 마우스는 그림으로
   const mouse = (S) => (S.mouse ? `<img class="px-img" alt="${S.mouse}" src="${pixURL(S.mouse === '오른쪽 클릭' ? 'i_mouseR' : 'i_mouseL', 2)}">` : '');
-  const keyLine = (S) => (g.touch ? (S.touch ? `<span>${S.touch}</span>` : '') : `<span>${(S.keys || []).map(kbd).join('')}${mouse(S)}</span>`);
+  // 패드로 놀면 첫 키만 패드 글자로 (나머지 키와 마우스 그림은 뺀다)
+  const keyLine = (S) => (g.pad?.on ? `<span>${kbd(PAD_KEY[S.keys?.[0]] || S.keys?.[0] || '')}</span>` : g.touch ? (S.touch ? `<span>${S.touch}</span>` : '') : `<span>${(S.keys || []).map(kbd).join('')}${mouse(S)}</span>`);
 
   // 격납고: 출격 버튼 줄에 '튜토리얼' 버튼 (없으면 격납고 화면 아래에)
   const replayBtn = document.createElement('button');
@@ -14001,6 +14142,7 @@ function installTutorial(game, store) {
     q('.tb').hidden = !S.need; q('.tb i').style.width = '0%';
     glow(g.touch ? S.btn : null);
   }
+  addEventListener('mf-pad', () => { const S = panel.classList.contains('low') ? CARD : tut?.steps[tut.i]; if (S) q('.tk').innerHTML = keyLine(S); });
   function begin() {
     // 아직 안 열린 기능(변형, 오버드라이브)은 훈련에서 빼고, 열리는 순간 따로 알려 준다
     tut = { steps: STEPS.filter((S) => !S.feat || feat[S.feat]), i: -1, t: 0, n: 0, spawnT: 0, cardDone: false, lastX: p.x, lastZ: p.z };
@@ -14098,7 +14240,7 @@ function installTutorial(game, store) {
     tipNow = id; tipT = T.t || 4.5;
     if (T.btn) glow(T.btn); // 새 기능: 그 버튼/슬롯을 반짝여서 어디 있는지 보여 준다
     tipEl.className = 'pix dark' + (T.warn ? ' warn' : '') + (T.tag === 'NEW' ? ' new' : '') + (g.state === 'levelup' ? ' low' : '') + (panel.classList.contains('compact') ? ' compact' : '');
-    tipEl.innerHTML = `<img class="px-img" alt="" src="${pixURL(T.icon, 4)}"><div><b>${T.title}</b><p>${T.text}</p></div>${T.keys && !g.touch ? `<span class="tk">${T.keys.map(kbd).join('')}</span>` : ''}`;
+    tipEl.innerHTML = `<img class="px-img" alt="" src="${pixURL(T.icon, 4)}"><div><b>${T.title}</b><p>${T.text}</p></div>${T.keys && (g.pad?.on || !g.touch) ? `<span class="tk">${keyLine(T)}</span>` : ''}`;
     tipEl.hidden = false;
     tipEl.style.animation = 'none'; void tipEl.offsetWidth; tipEl.style.animation = '';
   }
@@ -14114,7 +14256,7 @@ function installTutorial(game, store) {
     let bot = innerHeight;
     for (const id of ['rack', 'skills']) { const el = $(id); if (el && !el.hidden && el.getClientRects().length) bot = Math.min(bot, el.getBoundingClientRect().top); } // 고정 위치라 offsetParent 가 없다
     // 무기 슬롯과 스킬 슬롯 사이 가운데가 비어 있으면 그 줄까지 내려서 기체 발밑을 가리지 않는다
-    const rk = $('rack')?.getBoundingClientRect(), sk = $('skills')?.getBoundingClientRect(), need = 200 * z;
+    const rk = $('rack')?.getBoundingClientRect(), sk = $('skills')?.getBoundingClientRect(), need = (panel.offsetWidth || 220) * z / 2 + 14;
     if (bot < innerHeight && sk?.width && sk.left - innerWidth / 2 > need && innerWidth / 2 - (rk?.right || 0) > need) st.setProperty('--tut-bot', '10px');
     else if (bot < innerHeight) st.setProperty('--tut-bot', `${Math.round((innerHeight - bot + 10) / z)}px`); else st.removeProperty('--tut-bot');
     const hp = box('hpbox'), side = box('side'), xp = box('xprow');
@@ -15699,6 +15841,7 @@ return { GALMURI };
 __m["game/ui.js"] = (() => {
 // UI 연결: HUD, 방 정보/문 표지, 격납고(부품 썸네일), 업그레이드 카드(그림), 결과 화면, 터치 버튼 (진입점)
 
+const { installGamepad } = __m["game/gamepad.js"];
 const { boot } = __m["game/main.js"];
 const { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, MODULES, partPreview, buildMech } = __m["game/parts.js"];
 const { WEAPONS, weaponName, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } = __m["game/weapons.js"];
@@ -16615,6 +16758,16 @@ function start() {
     if (!$('achv').hidden && e.key === 'Escape') showAch(false);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(true); });
+  if (!/autotest/.test(location.search)) addEventListener('blur', () => game.pause(true)); // 다른 창을 누르면 멈춘다
+  // 그래픽 장치가 끊기면(폰에서 앱을 오래 바꿔 뒀을 때 등) 검은 화면 대신 다시 여는 버튼을 보여 준다
+  $('view').addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); game.pause(true); engine.stop();
+    for (const q of document.querySelectorAll('.screen:not(#error)')) q.hidden = true;
+    $('error').querySelector('h2').textContent = '화면이 끊겼어요';
+    $('error').querySelectorAll('.note').forEach((q) => { q.hidden = true; });
+    $('error').hidden = false; $('errreload').hidden = false; $('errreload').focus();
+  });
+  $('errreload').addEventListener('click', () => location.reload());
 
   // ---- 터치 버튼 (누르고 있으면 계속 공격) ----
   const hold = (el, down, up) => {
@@ -16661,6 +16814,7 @@ function start() {
     slowT = engine.fps < 42 ? slowT + dt : Math.max(0, slowT - dt * 2);
     if (slowT > 2.5) { engine.coarser++; slowT = -4; }
   };
+  installGamepad(game);
   const prevUpdate = engine.onUpdate;
   engine.onUpdate = (dt, t) => {
     const p = game.player, inp = engine.input;
@@ -16668,9 +16822,11 @@ function start() {
     // 키보드(J/K)로 공격하면 자동 조준으로 돌아가고, 그때는 최근에 마우스를 움직였을 때만 마우스 조준
     if (inp.pressed('j') || inp.pressed('k')) mouseMode = false;
     p.mouseActive = !coarse && game.state === 'play' && (mouseMode ? inside : performance.now() - mouseT < 2500);
-    const cur = !coarse && (game.state === 'play' || game.state === 'install') ? CROSS : '';
+    const cur = game.pad.on ? 'none' : !coarse && (game.state === 'play' || game.state === 'install') ? CROSS : '';
     if (cur !== lastCur) { canvas.style.cursor = lastCur = cur; } // 격납고(grab)는 CSS 커서 그대로
     if (p.mouseActive) updateAim();
+    game.pad.poll(dt);
+    if (game.pad.on) { p.mouseActive = game.pad.aim !== null; if (p.mouseActive) p.mouseYaw = game.pad.aim; }
     watchFps(dt);
     prevUpdate(dt, t);
   };
