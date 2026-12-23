@@ -334,7 +334,8 @@
   #hangar .btn:not(.primary) { flex: none; padding: 0 10px; font-size: 12px; white-space: nowrap; min-height: 52px; border: 1px solid #3a4158; border-image: none; background: rgba(255, 255, 255, .04); color: #e8e9f0; }
   #hangar .btn:not(.primary):hover { border-color: #6a7392; filter: none; }
   /* 기체 쪽: 돌려 보기 안내는 발밑 (ui.js 가 위치를 잡는다) */
-  #turnhint { position: fixed; transform: translateX(-50%); padding: 3px 10px 4px; font-size: 12px; font-weight: 700; color: #d8dae6; pointer-events: none; white-space: nowrap; zoom: var(--uiz); background: rgba(9, 11, 17, .7); box-shadow: inset 0 0 0 1px #3a4158; text-shadow: 0 1px 0 #000; }
+  #turnhint { position: fixed; display: inline-flex; align-items: center; gap: 6px; transform: translateX(-50%); padding: 3px 10px 4px; font-size: 12px; font-weight: 700; color: #d8dae6; pointer-events: none; white-space: nowrap; zoom: var(--uiz); background: rgba(9, 11, 17, .7); box-shadow: inset 0 0 0 1px #3a4158; text-shadow: 0 1px 0 #000; }
+  .ui-portrait #turnhint { transform: none; } #turnhint[hidden] { display: none; }
   /* 낮은 화면: 탭은 9칸 한 줄 */
   .ui-short #hangar .modal { gap: 7px; padding: 8px 10px; }
   .ui-short #tabs { grid-template-columns: repeat(9, 1fr); gap: 3px; }
@@ -655,7 +656,7 @@
   }
 
   /* ==== 정비 기지/결과 리마스터 (v7): 조종석 프레임으로 통일 (격납고는 위 v8 에서 따로) ==== */
-  #station .modal, #result .modal {
+  #station .modal, #result .modal, #credits .modal, #savebox .modal, #achv .modal {
     border: 2px solid var(--medge) !important; border-image: none !important;
     background:
       linear-gradient(var(--mk) 0 0) 0 0 / 16px 3px no-repeat, linear-gradient(var(--mk) 0 0) 0 0 / 3px 16px no-repeat,
@@ -668,11 +669,11 @@
   }
   #station .screenbox { border: 2px solid #2a3042 !important; border-image: none !important; background: #0c0f17 !important; }
   /* 버튼: 얇은 강철 테두리 (출격은 노란 경고 줄무늬 그대로) */
-  #station .btn:not(.primary), #result .btn:not(.primary), #paused .btn:not(.primary) {
+  #station .btn:not(.primary), #result .btn:not(.primary), #paused .btn:not(.primary), #savebox .btn:not(.primary) {
     border: 2px solid #3b4357 !important; border-image: none !important; background: #121621 !important; min-height: 42px; color: #fff;
     clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   }
-  #station .btn:not(.primary):hover, #paused .btn:not(.primary):hover { border-color: var(--mk) !important; }
+  #station .btn:not(.primary):hover, #paused .btn:not(.primary):hover, #savebox .btn:not(.primary):hover { border-color: var(--mk) !important; }
   /* 조립대 뷰포트: 격납고 판 오른쪽 남은 공간의 모서리에 옅은 브래킷 */
   #bayframe { --bk: #4a5370; position: fixed; pointer-events: none; top: calc(var(--sat) + 14px); bottom: calc(var(--sab) + 60px); right: calc(var(--sar) + 14px); left: calc(var(--sal) + var(--hpw) + 34px); zoom: var(--uiz);
     background:
@@ -877,7 +878,12 @@
   #stchips { font-size: 24px; }
   #station .btn.scrap.sure { background: #5a1620 !important; border-color: var(--hp) !important; }
   .ui-short #station .modal { gap: 6px; padding: 8px 14px !important; } .ui-short #station .tick { display: none; }
-  #station .btn.primary, #paused .btn.primary, #result .btn.primary { font-size: 24px; letter-spacing: 0; }
+  #achv .modal { display: flex; flex-direction: column; overflow: hidden; } #achv .modal > * { flex: none; }
+  #achv #achlist { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--mk) transparent; } .ui-short #achv .tick, .ui-short #credits .tick { display: none; }
+  #credits .modal, #savebox .modal { display: flex; flex-direction: column; } #credits .modal { overflow: hidden; } #credits .modal > * { flex: none; }
+  #credits #credlist { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--mk) transparent; padding-right: 6px; }
+  #savebox .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } #savebox .note { margin: 0; }
+  #station .btn.primary, #paused .btn.primary, #result .btn.primary, #credits .btn.primary, #savebox .btn.primary, #achv .btn.primary { font-size: 24px; letter-spacing: 0; }
   .strow b, .proute, .sets b { word-break: keep-all; white-space: nowrap; }
   /* 좁은 화면: 이름과 효과를 윗줄에, 버튼 둘을 아랫줄에 나란히 */
   .ui-narrow:not(.ui-short) .strow { grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; }
@@ -901,7 +907,7 @@
 <canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="doors" aria-hidden="true"></div>
-<div id="callouts" hidden><svg id="calllines" aria-hidden="true"></svg><span id="turnhint">드래그해서 돌려 보기</span></div>
+<div id="callouts" hidden><svg id="calllines" aria-hidden="true"></svg><span id="turnhint" title="드래그해서 돌려 보기"></span></div>
 <div id="hurt"></div>
 <div id="lowhp"></div>
 
@@ -1071,10 +1077,10 @@
 <section id="savebox" class="screen dim" hidden>
   <div class="modal pix" role="dialog" aria-labelledby="savettl">
     <div class="sthead"><div><span class="tick">DATA BACKUP</span><h2 id="savettl">저장 관리</h2></div><div id="savesum" class="px"></div></div>
-    <p class="note">진행은 이 브라우저에만 저장돼요. 사이트 데이터나 캐시를 지우면 사라지니 가끔 내보내 두세요. 고철, 해금, 연구, 업적, 기록, 튜토리얼, 설정이 모두 들어가요.</p>
-    <div class="btns"><button type="button" class="btn" id="savefile">파일로 내보내기</button><button type="button" class="btn" id="savecopy">클립보드에 복사</button></div>
-    <textarea id="savetext" rows="3" spellcheck="false" autocomplete="off" placeholder="가져오기: 내보낸 저장 글을 여기에 붙여 넣으세요" aria-label="저장 글"></textarea>
-    <div class="btns"><button type="button" class="btn" id="loadfile">파일에서 가져오기</button><button type="button" class="btn" id="loadtext">붙여 넣은 글 가져오기</button><input type="file" id="loadinput" accept=".json,application/json,text/plain" hidden></div>
+    <p class="note">진행은 이 브라우저에만 저장돼요. 가끔 내보내 두세요.</p>
+    <div class="btns"><button type="button" class="btn" id="savefile">파일로</button><button type="button" class="btn" id="savecopy">복사</button></div>
+    <textarea id="savetext" rows="3" spellcheck="false" autocomplete="off" placeholder="복사한 저장 글을 여기에 붙여 넣기" aria-label="저장 글"></textarea>
+    <div class="btns"><button type="button" class="btn" id="loadfile">파일에서</button><button type="button" class="btn" id="loadtext">붙여 넣은 글</button><input type="file" id="loadinput" accept=".json,application/json,text/plain" hidden></div>
     <p class="note" id="savemsg" role="status"></p>
     <div id="saveconfirm" hidden>
       <p class="note" id="saveconfirmtext"></p>

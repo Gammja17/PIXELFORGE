@@ -596,7 +596,11 @@ function start() {
     // 돌려 보기 안내: 발밑과 받침 고리(반지름 2) 앞쪽 끝 사이. 세로 화면이면 아래쪽 판에 가리지 않게 (turnhint 는 zoom 이 걸려 있어서 px 를 hz 로 나눈다)
     let foot = c0[1];
     for (let i = 0; i < 8; i++) { const r = P([Math.cos(i * Math.PI / 4) * 2.1, 0, Math.sin(i * Math.PI / 4) * 2.1]); if (r) foot = Math.max(foot, r[1]); }
-    const th = $('turnhint'); th.style.left = `${Math.round(c0[0] / hz)}px`; th.style.top = `${Math.round(Math.min(c0[1] + (foot - c0[1]) * 0.5, (hangRect && innerHeight > innerWidth ? hangRect.top : innerHeight) - 36 * hz) / hz)}px`;
+    const th = $('turnhint'), tall = hangRect && innerHeight > innerWidth;
+    if (!th.firstChild) th.innerHTML = `${icon('i_turn', 2)}돌려 보기`;
+    // 세로 화면은 받침이 판에 가려 자리가 없으니 판 왼쪽 위 모서리에
+    th.style.left = `${Math.round((tall ? hangRect.left : c0[0]) / hz)}px`;
+    th.style.top = `${Math.round(tall ? (hangRect.top - 34 * hz) / hz : Math.min(c0[1] + (foot - c0[1]) * 0.62, innerHeight - 36 * hz) / hz)}px`;
   }
   function setTab(key) { tab = key; renderHangar(); }
 
@@ -826,6 +830,7 @@ function start() {
   };
   $('savehangar').addEventListener('click', () => showSave(true));
   $('saveclose').addEventListener('click', () => showSave(false));
+  for (const [id, ic] of [['savefile', 'i_out'], ['savecopy', 'i_out'], ['loadfile', 'i_in'], ['loadtext', 'i_in']]) $(id).insertAdjacentHTML('afterbegin', icon(ic, 2));
   $('savefile').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(exportSave(), null, 1)], { type: 'application/json' }));

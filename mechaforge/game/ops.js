@@ -229,8 +229,8 @@ OPS.sabotage.pins = (R) => R.beacons.filter((e) => !e.dead).map((e) => ({ x: e.x
 // 정예 결투: 정예가 하나씩 (둘까지 동시에), 깊으면 마지막에 중간 보스
 OPS.duel.begin = (R) => {
   R.duration = 0;
-  R.total = Math.min(5, 2 + (R.depth >> 1)); R.spawned = 0; R.nextT = 1.5;
-  R.mids = R.depth >= 6 ? 2 : R.depth >= 3 ? 1 : 0; R.midDone = 0;
+  R.total = Math.min(4, 2 + Math.floor(R.depth / 3)); R.spawned = 0; R.nextT = 1.5;
+  R.mids = R.depth >= 4 ? 1 : 0; R.midDone = 0;
 };
 OPS.duel.update = (R, dt) => {
   const g = R.game, en = g.enemies;
@@ -239,7 +239,7 @@ OPS.duel.update = (R, dt) => {
   R.nextT -= dt;
   if (R.spawned < R.total && (alive === 0 || (alive < 2 && R.nextT <= 0))) {
     if (alive === 0) R.nextT = Math.min(R.nextT, 1.2);
-    if (R.nextT <= 0) { R.spawnElite(); R.spawned++; R.nextT = 12; if (R.spawned > 1) g.ui.toast(`정예 ${R.spawned}/${R.total}`, 'elite'); }
+    if (R.nextT <= 0) { R.spawnElite(); R.spawned++; R.nextT = 9; if (R.spawned > 1) g.ui.toast(`정예 ${R.spawned}/${R.total}`, 'elite'); }
   }
   if (R.spawned >= R.total && alive === 0 && R.midDone < R.mids && en.mids.length === 0) {
     R.midDone++; R.spawnMid(); g.ui.banner('마지막 상대!', true, 'boss');
