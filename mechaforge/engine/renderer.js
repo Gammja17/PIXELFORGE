@@ -209,6 +209,9 @@ export class Renderer {
         .set('uTex', mat.texture || this.white)
         .set('uOpacity', mat.opacity ?? 1)
         .set('uRim', mat.rim || 0).set('uGloss', mat.gloss || 0);
+      const pt = mat.pattern;
+      prog.set('uPat', pt ? pt.id : 0);
+      if (pt) prog.set('uPatBase', pt.base).set('uPatA', pt.a).set('uPatB', pt.b);
       gl.bindVertexArray(g.vao);
       gl.drawArrays(gl.TRIANGLES, 0, g.count);
       this.stats.drawCalls++;

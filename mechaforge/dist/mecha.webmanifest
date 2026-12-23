@@ -1,7 +1,7 @@
 {
   "id": "./mecha.html",
-  "name": "메카포지",
-  "short_name": "메카포지",
+  "name": "고철거신",
+  "short_name": "고철거신",
   "description": "적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크",
   "lang": "ko",
   "start_url": "./mecha.html",

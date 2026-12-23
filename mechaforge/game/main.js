@@ -101,11 +101,12 @@ export class Game {
   }
 
   // 격납고 선택 → 미리보기 메카
-  setSelection(sel) {
+  // tryPaint: 아직 없는 도색을 입어만 본다 (저장하지 않고, 다음 setSelection 에서 원래 도색으로)
+  setSelection(sel, tryPaint = null) {
     this.selection = { ...sel };
     store.set('loadout2', this.selection);
     const W = WEAPONS[sel.weapon];
-    this.loadout = { legs: sel.legs, frame: sel.frame, head: sel.head, paint: sel.paint, weapons: [{ id: sel.weapon, slot: freeSlot([], W.prefer) }], modules: {} };
+    this.loadout = { legs: sel.legs, frame: sel.frame, head: sel.head, paint: tryPaint || sel.paint, weapons: [{ id: sel.weapon, slot: freeSlot([], W.prefer) }], modules: {} };
     // 계열 시작 장비
     this.arch = sel.arch || 'striker';
     for (const [kind, id] of ARCHETYPES[this.arch]?.kit || []) {

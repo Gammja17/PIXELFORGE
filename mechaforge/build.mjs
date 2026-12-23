@@ -47,11 +47,11 @@ const PWA = `<link rel="manifest" href="mecha.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="메카포지">
+<meta name="apple-mobile-web-app-title" content="고철거신">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`;
 const SW_REG = `<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>`;
 const MANIFEST = {
-  id: './mecha.html', name: '메카포지', short_name: '메카포지', description: '적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크', lang: 'ko',
+  id: './mecha.html', name: '고철거신', short_name: '고철거신', description: '적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크', lang: 'ko',
   start_url: './mecha.html', scope: './', display: 'fullscreen', display_override: ['fullscreen', 'standalone'], orientation: 'any',
   background_color: '#1b1d2a', theme_color: '#1b1d2a', categories: ['games', 'action'],
   icons: [
@@ -75,7 +75,7 @@ function emit({ entry, page, out, dev }) {
 <meta name="description" content="메카를 조립해 떼거리를 쓸어버리는 도트 로그라이트. 방마다 보상을 고르고, 적 정예의 부품을 뜯어 내 기체에 단다.">
 <meta name="theme-color" content="#1b1d2a">
 <meta property="og:type" content="website">
-<meta property="og:title" content="메카포지">
+<meta property="og:title" content="고철거신">
 <meta property="og:description" content="적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크. 설치 없이 바로 플레이.">
 <meta property="og:url" content="${SITE}mecha.html">
 <meta property="og:image" content="${SITE}og.png">

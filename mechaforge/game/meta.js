@@ -15,7 +15,8 @@ export const PRICES = {
   frame: { standard: 0, light: 80, heavy: 120, sniper: 160, egg: 100, ninja: 140, tank: 180, fighter: 200, fortress: 240, drone: 190 },
   head: { vfin: 0, mono: 50, visor: 90, horned: 130, dome: 70, periscope: 80, canopy: 110, samurai: 150, skull: 170 },
   weapon: { saber: 0, mg: 0, shotgun: 90, laser: 150, missile: 180 },
-  paint: { rx: 0, crimson: 0, olive: 30, midnight: 40, sakura: 50, desert: 40, ace: 60, stealth: 70, toxic: 60, gold: 120 },
+  paint: { rx: 0, crimson: 0, olive: 30, midnight: 40, sakura: 50, desert: 40, ace: 60, stealth: 70, toxic: 60, gold: 120,
+    tiger: 250, camo: 250, circuit: 400, magma: 500, holo: 600, galaxy: 600 },
 };
 
 // 연구 (영구 강화): 레벨마다 가격 상승
@@ -174,7 +175,7 @@ export function saveSummary(meta) {
 export function parseSave(text) {
   let s;
   try { s = JSON.parse(String(text).trim()); } catch { throw new Error('JSON 형식이 아니에요. 내보낸 글 전체를 그대로 붙여 넣어 주세요.'); }
-  if (!s || typeof s !== 'object' || s.game !== 'mechaforge') throw new Error('MechaForge 저장 데이터가 아니에요.');
+  if (!s || typeof s !== 'object' || s.game !== 'mechaforge') throw new Error('고철거신 저장 데이터가 아니에요.');
   if (!Number.isInteger(s.format) || s.format < 1) throw new Error('저장 형식 버전(format)이 없거나 잘못됐어요.');
   if (s.format > SAVE_FORMAT) throw new Error(`더 새 버전 게임에서 만든 저장이에요 (형식 ${s.format}). 게임을 새로 고친 뒤 다시 해 보세요.`);
   if (!s.keys || typeof s.keys !== 'object' || Array.isArray(s.keys)) throw new Error('저장 내용(keys)이 없어요.');

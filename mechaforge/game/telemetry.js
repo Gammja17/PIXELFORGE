@@ -231,7 +231,7 @@ export function installTelemetry(game, store) {
     const runs = db.runs, fin = runs.filter((r) => r.result && !r.mode), cnt = (k) => fin.filter((r) => r.result === k).length;
     const fpsAll = fin.map((r) => r.fps).filter(Boolean);
     return {
-      game: 'MechaForge', v: 1, tester: db.id, since: db.since, at: new Date().toISOString(), page: location.host + location.pathname,
+      game: '고철거신', v: 1, tester: db.id, since: db.since, at: new Date().toISOString(), page: location.host + location.pathname,
       ua: navigator.userAgent, screen: `${screen.width}x${screen.height}@${r1(devicePixelRatio || 1)}`, view: `${innerWidth}x${innerHeight}`, touch: !!g.touch,
       runs: db.total, wins: cnt('win'), deaths: cnt('death'), quits: cnt('quit'), secondRun: db.total >= 2,
       tutorial: db.tutorial || null, firstLevelUpSec: db.firstLv ?? null,

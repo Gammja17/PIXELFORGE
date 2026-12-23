@@ -2,7 +2,7 @@
 
 import { installGamepad } from './gamepad.js';
 import { boot } from './main.js';
-import { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, MODULES, partPreview, buildMech } from './parts.js';
+import { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, SPECIAL_PAINTS, MODULES, partPreview, buildMech } from './parts.js';
 import { WEAPONS, weaponName, MAX_LEVEL, EVOLUTIONS, ARCS, ARC_FREE, slotArc } from './weapons.js';
 import { computeStats, MODES, STAT_UPS } from './player.js';
 import { ZONES, REWARDS, FACTIONS, ZONE_GIMMICK } from './rooms.js';
@@ -526,7 +526,7 @@ function start() {
   const prewarm = () => {
     if (game.state !== 'hangar') return setTimeout(prewarm, 1500);
     const todo = [...Object.keys(WEAPONS).flatMap((id) => [{ kind: 'weapon', id }, { kind: 'evolve', id }]), ...Object.keys(MODULES).map((id) => ({ kind: 'module', id }))];
-    const step = () => { if (game.state !== 'hangar') return setTimeout(prewarm, 1500); const c = todo.shift(); if (!c) return; try { game.player.loadout.paint = game.selection.paint; cardImage(game, c); } catch { /* 무시 */ } setTimeout(step, 90); };
+    const step = () => { if (game.state !== 'hangar') return setTimeout(prewarm, 1500); const c = todo.shift(); if (!c) return; const L = game.player.loadout, worn = L.paint; try { L.paint = game.selection.paint; cardImage(game, c); } catch { /* 무시 */ } L.paint = worn; setTimeout(step, 90); };
     step();
   };
   setTimeout(prewarm, 1200);
@@ -535,6 +535,8 @@ function start() {
 
   // ---- 격납고: 부품마다 3D 썸네일 ----
   const thumb = (kind, id) => game.thumbs.get(`h-${kind}-${id}-${game.selection.paint}`, () => partPreview(kind, id, game.selection.paint), { size: 52, dots: 26, yaw: kind === 'weapon' ? Math.PI / 2 + 0.4 : null });
+  // 도색 칸: 색 견본 대신 그 색을 칠한 어깨와 가슴을 보여 준다
+  const paintPic = (id) => game.thumbs.get(`h-coat-${id}`, () => partPreview('frame', 'standard', id), { size: 60, dots: 30 });
   const swatch = (id) => { const P = PAINTS[id]; return `linear-gradient(135deg, ${css(P.main)} 50%, ${css(P.sub)} 50%)`; };
   // 부품 칸: 그림 + 이름(두 줄까지). chip = 그림 위 왼쪽 위 표시 (잠김 가격, 업적)
   const opt = (name, pressed, onClick, img, sw, onHover, chip = '') => {
@@ -553,7 +555,7 @@ function start() {
     { key: 'frame', label: '프레임', table: FRAMES, ids: Object.keys(FRAMES) },
     { key: 'legs', label: '다리', table: LEGS, ids: Object.keys(LEGS) },
     { key: 'weapon', label: '주무장', table: WEAPONS, ids: HANGAR_WEAPONS },
-    { key: 'paint', label: '도색', table: PAINTS, ids: [...HANGAR_PAINTS, ...REWARD_PAINTS] },
+    { key: 'paint', label: '도색', table: PAINTS, ids: [...HANGAR_PAINTS, ...SPECIAL_PAINTS, ...REWARD_PAINTS] },
     { key: 'pilot', label: '파일럿', table: PILOTS, ids: Object.keys(PILOTS), pilot: true },
     { key: 'threat', label: '위협', table: THREATS, ids: Object.keys(THREATS), threat: true },
     { key: 'research', label: '연구', table: RESEARCH, ids: Object.keys(RESEARCH), research: true },
@@ -625,7 +627,9 @@ function start() {
     th.style.left = `${Math.round((tall ? hangRect.left : c0[0]) / hz)}px`;
     th.style.top = `${Math.round(tall ? (hangRect.top - 34 * hz) / hz : Math.min(c0[1] + (foot - c0[1]) * 0.62, innerHeight - 36 * hz) / hz)}px`;
   }
-  function setTab(key) { tab = key; renderHangar(); }
+  let trying = null; // 입어보는 중인 잠긴 도색
+  const tryOn = (id) => { trying = id; game.setSelection(game.selection, id); game.sfx.play('clank'); };
+  function setTab(key) { tab = key; if (trying) { trying = null; game.setSelection(game.selection); } renderHangar(); }
 
   // ---- 격납고에서 드래그로 기체 돌리기 ----
   {
@@ -668,7 +672,7 @@ function start() {
   function buildHangar() {
     const sel = game.selection;
     renderRecord();
-    const set = (k, v) => { game.setSelection({ ...game.selection, [k]: v }); renderHangar(); };
+    const set = (k, v) => { trying = null; game.setSelection({ ...game.selection, [k]: v }); renderHangar(); };
     // 탭: 지금 장착한 부품 그림 + 부위 이름 (장착 부품 이름은 아래 설명 칸에)
     const tabs = $('tabs'); tabs.innerHTML = '';
     for (const T of TABS) {
@@ -707,7 +711,7 @@ function start() {
         desc(`${H.name} ${lv}/${H.max}`, best, [[H.icon, H.desc(Math.max(1, lv)), 'bad'], ['i_warn', `위협 +${H.pts}`], ['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`]]);
         return;
       }
-      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? [] : chipify(descOf(T, id)))]);
+      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? (PAINTS[id].fx ? [['i_star', '움직이는 무늬']] : []) : chipify(descOf(T, id)))]);
     };
     if (T.arch) {
       const cur = sel.arch || 'striker';
@@ -778,11 +782,12 @@ function start() {
     }
     // 잠긴 부품: 회색 + 가격. 누르면 고철로 해금
     const pick = (id) => () => {
+      if (T.key === 'paint' && !M.isUnlocked('paint', id) && trying !== id) tryOn(id);
       const ach = !M.price(T.key, id) && achFor(T.key, id);
       if (!M.isUnlocked(T.key, id) && ach) { showDesc(id); ui.toast(`업적 '${ach.name}'을 달성하면 열려요`); return; }
       if (!M.isUnlocked(T.key, id)) {
         // 실수로 쓰지 않게: 처음 누르면 안내, 한 번 더 누르면 해금
-        if (confirmKey !== T.key + id) { confirmKey = T.key + id; showDesc(id); ui.toast(M.scrap >= M.price(T.key, id) ? `한 번 더 누르면 해금 (고철 ${M.price(T.key, id)})` : `고철이 부족해요 (${M.price(T.key, id)} 필요)`); return; }
+        if (confirmKey !== T.key + id) { confirmKey = T.key + id; showDesc(id); ui.toast(T.key === 'paint' && M.scrap < M.price(T.key, id) ? '입어보는 중' : M.scrap >= M.price(T.key, id) ? `한 번 더 누르면 해금 (고철 ${M.price(T.key, id)})` : `고철이 부족해요 (${M.price(T.key, id)} 필요)`); return; }
         confirmKey = null;
         if (!M.unlock(T.key, id)) { game.sfx.play('hurt', { vol: 0.4 }); ui.toast(`고철이 부족해요 (${M.price(T.key, id)} 필요)`); return; }
         game.sfx.play('clank'); ui.toast(`${T.table[id].name} 해금!`);
@@ -793,8 +798,9 @@ function start() {
       const hover = (on) => { renderStats(on ? { ...sel, [T.key]: id } : null); showDesc(on ? id : sel[T.key]); };
       const locked = !M.isUnlocked(T.key, id), price = M.price(T.key, id), chip = locked ? `<span class="chip">${LOCK_SVG}${price || '업적'}</span>` : '';
       const el = T.key === 'paint'
-        ? opt(PAINTS[id].name, sel.paint === id, pick(id), null, swatch(id), (on) => showDesc(on ? id : sel.paint), chip)
+        ? opt(PAINTS[id].name, sel.paint === id, pick(id), paintPic(id), null, (on) => showDesc(on ? id : sel.paint), chip)
         : opt(T.table[id].name, sel[T.key] === id, pick(id), thumb(T.key, id), null, T.key === 'weapon' ? (on) => showDesc(on ? id : sel.weapon) : hover, chip);
+      if (T.key === 'paint') el.classList.add('coat');
       if (locked) { el.classList.add('locked', price ? 'buy' : 'reward'); if (M.scrap < price) el.classList.add('cant'); el.title = `${T.table[id].name}: ${price ? `고철 ${price}으로 해금` : '업적 보상'}`; }
       box.appendChild(el);
     }
@@ -860,7 +866,7 @@ function start() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(exportSave(), null, 1)], { type: 'application/json' }));
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    a.download = `mechaforge-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+    a.download = `scraptitan-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     saveMsg('저장 파일을 내려받았어요. 잘 보관해 두세요.', 'ok');
@@ -885,7 +891,7 @@ function start() {
   $('loadinput').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    if (f.size > 4e6) { saveMsg('파일이 너무 커요. MechaForge 저장 파일이 맞는지 확인하세요.', 'bad'); return; }
+    if (f.size > 4e6) { saveMsg('파일이 너무 커요. 고철거신 저장 파일이 맞는지 확인하세요.', 'bad'); return; }
     offerSave(await f.text());
   });
   $('saveno').addEventListener('click', () => { pendingSave = null; $('saveconfirm').hidden = true; saveMsg('가져오기를 취소했어요.'); });

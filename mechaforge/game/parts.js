@@ -15,7 +15,7 @@ export { WEAPON_MODELS } from './weaponmodels.js';
 
 // ---- 도색 ----
 export const PAINTS = {
-  rx:       { name: '기본 삼색', main: [0.64, 0.67, 0.76], sub: [0.16, 0.31, 0.8], trim: [0.86, 0.2, 0.2], acc: [1, 0.8, 0.18], eye: [0.4, 1, 0.55] },
+  rx:       { name: '중장비 노랑', main: [0.95, 0.66, 0.18], sub: [0.24, 0.28, 0.38], trim: [0.86, 0.86, 0.8], acc: [0.2, 0.62, 0.62], eye: [0.4, 1, 0.95] },
   crimson:  { name: '진홍', main: [0.86, 0.3, 0.32], sub: [0.48, 0.12, 0.16], trim: [0.25, 0.22, 0.26], acc: [1, 0.75, 0.3], eye: [1, 0.35, 0.6] },
   olive:    { name: '양산형 그린', main: [0.42, 0.55, 0.36], sub: [0.24, 0.33, 0.24], trim: [0.68, 0.5, 0.3], acc: [0.85, 0.85, 0.75], eye: [1, 0.3, 0.45] },
   midnight: { name: '미드나이트', main: [0.2, 0.2, 0.27], sub: [0.36, 0.33, 0.48], trim: [0.92, 0.7, 0.25], acc: [0.98, 0.82, 0.35], eye: [0.4, 0.9, 1] },
@@ -27,7 +27,17 @@ export const PAINTS = {
   toxic:    { name: '독성 네온', main: [0.26, 0.28, 0.26], sub: [0.56, 0.95, 0.2], trim: [0.68, 0.22, 0.84], acc: [0.95, 1, 0.3], eye: [0.7, 1, 0.2] },
   gold:     { name: '황금', main: [0.96, 0.76, 0.3], sub: [0.62, 0.42, 0.16], trim: [0.26, 0.21, 0.18], acc: [1, 0.95, 0.7], eye: [0.4, 1, 0.9] },
   boss:     { name: '타이탄', main: [0.3, 0.27, 0.36], sub: [0.55, 0.12, 0.2], trim: [0.16, 0.15, 0.19], acc: [0.95, 0.6, 0.2], eye: [1, 0.2, 0.3] },
+  // 특수 도색: 주색 자리에 움직이거나 빛나는 무늬 (engine/shaders.js paintPattern). 능력치는 없다
+  tiger:    { name: '호랑이', main: [0.95, 0.56, 0.16], sub: [0.17, 0.15, 0.18], trim: [0.94, 0.9, 0.82], acc: [0.94, 0.9, 0.82], eye: [0.6, 1, 0.4], fx: { id: 1, a: [0.13, 0.11, 0.14], b: [0, 0, 0] } },
+  camo:     { name: '숲 위장', main: [0.5, 0.56, 0.36], sub: [0.24, 0.27, 0.22], trim: [0.8, 0.72, 0.52], acc: [0.95, 0.5, 0.2], eye: [1, 0.7, 0.25], fx: { id: 2, a: [0.22, 0.3, 0.2], b: [0.72, 0.65, 0.46] } },
+  circuit:  { name: '회로', main: [0.13, 0.17, 0.24], sub: [0.24, 0.29, 0.38], trim: [0.1, 0.12, 0.17], acc: [0.3, 0.95, 0.85], eye: [0.4, 1, 0.9], fx: { id: 3, a: [0.2, 0.95, 0.8], b: [0, 0, 0] } },
+  magma:    { name: '용암', main: [0.2, 0.15, 0.16], sub: [0.32, 0.24, 0.25], trim: [0.13, 0.1, 0.11], acc: [1, 0.6, 0.2], eye: [1, 0.75, 0.3], fx: { id: 4, a: [1, 0.32, 0.08], b: [1, 0.82, 0.3] } },
+  holo:     { name: '홀로그램', main: [0.8, 0.84, 0.95], sub: [0.3, 0.3, 0.44], trim: [0.94, 0.94, 0.98], acc: [1, 0.95, 0.75], eye: [1, 1, 1], fx: { id: 5, a: [0, 0, 0], b: [0, 0, 0] } },
+  galaxy:   { name: '은하', main: [0.15, 0.13, 0.32], sub: [0.3, 0.24, 0.5], trim: [0.1, 0.09, 0.2], acc: [0.95, 0.75, 1], eye: [1, 0.8, 1], fx: { id: 6, a: [0.62, 0.26, 0.78], b: [1, 0.97, 0.85] } },
 };
+export const SPECIAL_PAINTS = ['tiger', 'camo', 'circuit', 'magma', 'holo', 'galaxy'];
+// 도색 P 로 칠한 부품의 무늬 재질 값 (무늬가 없으면 null)
+const patternOf = (P) => (P.fx ? P.fx.mat || (P.fx.mat = { id: P.fx.id, base: P.main, a: P.fx.a, b: P.fx.b }) : null);
 export const HANGAR_PAINTS = ['rx', 'crimson', 'olive', 'midnight', 'sakura', 'desert', 'ace', 'stealth', 'toxic', 'gold'];
 
 // ---- 다리 (이동 방식) ----  anim: 애니메이션 종류(walk 걷기 / roll 궤도 / wheel 바퀴 / hover / jet), upperY: 허리 위 상체 높이
@@ -74,7 +84,7 @@ export const FRAMES = {
 
 // ---- 머리 ----
 export const HEADS = {
-  vfin:   { name: 'V 안테나', tag: 'V-FIN', desc: '대시 재충전 -10%', mods: { dashCdMul: 0.9 } },
+  vfin:   { name: '깡통 머리', tag: 'TIN', desc: '대시 재충전 -10%', mods: { dashCdMul: 0.9 } },
   mono:   { name: '모노아이', tag: 'MONO', desc: '치명타 +5%', mods: { crit: 0.05 } },
   visor:  { name: '고글 바이저', tag: 'VISOR', desc: '회수 범위 +30%', mods: { magnetMul: 1.3 } },
   horned: { name: '뿔', tag: 'HORN', desc: '피해 +8%', mods: { dmgMul: 0.08 } },
@@ -184,7 +194,7 @@ export function buildMech(loadout) {
   const body = root.add(new Node('body'));
   const meshes = [], glows = [];
   const mk = (parent, geo, emissive = 0, partKey = null) => {
-    const m = parent.add(new Mesh(geo, new Material({ emissive, gloss: emissive ? 0 : 0.5 })));
+    const m = parent.add(new Mesh(geo, new Material({ emissive, gloss: emissive ? 0 : 0.5, pattern: emissive ? null : patternOf(P) })));
     m.partKey = partKey;
     (emissive > 0 ? glows : meshes).push(m);
     return m;
@@ -374,7 +384,7 @@ const MODULE_ICON = {
 export function partPreview(kind, id, paint = 'rx') {
   const P = PAINTS[paint] || PAINTS.rx;
   const root = new Node('preview');
-  const show = (geo, emissive = 0) => { if (geo && geo.vertexCount) root.add(new Mesh(geo, new Material({ emissive, gloss: emissive ? 0 : 0.5 }))); };
+  const show = (geo, emissive = 0) => { if (geo && geo.vertexCount) root.add(new Mesh(geo, new Material({ emissive, gloss: emissive ? 0 : 0.5, pattern: emissive ? null : patternOf(P) }))); };
   if (kind === 'head') { const h = headGeo(id, P); show(h.geo); show(h.glow, 1); }
   else if (kind === 'frame') { const x = frameExtra(id, P); show(frameGeo(id, P)); show(x.gun); show(x.glow, 0.95); }
   else if (kind === 'legs') {

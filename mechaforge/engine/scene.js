@@ -14,9 +14,10 @@ export class Material {
    *  texture   픽셀아트 텍스처 (알파 0.5 미만은 버림)
    *  castShadow 그림자 드리우기
    *  opacity   0~1, 베이어 디더링으로 표현하는 반투명 (이펙트 페이드에 사용)
+   *  pattern   무늬 도색 { id: 1~6, base, a, b }. base 색(정점색)인 면에만 무늬를 그린다 (shaders.js paintPattern)
    *  rim       0~1, 행성 대기처럼 실루엣 가장자리만 빛나는 껍질
    */
-  constructor({ color = [1, 1, 1], emissive = 0, outline = true, wind = 0, texture = null, castShadow = true, opacity = 1, rim = 0, gloss = 0 } = {}) {
+  constructor({ color = [1, 1, 1], emissive = 0, outline = true, wind = 0, texture = null, castShadow = true, opacity = 1, rim = 0, gloss = 0, pattern = null } = {}) {
     this.color = toColor(color);
     this.emissive = emissive;
     this.outline = outline;
@@ -25,6 +26,7 @@ export class Material {
     this.castShadow = castShadow;
     this.opacity = opacity; // 1 미만이면 디더링으로 반투명
     this.gloss = gloss;     // 0~1, 금속 광택: 해를 비추는 면이 번쩍이고 윤곽이 살짝 밝다
+    this.pattern = pattern;
     this.rim = rim;         // 대기 껍질용: 가장자리만 보이게
   }
 }

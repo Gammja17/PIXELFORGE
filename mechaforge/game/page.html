@@ -1,4 +1,4 @@
-<title>MechaForge</title>
+<title>고철거신</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
   /* ==== 프라모델 조립 설명서 ====
@@ -279,7 +279,7 @@
   .opt .sw { width: 52px; height: 52px; margin: 6px 0; }
   #hangar .opt:hover { background-color: #fff; }
   #hangar .opt[aria-pressed="true"] { background-color: var(--yellow); } #hangar .opt[aria-pressed="true"]::before { background: var(--ink); color: #fff; }
-  .opt.locked img { filter: grayscale(1) contrast(.6) brightness(1.25); opacity: .6; } .opt.locked .sw { opacity: .45; }
+  .opt.locked img { filter: grayscale(1) contrast(.6) brightness(1.25); opacity: .6; } .opt.locked .sw { opacity: .45; } .opt.locked.coat img { filter: none; opacity: 1; }
   .opt .chip { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 3px; line-height: 1; padding: 2px 4px 3px; white-space: nowrap; background: var(--ink); color: #fff; }
   .opt .chip svg { width: 9px; height: 10px; flex: none; } .opt.cant .chip { background: var(--soft); } .opt.reward .chip { background: var(--blue); } .opt .chip.on { background: var(--green); } .opt .chip.rule { display: none; }
   .opt .rlv { display: flex; gap: 2px; } .opt .rlv i { width: 6px; height: 5px; background: var(--rule); } .opt .rlv i.on { background: var(--red); } .opt.lv img { width: 48px; height: 48px; }
@@ -410,7 +410,7 @@
   @media (prefers-reduced-motion: reduce) { .card, #banner, #odline.full, #odbtn, #lowhp.on, .lvpips i.up { animation: none; } #lowhp.on { opacity: .6; } }
 </style>
 
-<canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
+<canvas id="view" tabindex="0" aria-label="고철거신 전투 화면"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="doors" aria-hidden="true"></div>
 <div id="callouts" hidden><svg id="calllines" aria-hidden="true"></svg><span id="turnhint" title="드래그해서 돌려 보기"></span></div>
@@ -470,7 +470,7 @@
 
 <section id="title" hidden>
   <div class="col">
-    <h1 class="wordmark" aria-label="메카포지"><b>메카<u>포지</u></b></h1>
+    <h1 class="wordmark" aria-label="고철거신"><b>고철<u>거신</u></b></h1>
     <p id="pitch">적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크</p>
     <div class="btns"><button type="button" class="btn primary" id="tstart">출격</button><button type="button" class="btn" id="tnew" hidden>새 판</button><button type="button" class="btn" id="tbuild">조립</button><button type="button" class="btn sndbtn" id="sndtitle">소리</button></div>
   </div>
@@ -484,7 +484,7 @@
   <div id="hangtools"><button type="button" class="mini sndbtn" id="sndhangar">소리 켜짐</button><button type="button" class="mini sndbtn" id="sethangar">설정</button><button type="button" class="mini sndbtn" id="savehangar">저장 관리</button><button type="button" class="mini sndbtn" id="credhangar">크레딧</button></div>
   <div class="modal">
     <div class="hhead">
-      <h1>메카<u>포지</u></h1>
+      <h1>고철<u>거신</u></h1>
       <span id="scrapline" class="px">고철 0</span>
     </div>
     <div id="tabs" role="tablist" aria-label="부위"></div>
@@ -576,7 +576,7 @@
       <div>
         <h3>엔진 / 제작</h3>
         <ul>
-          <li>MechaForge — PixelForge 엔진(자체 WebGL 엔진), 게임 코드, 코드로 그린 도트 그래픽은 직접 만들었어요.</li>
+          <li>고철거신 — PixelForge 엔진(자체 WebGL 엔진), 게임 코드, 코드로 그린 도트 그래픽은 직접 만들었어요.</li>
         </ul>
       </div>
     </div>
