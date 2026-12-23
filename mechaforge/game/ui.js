@@ -711,7 +711,7 @@ function start() {
         desc(`${H.name} ${lv}/${H.max}`, best, [[H.icon, H.desc(Math.max(1, lv)), 'bad'], ['i_warn', `위협 +${H.pts}`], ['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`]]);
         return;
       }
-      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? (PAINTS[id].fx ? [['i_star', '움직이는 무늬']] : []) : chipify(descOf(T, id)))]);
+      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? (PAINTS[id].fx ? [['i_star', PAINTS[id].fx.id > 2 ? '움직이는 무늬' : '특수 무늬']] : []) : chipify(descOf(T, id)))]);
     };
     if (T.arch) {
       const cur = sel.arch || 'striker';

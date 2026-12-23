@@ -5162,7 +5162,7 @@ const PAINTS = {
   toxic:    { name: '독성 네온', main: [0.26, 0.28, 0.26], sub: [0.56, 0.95, 0.2], trim: [0.68, 0.22, 0.84], acc: [0.95, 1, 0.3], eye: [0.7, 1, 0.2] },
   gold:     { name: '황금', main: [0.96, 0.76, 0.3], sub: [0.62, 0.42, 0.16], trim: [0.26, 0.21, 0.18], acc: [1, 0.95, 0.7], eye: [0.4, 1, 0.9] },
   boss:     { name: '타이탄', main: [0.3, 0.27, 0.36], sub: [0.55, 0.12, 0.2], trim: [0.16, 0.15, 0.19], acc: [0.95, 0.6, 0.2], eye: [1, 0.2, 0.3] },
-  // 특수 도색: 주색 자리에 움직이거나 빛나는 무늬 (engine/shaders.js paintPattern). 능력치는 없다
+  // 특수 도색: 주색 자리에 무늬, 3번부터는 움직인다 (engine/shaders.js paintPattern). 능력치는 없다
   tiger:    { name: '호랑이', main: [0.95, 0.56, 0.16], sub: [0.17, 0.15, 0.18], trim: [0.94, 0.9, 0.82], acc: [0.94, 0.9, 0.82], eye: [0.6, 1, 0.4], fx: { id: 1, a: [0.13, 0.11, 0.14], b: [0, 0, 0] } },
   camo:     { name: '숲 위장', main: [0.5, 0.56, 0.36], sub: [0.24, 0.27, 0.22], trim: [0.8, 0.72, 0.52], acc: [0.95, 0.5, 0.2], eye: [1, 0.7, 0.25], fx: { id: 2, a: [0.22, 0.3, 0.2], b: [0.72, 0.65, 0.46] } },
   circuit:  { name: '회로', main: [0.13, 0.17, 0.24], sub: [0.24, 0.29, 0.38], trim: [0.1, 0.12, 0.17], acc: [0.3, 0.95, 0.85], eye: [0.4, 1, 0.9], fx: { id: 3, a: [0.2, 0.95, 0.8], b: [0, 0, 0] } },
@@ -16829,7 +16829,7 @@ function start() {
         desc(`${H.name} ${lv}/${H.max}`, best, [[H.icon, H.desc(Math.max(1, lv)), 'bad'], ['i_warn', `위협 +${H.pts}`], ['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`]]);
         return;
       }
-      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? (PAINTS[id].fx ? [['i_star', '움직이는 무늬']] : []) : chipify(descOf(T, id)))]);
+      desc(T.table[id].name, descOf(T, id), [...(M.isUnlocked(T.key, id) ? [] : lockText(T.key, id)), ...(T.key === 'weapon' ? [['i_dmg', SHORT[id]], ...(EVOLUTIONS[id] ? [['i_star', EVO_SHORT[id]]] : [])] : T.key === 'paint' ? (PAINTS[id].fx ? [['i_star', PAINTS[id].fx.id > 2 ? '움직이는 무늬' : '특수 무늬']] : []) : chipify(descOf(T, id)))]);
     };
     if (T.arch) {
       const cur = sel.arch || 'striker';
