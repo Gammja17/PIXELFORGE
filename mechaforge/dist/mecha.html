@@ -15329,7 +15329,7 @@ class Game {
     const hangar = this.state === 'hangar';
     const install = this.state === 'install';
     // 줌: 장착 연출이나 오버드라이브로는 바뀌지 않고, 레벨 성장에 따라 아주 천천히만 물러난다
-    const worldShort = hangar ? (h > w ? 5.5 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35);
+    const worldShort = hangar ? (h > w ? 5.5 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35) * (h < 480 && this.enemies.boss ? 1.14 : 1); // 낮은 화면의 보스전은 조금 더 멀리
     const goal = worldShort * (h / short);
     cam.viewHeight = Math.abs(cam.viewHeight - goal) < 0.01 ? goal : damp(cam.viewHeight, goal, hangar ? 5 : 1.2, dt);
     const sinP = Math.sin(cam.pitch);
@@ -15352,7 +15352,14 @@ class Game {
       if (big && !big.dead && bx !== undefined) { lx += (bx - p.x) * 0.22; lz += (bz - p.z) * 0.22; }
       // 화면 좌표로 바꿔 한도를 건다
       const fl = Math.hypot(r[0], r[2]) || 1, rx = r[0] / fl, rz = r[2] / fl;
-      const sx = clamp(lx * rx + lz * rz, -this.view.hw * 0.35, this.view.hw * 0.35), sy = clamp(-lx * rz + lz * rx, -this.view.hh * 0.35, this.view.hh * 0.35);
+      const sx = clamp(lx * rx + lz * rz, -this.view.hw * 0.35, this.view.hw * 0.35);
+      let sy = clamp(-lx * rz + lz * rx, -this.view.hh * 0.35, this.view.hh * 0.35);
+      // 위쪽(-)에 있는 큰 적의 머리가 상단 HUD 뒤로 들어가지 않게 그만큼 더 올린다
+      if (big && !big.dead && bx !== undefined) {
+        const up = (bx - p.x) * rz - (bz - p.z) * rx, tall = (big === this.enemies.boss ? 5 : 3) * Math.cos(cam.pitch);
+        const free = cam.viewHeight * (0.5 - (h > w ? 170 : 90) / h);
+        if (up > 0) sy = Math.max(-this.view.hh * 0.42, Math.min(sy, -(up * sinP + tall - free) / sinP));
+      }
       lx = sx * rx - sy * rz; lz = sx * rz + sy * rx;
     }
     // 격납고로 돌아가거나 방을 건너뛰면 바로, 전투 중에는 천천히
