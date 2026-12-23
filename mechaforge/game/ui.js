@@ -1,5 +1,6 @@
 // UI 연결: HUD, 방 정보/문 표지, 격납고(부품 썸네일), 업그레이드 카드(그림), 결과 화면, 터치 버튼 (진입점)
 
+import { native } from './mobile.js';
 import { installGamepad } from './gamepad.js';
 import { boot } from './main.js';
 import { LEGS, FRAMES, HEADS, PAINTS, HANGAR_PAINTS, SPECIAL_PAINTS, MODULES, partPreview, buildMech } from './parts.js';
@@ -862,11 +863,21 @@ function start() {
   $('savehangar').addEventListener('click', () => showSave(true));
   $('saveclose').addEventListener('click', () => showSave(false));
   for (const [id, ic] of [['savefile', 'i_out'], ['savecopy', 'i_out'], ['loadfile', 'i_in'], ['loadtext', 'i_in']]) $(id).insertAdjacentHTML('afterbegin', icon(ic, 2));
-  $('savefile').addEventListener('click', () => {
+  $('savefile').addEventListener('click', async () => {
+    const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
+    const name = `mechascrap-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+    const N = native();
+    if (N?.Filesystem && N.Share) { // 앱에서는 내려받기가 없다: 파일을 만들어 공유 창으로 보낸다
+      try {
+        const { uri } = await N.Filesystem.writeFile({ path: name, data: JSON.stringify(exportSave(), null, 1), directory: 'CACHE', encoding: 'utf8' });
+        await N.Share.share({ title: '메카스크랩 저장', files: [uri] });
+        saveMsg('저장 파일을 보냈어요. 잘 보관해 두세요.', 'ok');
+      } catch (e) { if (!/cancel/i.test(e?.message || '')) saveMsg('파일을 보내지 못했어요. 복사를 써 보세요.', 'bad'); }
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(exportSave(), null, 1)], { type: 'application/json' }));
-    const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    a.download = `mechascrap-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     saveMsg('저장 파일을 내려받았어요. 잘 보관해 두세요.', 'ok');

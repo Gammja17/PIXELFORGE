@@ -193,12 +193,12 @@ export class Pickups {
       const e = Math.round(px * 1.5), bw = badge ? Math.round(ctx.measureText(badge).width + px * 6) : 0, iw = icon ? fs * 2 : px * 4;
       const tw = ctx.measureText(text).width, w = Math.round(iw + tw + px * 4 + bw), h = fs * 2;
       const x = Math.round(s[0] - w / 2), y = Math.round(s[1] - fs * 2 - h - (Math.sin(t * 5) > 0 ? px : 0));
-      ctx.fillStyle = '#1b1d2a'; ctx.fillRect(x - e, y - e, w + e * 2, h + e * 2);
+      ctx.fillStyle = '#14172b'; ctx.fillRect(x - e, y - e, w + e * 2, h + e * 2);
       for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(s[0] - (4 - k) * px), y + h + e + k * px, (4 - k) * px * 2, px);
-      ctx.fillStyle = '#eceee8'; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#303b5c'; ctx.fillRect(x, y, w, h);
       if (icon) ctx.drawImage(pixIcon(icon, Math.max(1, Math.round(fs / 6))), x, y, fs * 2, fs * 2);
-      ctx.fillStyle = '#1b1d2a'; ctx.fillText(text, x + iw + px, y + h / 2 + px * 0.3);
-      if (badge) { ctx.fillStyle = '#d9382e'; ctx.fillRect(x + w - bw, y, bw, h); ctx.fillStyle = '#fff'; ctx.fillText(badge, x + w - bw + px * 3, y + h / 2 + px * 0.3); }
+      ctx.fillStyle = '#fff'; ctx.fillText(text, x + iw + px, y + h / 2 + px * 0.3);
+      if (badge) { ctx.fillStyle = '#ffc72e'; ctx.fillRect(x + w - bw, y, bw, h); ctx.fillStyle = '#14172b'; ctx.fillText(badge, x + w - bw + px * 3, y + h / 2 + px * 0.3); }
     };
     for (const q of this.parts) { const s = project([q.x, q.y + 0.3, q.z]); if (s) tag(s, q.label, q.badge, 'part'); }
     // 수리 키트, 자석, 코어, 상자는 모양과 바닥 테두리 색으로 알아본다 (이름표 없음)

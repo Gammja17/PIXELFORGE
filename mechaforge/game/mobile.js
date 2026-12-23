@@ -4,6 +4,8 @@
 
 const wrap = (obj, name, fn) => { const orig = obj[name].bind(obj); obj[name] = (...a) => fn(orig, ...a); };
 const $ = (id) => document.getElementById(id);
+// 안드로이드 앱(app/, Capacitor)으로 감쌌을 때만 있다. 웹에서는 null
+export const native = () => { const C = window.Capacitor; return C?.isNativePlatform?.() ? C.Plugins : null; };
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* 저장 불가 */ } };
 
@@ -51,7 +53,9 @@ export function installMobile(game) {
     if (g.state === 'play' && !g.attract) { g.pause(true); return true; }
     return !['hangar', 'play'].includes(g.state); // 카드 고르기, 장착 연출 등: 나가지지만 않게
   };
-  if (g.touch) {
+  const A = native()?.App;
+  if (A) A.addListener('backButton', () => { if (!g.back()) A.minimizeApp(); }); // 앱: 나갈 자리에서는 끄지 않고 뒤로 보낸다
+  else if (g.touch) {
     let armed = false;
     const arm = () => { if (armed) return; try { history.pushState({ mf: 1 }, ''); armed = true; } catch { /* 막힌 환경 */ } };
     addEventListener('pointerup', arm); // 손을 댄 뒤에 넣은 기록만 브라우저가 인정한다
