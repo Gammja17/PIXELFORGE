@@ -119,7 +119,7 @@ export class Player {
 
   place() {
     const k = this.size || 1;
-    this.mech.root.position = [this.x, 0, this.z];
+    this.mech.root.position = [this.x, this.game.state === 'hangar' ? 0.225 : 0, this.z]; // 격납고에서는 승강대 위에 선다
     this.mech.root.rotation = [0, this.yaw, 0];
     this.mech.root.scale = [k, k, k];
     this.r = 0.65 * Math.pow(k, 0.6);

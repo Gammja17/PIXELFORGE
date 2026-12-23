@@ -488,7 +488,7 @@ export class Game {
     const hangar = this.state === 'hangar';
     const install = this.state === 'install';
     // 줌: 장착 연출이나 오버드라이브로는 바뀌지 않고, 레벨 성장에 따라 아주 천천히만 물러난다
-    const worldShort = hangar ? (h > w ? 5.5 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35) * (h < 480 && this.enemies.boss ? 1.14 : 1); // 낮은 화면의 보스전은 조금 더 멀리
+    const worldShort = hangar ? (h > w ? 5.7 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35) * (h < 480 && this.enemies.boss ? 1.14 : 1); // 낮은 화면의 보스전은 조금 더 멀리
     const goal = worldShort * (h / short);
     cam.viewHeight = Math.abs(cam.viewHeight - goal) < 0.01 ? goal : damp(cam.viewHeight, goal, hangar ? 5 : 1.2, dt);
     const sinP = Math.sin(cam.pitch);
@@ -499,7 +499,7 @@ export class Game {
     // 격납고: 메카를 판(왼쪽, 화면 폭의 hangarInset 만큼)이 가리지 않은 공간 가운데로
     const lift = hangar ? (h > w ? -cam.viewHeight * 0.435 : 0) : 0;
     const side = hangar && w > h ? cam.viewHeight * (w / h) * (this.hangarInset ?? 0.32) / 2 : 0;
-    const ty = damp(cam.target[1], hangar ? 0.95 : install ? 1.2 : 0.8, 4, dt);
+    const ty = damp(cam.target[1], hangar ? 1.12 : install ? 1.2 : 0.8, 4, dt);
     // 전투: 벽에 붙으면 방 안쪽으로, 큰 적이 있으면 그쪽으로 화면을 조금 옮긴다 (기체는 화면 가운데 40% 안에 남는다)
     let lx = 0, lz = 0;
     const L = (this.camLead ||= [0, 0]), R = this.rooms;

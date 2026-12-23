@@ -111,3 +111,34 @@ export function ik2(ty, tz, L1, L2, bend = 1) {
   const abs = Math.atan2(-(tz - kz), -(ty - ky));
   return [t0, abs - t0, abs];
 }
+
+// 각진 장갑판: 외곽선(pts, XY 평면, 가운데에서 모든 꼭짓점이 보이는 모양)을 +Z 로 t 만큼 돌출하고 앞 모서리를 깎는다
+//  rim 을 주면 깎인 면을 그 색으로 칠한다 (테두리 도색)
+export function plate(g, pts, t, c, p = [0, 0, 0], r = [0, 0, 0], { bev = 0.03, rim = null } = {}) {
+  let a = 0; const n = pts.length;
+  for (let i = 0; i < n; i++) { const u = pts[i], v = pts[(i + 1) % n]; a += u[0] * v[1] - v[0] * u[1]; }
+  const Q = a < 0 ? [...pts].reverse() : pts, cx = Q.reduce((s, v) => s + v[0], 0) / n, cy = Q.reduce((s, v) => s + v[1], 0) / n, q = new Geometry();
+  const inn = (v) => { const dx = v[0] - cx, dy = v[1] - cy, d = Math.hypot(dx, dy) || 1, k = Math.max(0.2, 1 - (bev * 1.3) / d); return [cx + dx * k, cy + dy * k, t]; };
+  const b = Math.max(0, t - bev);
+  for (let i = 0; i < n; i++) {
+    const u = Q[i], v = Q[(i + 1) % n], iu = inn(u), iv = inn(v), up = v[0] < u[0];   // 위쪽 모서리는 밝게, 아래쪽은 어둡게
+    q.quad([u[0], u[1], 0], [v[0], v[1], 0], [v[0], v[1], b], [u[0], u[1], b], lit(rim || c, 0.82));
+    q.quad([u[0], u[1], b], [v[0], v[1], b], iv, iu, lit(rim || c, up ? 1.15 : 0.85));
+    q.tri([cx, cy, t], iu, iv, c); q.tri([cx, cy, 0], [v[0], v[1], 0], [u[0], u[1], 0], lit(c, 0.6));
+  }
+  return add(g, q, p, r);
+}
+// 좌우 대칭: 오른쪽(+X) 한쪽만 만들면 왼쪽까지 붙인다
+export function both(g, fn) {
+  const q = new Geometry(), m = new Geometry(); fn(q);
+  const V = (A, i) => [-A[i * 3], A[i * 3 + 1], A[i * 3 + 2]], C = (i) => q.col.slice(i * 3, i * 3 + 3);
+  for (let i = 0; i < q.vertexCount; i += 3) m.tri(V(q.pos, i), V(q.pos, i + 2), V(q.pos, i + 1), C(i), null, V(q.nrm, i));
+  g.merge(q); g.merge(m); return g;
+}
+// 분사구: 바깥 통 + 안쪽 어두운 구멍 + 테. 원점에서 -Y 를 향한다
+export function nozzle(g, r, len, p, rot = [0, 0, 0], c = STEEL, hot = [0.95, 0.55, 0.2]) {
+  const q = new Geometry();
+  add(q, Geometry.cylinder(r * 0.6, r, len, 8, c), [0, -len, 0]); add(q, ring(r * 1.08, r * 0.26, len * 0.24, 8, GREY), [0, -len, 0]);
+  add(q, Geometry.cylinder(r * 0.8, r * 0.8, 0.012, 8, hot), [0, -len - 0.004, 0]);
+  return add(g, q, p, rot);
+}

@@ -15,7 +15,7 @@ export { WEAPON_MODELS } from './weaponmodels.js';
 
 // ---- 도색 ----
 export const PAINTS = {
-  rx:       { name: '화이트 베이스', main: [0.8, 0.82, 0.88], sub: [0.18, 0.33, 0.82], trim: [0.86, 0.2, 0.2], acc: [1, 0.8, 0.18], eye: [0.4, 1, 0.55] },
+  rx:       { name: '화이트 베이스', main: [0.64, 0.67, 0.76], sub: [0.16, 0.31, 0.8], trim: [0.86, 0.2, 0.2], acc: [1, 0.8, 0.18], eye: [0.4, 1, 0.55] },
   crimson:  { name: '붉은 혜성', main: [0.86, 0.3, 0.32], sub: [0.48, 0.12, 0.16], trim: [0.25, 0.22, 0.26], acc: [1, 0.75, 0.3], eye: [1, 0.35, 0.6] },
   olive:    { name: '양산형 그린', main: [0.42, 0.55, 0.36], sub: [0.24, 0.33, 0.24], trim: [0.68, 0.5, 0.3], acc: [0.85, 0.85, 0.75], eye: [1, 0.3, 0.45] },
   midnight: { name: '미드나이트', main: [0.2, 0.2, 0.27], sub: [0.36, 0.33, 0.48], trim: [0.92, 0.7, 0.25], acc: [0.98, 0.82, 0.35], eye: [0.4, 0.9, 1] },
@@ -33,13 +33,13 @@ export const HANGAR_PAINTS = ['rx', 'crimson', 'olive', 'midnight', 'sakura', 'd
 // ---- 다리 (이동 방식) ----  anim: 애니메이션 종류(walk 걷기 / roll 궤도 / wheel 바퀴 / hover / jet), upperY: 허리 위 상체 높이
 //  walk 는 step(걸음 속도), swing(다리 흔들림), bob(몸 들썩임)
 export const LEGS = {
-  walker:  { name: '2족 보행', tag: 'BIPED', desc: '균형형. 대시 2회.', hip: 0.95, anim: 'walk', step: 6, swing: 0.65, bob: 0.07, stats: { maxHp: 100, speed: 6.6, accel: 22, dashCharges: 2, dashCd: 1.1, armor: 0 } },
-  reverse: { name: '역관절', tag: 'RAPTOR', desc: '민첩. 대시 거리가 길다.', hip: 1.0, anim: 'walk', step: 8, swing: 0.65, bob: 0.07, stats: { maxHp: 85, speed: 7.4, accel: 26, dashCharges: 2, dashCd: 0.9, armor: 0, dashSpeed: 31 } },
+  walker:  { name: '2족 보행', tag: 'BIPED', desc: '균형형. 대시 2회.', hip: 1.13, anim: 'walk', step: 6, swing: 0.65, bob: 0.07, stats: { maxHp: 100, speed: 6.6, accel: 22, dashCharges: 2, dashCd: 1.1, armor: 0 } },
+  reverse: { name: '역관절', tag: 'RAPTOR', desc: '민첩. 대시 거리가 길다.', hip: 1.12, anim: 'walk', step: 8, swing: 0.65, bob: 0.07, stats: { maxHp: 85, speed: 7.4, accel: 26, dashCharges: 2, dashCd: 0.9, armor: 0, dashSpeed: 31 } },
   treads:  { name: '무한궤도', tag: 'TANK', desc: '튼튼. 대시로 들이받아 피해.', hip: 0.78, anim: 'roll', stats: { maxHp: 150, speed: 5.1, accel: 16, dashCharges: 1, dashCd: 1.3, armor: 2, ram: 30, dashSpeed: 19 } },
   quad:    { name: '4족 보행', tag: 'QUAD', desc: '안정적. 넉백을 덜 받는다.', hip: 0.85, anim: 'walk', step: 6, swing: 0.4, bob: 0.03, upperY: 0.18, stats: { maxHp: 130, speed: 5.9, accel: 20, dashCharges: 2, dashCd: 1.2, armor: 1, knockResist: 0.5 } },
   hover:   { name: '호버', tag: 'HOVER', desc: '빠르고 미끄러진다. 대시 3회.', hip: 0.82, anim: 'hover', stats: { maxHp: 75, speed: 8.2, accel: 7, dashCharges: 3, dashCd: 0.85, armor: 0 } },
   wheels:  { name: '바이크', tag: 'BIKE', desc: '빠르게 질주. 대시로 들이받아 피해.', hip: 0.86, anim: 'wheel', stats: { maxHp: 90, speed: 8.0, accel: 15, dashCharges: 2, dashCd: 1.0, armor: 0, ram: 18, dashSpeed: 30 } },
-  stomper: { name: '중역관절', tag: 'STOMP', desc: '육중한 새 다리. 들이받기, 넉백 저항.', hip: 1.08, anim: 'walk', step: 4.5, swing: 0.5, bob: 0.1, stats: { maxHp: 140, speed: 5.6, accel: 18, dashCharges: 2, dashCd: 1.25, armor: 2, ram: 20, knockResist: 0.4, dashSpeed: 22 } },
+  stomper: { name: '중역관절', tag: 'STOMP', desc: '육중한 새 다리. 들이받기, 넉백 저항.', hip: 1.2, anim: 'walk', step: 4.5, swing: 0.5, bob: 0.1, stats: { maxHp: 140, speed: 5.6, accel: 18, dashCharges: 2, dashCd: 1.25, armor: 2, ram: 20, knockResist: 0.4, dashSpeed: 22 } },
   spider:  { name: '6족 거미', tag: 'SPIDER', desc: '방향 전환이 빠르다. 대시 3회.', hip: 0.78, anim: 'walk', step: 10, swing: 0.35, bob: 0.02, upperY: 0.2, stats: { maxHp: 115, speed: 6.3, accel: 32, dashCharges: 3, dashCd: 1.15, armor: 1, knockResist: 0.3 } },
   tankbase: { name: '중전차', tag: 'MBT', desc: '최고 내구. 넉백을 거의 안 받는다.', hip: 0.9, anim: 'roll', stats: { maxHp: 175, speed: 4.7, accel: 14, dashCharges: 1, dashCd: 1.4, armor: 3, ram: 45, dashSpeed: 18, knockResist: 0.7 } },
   jet:     { name: '제트 추진', tag: 'JET', desc: '가장 빠르다. 대시 3회, 멀리 돌진.', hip: 0.6, anim: 'jet', stats: { maxHp: 70, speed: 8.8, accel: 11, dashCharges: 3, dashCd: 0.8, armor: 0, dashSpeed: 34 } },
@@ -47,24 +47,24 @@ export const LEGS = {
 
 // ---- 상체 프레임 ----  mods: 능력치 보정, slots: 무기 장착 위치, headY: 목 높이
 export const FRAMES = {
-  standard: { name: '스탠다드', tag: 'STD', desc: '기본형.', mods: {}, headY: 0.92,
+  standard: { name: '스탠다드', tag: 'STD', desc: '기본형.', mods: {}, headY: 0.92, chestZ: 0.05,
     slots: { armR: [0.62, 0.2, 0.08], armL: [-0.62, 0.2, 0.08], shR: [0.6, 0.98, -0.04], shL: [-0.6, 0.98, -0.04], back: [0, 0.75, -0.4] } },
   light: { name: '경량', tag: 'LIGHT', desc: '속도 +10%, 대시 재충전 -10%, 체력 -15', mods: { hp: -15, speedMul: 1.1, dashCdMul: 0.9 }, headY: 0.86,
     slots: { armR: [0.5, 0.24, 0.08], armL: [-0.5, 0.24, 0.08], shR: [0.48, 0.9, -0.04], shL: [-0.48, 0.9, -0.04], back: [0, 0.7, -0.34] } },
-  heavy: { name: '중장갑', tag: 'HEAVY', desc: '체력 +40, 방어 +1, 속도 -10%', mods: { hp: 40, armor: 1, speedMul: 0.9 }, headY: 1.0,
+  heavy: { name: '중장갑', tag: 'HEAVY', desc: '체력 +40, 방어 +1, 속도 -10%', mods: { hp: 40, armor: 1, speedMul: 0.9 }, headY: 1.0, chestZ: 0.15,
     slots: { armR: [0.8, 0.16, 0.08], armL: [-0.8, 0.16, 0.08], shR: [0.78, 1.06, -0.04], shL: [-0.78, 1.06, -0.04], back: [0, 0.8, -0.48] } },
   sniper: { name: '저격형', tag: 'SNIPE', desc: '피해 +8%, 치명타 +8%, 체력 -10', mods: { hp: -10, dmgMul: 0.08, crit: 0.08 }, headY: 0.94,
     slots: { armR: [0.58, 0.2, 0.08], armL: [-0.58, 0.2, 0.08], shR: [0.56, 0.98, -0.04], shL: [-0.56, 0.98, -0.04], back: [0, 0.75, -0.38] } },
   // fist: 빈 팔 슬롯에 붙는 모양 (기본 주먹 / pylon 날개 아래 미사일 / sponson 측면 기관총)
-  egg: { name: '에그', tag: 'EGG', desc: '체력 +20, 대시 재충전 -5%', mods: { hp: 20, dashCdMul: 0.95 }, headY: 1.06,
+  egg: { name: '에그', tag: 'EGG', desc: '체력 +20, 대시 재충전 -5%', mods: { hp: 20, dashCdMul: 0.95 }, headY: 1.06, chestZ: 0.1,
     slots: { armR: [0.6, 0.24, 0.08], armL: [-0.6, 0.24, 0.08], shR: [0.54, 1.02, -0.04], shL: [-0.54, 1.02, -0.04], back: [0, 0.7, -0.46] } },
-  ninja: { name: '닌자', tag: 'NINJA', desc: '속도 +15%, 치명타 +6%, 체력 -25', mods: { hp: -25, speedMul: 1.15, crit: 0.06 }, headY: 0.86,
+  ninja: { name: '닌자', tag: 'NINJA', desc: '속도 +15%, 치명타 +6%, 체력 -25', mods: { hp: -25, speedMul: 1.15, crit: 0.06 }, headY: 0.86, chestZ: -0.04,
     slots: { armR: [0.44, 0.26, 0.08], armL: [-0.44, 0.26, 0.08], shR: [0.42, 0.9, -0.04], shL: [-0.42, 0.9, -0.04], back: [0, 0.72, -0.3] } },
-  tank: { name: '전차 포탑', tag: 'TURRET', desc: '체력 +30, 방어 +1, 피해 +5%, 속도 -8%', mods: { hp: 30, armor: 1, dmgMul: 0.05, speedMul: 0.92 }, headY: 0.82, fist: 'sponson',
+  tank: { name: '전차 포탑', tag: 'TURRET', desc: '체력 +30, 방어 +1, 피해 +5%, 속도 -8%', mods: { hp: 30, armor: 1, dmgMul: 0.05, speedMul: 0.92 }, headY: 0.82, chestZ: 0.22, fist: 'sponson',
     slots: { armR: [0.66, 0.34, 0.1], armL: [-0.66, 0.34, 0.1], shR: [0.36, 0.84, -0.14], shL: [-0.36, 0.84, -0.14], back: [0, 0.62, -0.84] } },
   fighter: { name: '전투기', tag: 'JET', desc: '속도 +12%, 대시 재충전 -15%, 체력 -20', mods: { hp: -20, speedMul: 1.12, dashCdMul: 0.85 }, headY: 0.68, fist: 'pylon',
     slots: { armR: [0.62, 0.3, 0.0], armL: [-0.62, 0.3, 0.0], shR: [0.82, 0.5, -0.3], shL: [-0.82, 0.5, -0.3], back: [0, 0.74, -0.55] } },
-  fortress: { name: '요새', tag: 'FORT', desc: '체력 +70, 방어 +2, 속도 -20%', mods: { hp: 70, armor: 2, speedMul: 0.8 }, headY: 1.06,
+  fortress: { name: '요새', tag: 'FORT', desc: '체력 +70, 방어 +2, 속도 -20%', mods: { hp: 70, armor: 2, speedMul: 0.8 }, headY: 1.06, chestZ: 0.24,
     slots: { armR: [0.92, 0.12, 0.1], armL: [-0.92, 0.12, 0.1], shR: [0.92, 1.28, -0.04], shL: [-0.92, 1.28, -0.04], back: [0, 0.9, -0.62] } },
 };
 
@@ -106,16 +106,16 @@ export const funnelBitGeo = (P) => cached('bit' + P.name, () => {
 export function moduleGeo(id, level, P, F = FRAMES.standard) {
   const g = new Geometry(); let glow = null, glowColor = null;
   const sx = F.slots.shR[0], top = F.headY;
-  const S2 = [-1, 1];
+  const S2 = [-1, 1], cz = F.chestZ ?? 0; // cz: 프레임마다 다른 가슴 두께만큼 앞으로
   if (id === 'armor') {
     // 가슴/허리에 덧댄 두꺼운 장갑판 + 어깨 덮개
     for (const s of S2) {
       put(g, [[-0.05, 0.38, 0.5], [0.02, 0.48, 0.6], [0.1, 0.4, 0.5]], P.trim, [s * sx, top + 0.06, 0], [0, 0, -s * 0.14]);
       put(g, [[-0.24, 0.06, 0.34], [0, 0.1, 0.46], [0.2, 0.06, 0.38]], P.main, [s * sx * 0.72, 0.16, 0.02], [0, 0, s * 0.2]);
       if (level >= 2) for (const z of [-0.14, 0.12]) add(g, Geometry.cone(0.07, 0.24, 4, P.acc), [s * (sx + 0.04), top + 0.13, z], [0, 0, -s * 0.35]);
-      if (level >= 2) put(g, [[0, 0.24, 0.05], [0.3, 0.3, 0.09]], P.sub, [s * sx * 0.38, 0.4, 0.4], [-0.08, s * 0.12, 0]);
+      if (level >= 2) put(g, [[0, 0.24, 0.05], [0.3, 0.3, 0.09]], P.sub, [s * sx * 0.38, 0.4, 0.4 + cz], [-0.08, s * 0.12, 0]);
     }
-    if (level >= 3) { put(g, [[0, 0.24, 0.06], [0.12, 0.42, 0.12], [0.34, 0.36, 0.1]], P.trim, [0, 0.5, 0.42]); cbox(g, 0.2, 0.06, 0.06, P.acc, [0, 0.68, 0.5]); }
+    if (level >= 3) { put(g, [[0, 0.24, 0.06], [0.12, 0.42, 0.12], [0.34, 0.36, 0.1]], P.trim, [0, 0.5, 0.42 + cz]); cbox(g, 0.2, 0.06, 0.06, P.acc, [0, 0.68, 0.5 + cz]); }
   } else if (id === 'booster') {
     glow = new Geometry(); glowColor = [1, 0.6, 0.2];
     const n = level >= 2 ? 4 : 2;
@@ -130,11 +130,11 @@ export function moduleGeo(id, level, P, F = FRAMES.standard) {
   } else if (id === 'reactor') {
     glow = new Geometry(); glowColor = [0.4, 0.95, 1];
     const r = 0.13 + level * 0.02;
-    add(glow, Geometry.cylinder(r * 0.72, r * 0.72, 0.05, 12, [0.6, 1, 1]), [0, 0.66, 0.4], [Math.PI / 2, 0, 0]);
-    add(g, ring(r + 0.04, 0.05, 0.08, 12, GREY), [0, 0.66, 0.37], [Math.PI / 2, 0, 0]);
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; cbox(g, 0.05, r, 0.05, P.acc, [Math.sin(a) * r * 0.75, 0.66 + Math.cos(a) * r * 0.75, 0.45], [0, 0, -a]); }
+    add(glow, Geometry.cylinder(r * 0.72, r * 0.72, 0.05, 12, [0.2, 0.7, 0.9]), [0, 0.66, 0.4 + cz], [Math.PI / 2, 0, 0]);
+    add(g, ring(r + 0.04, 0.05, 0.08, 12, GREY), [0, 0.66, 0.37 + cz], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; cbox(g, 0.05, r, 0.05, P.acc, [Math.sin(a) * r * 0.75, 0.66 + Math.cos(a) * r * 0.75, 0.45 + cz], [0, 0, -a]); }
     if (level >= 2) for (const s of S2) { add(g, Geometry.cylinder(0.06, 0.06, 0.14, 8, STEEL), [s * sx, top - 0.02, 0.1]); add(glow, Geometry.cylinder(0.045, 0.045, 0.05, 8, [0.5, 1, 1]), [s * sx, top + 0.1, 0.1]); }
-    if (level >= 3) for (const s of S2) cbox(glow, 0.04, 0.24, 0.04, [0.5, 1, 1], [s * 0.3, 0.6, 0.38], [0, 0, s * 0.3]);
+    if (level >= 3) for (const s of S2) cbox(glow, 0.04, 0.24, 0.04, [0.5, 1, 1], [s * 0.3, 0.6, 0.38 + cz], [0, 0, s * 0.3]);
   } else if (id === 'antenna') {
     add(g, Geometry.cylinder(0.02, 0.04, 0.7 + level * 0.15, 5, GREY), [0.16, top + 0.04, -0.1]); for (let i = 0; i <= level; i++) cbox(g, 0.16 - i * 0.03, 0.03, 0.03, P.acc, [0.16, top + 0.34 + i * 0.13, -0.1]);
     add(g, Geometry.cylinder(0.035, 0.04, 0.24, 6, STEEL), [-0.24, top, -0.12]);
