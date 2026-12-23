@@ -233,7 +233,7 @@ export class Rooms {
   }
 
   clear() {
-    for (const m of this.meshes) { this.game.scene.remove(m); if (m.geometry !== this.barGeo) m.geometry.dispose(this.game.engine.gl); }
+    for (const m of this.meshes) { this.game.scene.remove(m); m.dispose?.(this.game.engine.gl); if (m.geometry !== this.barGeo) m.geometry.dispose(this.game.engine.gl); }
     this.meshes = []; this.anims = []; this.colliders = []; this.doors = [];
     this.hazards.clear();
     this.flow.solid = null; this.flow.ready = false;

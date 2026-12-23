@@ -46,6 +46,8 @@ export class Renderer {
       upscale: createProgram(gl, S.fullscreenVS, S.upscaleFS, 'upscale'),
     };
     this.emptyVAO = gl.createVertexArray();
+    this.used = new Map(); // GPU 버퍼 묶음 → 마지막으로 그린 프레임 (sweep). 지오메트리를 직접 잡으면 버린 모델이 메모리에 남는다
+    this.frameN = 0;
     this.identity = m4.identity();
     this.white = createTexture(gl, 1, 1, { data: new Uint8Array([255, 255, 255, 255]) });
     const res = Math.min(this.settings.shadowResolution, gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -88,6 +90,16 @@ export class Renderer {
       .set('uPointPos', this._pointPos).set('uPointCol', this._pointCol).set('uPointCount', this._pointCount);
   }
 
+  /** 오래 안 그린 모델의 GPU 버퍼를 돌려준다 (다시 그리면 upload 가 새로 올린다). 부품을 갈 때마다 새로 조립하는 기체, 지나간 보스가 쌓이지 않게 */
+  sweep(frames) {
+    const gl = this.gl;
+    for (const [g, n] of this.used) {
+      if (this.frameN - n <= frames && !g.dead) continue;
+      this.used.delete(g);
+      if (!g.dead) { gl.deleteVertexArray(g.vao); g.buffers.forEach((b) => gl.deleteBuffer(b)); g.dead = true; }
+    }
+  }
+
   /**
    * @param scene  Scene
    * @param camera PixelCamera
@@ -95,6 +107,7 @@ export class Renderer {
    * @param scale  저해상도 픽셀 1칸 = 화면 픽셀 몇 칸 (정수)
    */
   render(scene, camera, canvasW, canvasH, scale, time) {
+    if (++this.frameN % 240 === 0) this.sweep(1200);
     const gl = this.gl, st = this.settings;
     const lowW = Math.ceil(canvasW / scale) + 2, lowH = Math.ceil(canvasH / scale) + 2;
     this._ensureTargets(lowW, lowH);
@@ -185,6 +198,7 @@ export class Renderer {
     prog.set('uView', camera.view).set('uViewProj', camera.viewProj).set('uWind', 0).set('uViewDir', v3.scale(camera.forward, -1));
     for (const m of meshes) {
       const g = m.geometry.upload(gl), mat = m.material;
+      if (!m.geometry.shared) this.used.set(g, this.frameN);
       prog.set('uModel', m.world)
         .set('uNormalMat', m4.normalMatrix(m.world))
         .set('uMatColor', mat.color)

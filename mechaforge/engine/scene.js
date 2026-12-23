@@ -88,6 +88,7 @@ export class InstancedMesh extends Node {
   constructor(geometry, material = new Material(), capacity = 1000, name = '') {
     super(name);
     this.geometry = geometry;
+    geometry.shared = true; // 정점 버퍼를 함께 쓰므로 렌더러가 자동 회수하지 않게
     this.material = material instanceof Material ? material : new Material(material);
     this.capacity = capacity;
     this.count = 0;
@@ -135,6 +136,12 @@ export class InstancedMesh extends Node {
       this.dirty = false;
     }
     return this._gpu;
+  }
+  /** 이 배치만의 버퍼(위치, 색)를 지운다. 모양(geometry)은 함께 쓰는 곳이 있을 수 있어 따로 */
+  dispose(gl) {
+    if (!this._gpu) return;
+    gl.deleteVertexArray(this._gpu.vao); gl.deleteBuffer(this._gpu.mb); gl.deleteBuffer(this._gpu.cb);
+    this._gpu = null;
   }
 }
 

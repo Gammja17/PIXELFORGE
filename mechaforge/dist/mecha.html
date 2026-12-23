@@ -2227,6 +2227,7 @@ class InstancedMesh extends Node {
   constructor(geometry, material = new Material(), capacity = 1000, name = '') {
     super(name);
     this.geometry = geometry;
+    geometry.shared = true; // 정점 버퍼를 함께 쓰므로 렌더러가 자동 회수하지 않게
     this.material = material instanceof Material ? material : new Material(material);
     this.capacity = capacity;
     this.count = 0;
@@ -2274,6 +2275,12 @@ class InstancedMesh extends Node {
       this.dirty = false;
     }
     return this._gpu;
+  }
+  /** 이 배치만의 버퍼(위치, 색)를 지운다. 모양(geometry)은 함께 쓰는 곳이 있을 수 있어 따로 */
+  dispose(gl) {
+    if (!this._gpu) return;
+    gl.deleteVertexArray(this._gpu.vao); gl.deleteBuffer(this._gpu.mb); gl.deleteBuffer(this._gpu.cb);
+    this._gpu = null;
   }
 }
 
@@ -2350,6 +2357,8 @@ class Renderer {
       upscale: createProgram(gl, S.fullscreenVS, S.upscaleFS, 'upscale'),
     };
     this.emptyVAO = gl.createVertexArray();
+    this.used = new Map(); // GPU 버퍼 묶음 → 마지막으로 그린 프레임 (sweep). 지오메트리를 직접 잡으면 버린 모델이 메모리에 남는다
+    this.frameN = 0;
     this.identity = m4.identity();
     this.white = createTexture(gl, 1, 1, { data: new Uint8Array([255, 255, 255, 255]) });
     const res = Math.min(this.settings.shadowResolution, gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -2392,6 +2401,16 @@ class Renderer {
       .set('uPointPos', this._pointPos).set('uPointCol', this._pointCol).set('uPointCount', this._pointCount);
   }
 
+  /** 오래 안 그린 모델의 GPU 버퍼를 돌려준다 (다시 그리면 upload 가 새로 올린다). 부품을 갈 때마다 새로 조립하는 기체, 지나간 보스가 쌓이지 않게 */
+  sweep(frames) {
+    const gl = this.gl;
+    for (const [g, n] of this.used) {
+      if (this.frameN - n <= frames && !g.dead) continue;
+      this.used.delete(g);
+      if (!g.dead) { gl.deleteVertexArray(g.vao); g.buffers.forEach((b) => gl.deleteBuffer(b)); g.dead = true; }
+    }
+  }
+
   /**
    * @param scene  Scene
    * @param camera PixelCamera
@@ -2399,6 +2418,7 @@ class Renderer {
    * @param scale  저해상도 픽셀 1칸 = 화면 픽셀 몇 칸 (정수)
    */
   render(scene, camera, canvasW, canvasH, scale, time) {
+    if (++this.frameN % 240 === 0) this.sweep(1200);
     const gl = this.gl, st = this.settings;
     const lowW = Math.ceil(canvasW / scale) + 2, lowH = Math.ceil(canvasH / scale) + 2;
     this._ensureTargets(lowW, lowH);
@@ -2489,6 +2509,7 @@ class Renderer {
     prog.set('uView', camera.view).set('uViewProj', camera.viewProj).set('uWind', 0).set('uViewDir', v3.scale(camera.forward, -1));
     for (const m of meshes) {
       const g = m.geometry.upload(gl), mat = m.material;
+      if (!m.geometry.shared) this.used.set(g, this.frameN);
       prog.set('uModel', m.world)
         .set('uNormalMat', m4.normalMatrix(m.world))
         .set('uMatColor', mat.color)
@@ -2894,7 +2915,7 @@ class Geometry {
   }
 
   upload(gl) {
-    if (this._gpu) return this._gpu;
+    if (this._gpu && !this._gpu.dead) return this._gpu; // dead: 렌더러가 오래 안 쓴 버퍼를 회수했다
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const attrib = (loc, data, size) => {
@@ -2911,7 +2932,8 @@ class Geometry {
     return this._gpu;
   }
   dispose(gl) {
-    if (!this._gpu) return;
+    if (!this._gpu || this._gpu.dead) { this._gpu = null; return; }
+    this._gpu.dead = true;
     gl.deleteVertexArray(this._gpu.vao);
     this._gpu.buffers.forEach((b) => gl.deleteBuffer(b));
     this._gpu = null;
@@ -12723,7 +12745,7 @@ class Rooms {
   }
 
   clear() {
-    for (const m of this.meshes) { this.game.scene.remove(m); if (m.geometry !== this.barGeo) m.geometry.dispose(this.game.engine.gl); }
+    for (const m of this.meshes) { this.game.scene.remove(m); m.dispose?.(this.game.engine.gl); if (m.geometry !== this.barGeo) m.geometry.dispose(this.game.engine.gl); }
     this.meshes = []; this.anims = []; this.colliders = []; this.doors = [];
     this.hazards.clear();
     this.flow.solid = null; this.flow.ready = false;

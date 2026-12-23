@@ -53,7 +53,7 @@ export class Geometry {
   }
 
   upload(gl) {
-    if (this._gpu) return this._gpu;
+    if (this._gpu && !this._gpu.dead) return this._gpu; // dead: 렌더러가 오래 안 쓴 버퍼를 회수했다
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const attrib = (loc, data, size) => {
@@ -70,7 +70,8 @@ export class Geometry {
     return this._gpu;
   }
   dispose(gl) {
-    if (!this._gpu) return;
+    if (!this._gpu || this._gpu.dead) { this._gpu = null; return; }
+    this._gpu.dead = true;
     gl.deleteVertexArray(this._gpu.vao);
     this._gpu.buffers.forEach((b) => gl.deleteBuffer(b));
     this._gpu = null;
