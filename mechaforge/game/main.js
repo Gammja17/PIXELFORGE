@@ -11,7 +11,7 @@ import { Enemies, AFFIXES, FINAL_BOSSES } from './enemies.js';
 import { Pickups } from './pickups.js';
 import { Player } from './player.js';
 import { rollChoices, applyChoice, freeSlot, cardImage, MAX_WEAPONS } from './upgrades.js';
-import { MODULES, LEGS, FRAMES, HEADS } from './parts.js';
+import { MODULES, LEGS, FRAMES, HEADS, PAINTS } from './parts.js';
 import { Rooms, RUN_ZONES, ZONES } from './rooms.js';
 import { Installer } from './install.js';
 import { Thumbs } from './icons.js';
@@ -75,7 +75,7 @@ export class Game {
     this.selection = { legs: 'walker', frame: 'standard', head: 'vfin', weapon: 'saber', paint: 'rx', ...store.get('loadout2', {}) };
     // 잠긴 부품이 선택돼 있으면 기본값으로
     for (const k of Object.keys(PRICES)) if (!this.meta.isUnlocked(k, this.selection[k])) this.selection[k] = Object.keys(PRICES[k])[0];
-    for (const [k, T] of [['legs', LEGS], ['frame', FRAMES], ['head', HEADS], ['weapon', WEAPONS]]) if (!T[this.selection[k]]) this.selection[k] = Object.keys(T)[0];
+    for (const [k, T] of [['legs', LEGS], ['frame', FRAMES], ['head', HEADS], ['weapon', WEAPONS], ['paint', PAINTS]]) if (!T[this.selection[k]]) this.selection[k] = Object.keys(T)[0];
     if (!WEAPONS[this.selection.weapon].starter) this.selection.weapon = 'saber';
     this.best = store.get('best2', { depth: 0, win: false });
     if (!ARCHETYPES[this.selection.arch] || !archUnlocked(this, this.selection.arch)) this.selection.arch = 'striker';

@@ -40,15 +40,15 @@ const num = (n, d) => (Number.isFinite(n) ? n : d);
 export function migrateMeta(raw) {
   const d = { ...obj(raw) };
   const v = Number.isInteger(d.v) ? d.v : 0;
-  if (v < 1) {
-    // v0 (버전 필드 이전): 첫 판은 scrap/unlocked/research 만 있었다. 빠진 칸을 채우고 타입을 바로잡는다
-    d.scrap = Math.max(0, Math.floor(num(Number(d.scrap), 0)));
-    for (const k of ['unlocked', 'research', 'threat', 'ach']) d[k] = obj(d[k]);
-    d.bestThreat = num(d.bestThreat, -1);
-    if (typeof d.pilot !== 'string') d.pilot = 'rookie';
-    const L = obj(d.life);
-    d.life = { ...LIFE, ...L, pilotWins: obj(L.pilotWins) };
-  }
+  // v0 (버전 필드 이전)에는 scrap/unlocked/research 만 있었다. 빠진 칸을 채우고, 어느 버전이든 깨진 값은 바로잡는다
+  d.scrap = Math.max(0, Math.floor(num(Number(d.scrap), 0)));
+  for (const k of ['unlocked', 'research', 'threat', 'ach']) d[k] = obj(d[k]);
+  for (const k of ['research', 'threat']) for (const id in d[k]) d[k][id] = Math.max(0, Math.floor(num(Number(d[k][id]), 0)));
+  d.bestThreat = num(d.bestThreat, -1);
+  if (typeof d.pilot !== 'string') d.pilot = 'rookie';
+  const L = obj(d.life);
+  d.life = { ...LIFE, ...L, pilotWins: obj(L.pilotWins) };
+  for (const k of ['runs', 'wins', 'scrap', 'stationUps']) d.life[k] = Math.max(0, num(Number(d.life[k]), 0));
   d.v = Math.max(v, META_VERSION);
   return d;
 }
