@@ -1,4 +1,4 @@
-# 고철거신 (Scrap Titan, 옛 이름 MechaForge · PixelForge 엔진 메카 로그라이크)
+# 고철거신 (가제, 옛 이름 MechaForge · PixelForge 엔진 메카 로그라이크)
 
 하데스식 직접 조작 전투 + 뱀서식 물량전. 고철을 주워 부품을 붙이며 기체가 점점 거대해진다.
 
