@@ -916,6 +916,19 @@ function start() {
     if (game.state === 'paused' && (e.key === 'Escape' || e.key === 'p') && document.activeElement?.tagName === 'BUTTON') game.pause(false);
     if (!$('achv').hidden && e.key === 'Escape') showAch(false);
   });
+  // 싸우다 갑자기 뜨는 창(카드, 정비, 결과): 뜬 직후의 연타와 누르고 있던 키로는 골라지지 않게 한다
+  // 잠긴 동안 또 누르면 0.35초씩 늘어난다 (뜬 뒤 1.5초까지만)
+  const lock = new WeakMap();
+  for (const id of ['levelup', 'station', 'result']) new MutationObserver(() => { if (!$(id).hidden) { const t = performance.now(); lock.set($(id), { t, until: t + 420 }); } }).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  game.freshScreen = (el, press = false) => {
+    const L = lock.get(el?.closest?.('.screen')), t = performance.now();
+    if (!L || t >= L.until) return false;
+    if (press) L.until = Math.min(L.t + 1500, Math.max(L.until, t + 350));
+    return true;
+  };
+  for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, (e) => { if (e.isTrusted && !e.repeat) for (const id of ['levelup', 'station', 'result']) if (!$(id).hidden) game.freshScreen($(id), true); }, true);
+  addEventListener('click', (e) => { if (e.isTrusted && game.freshScreen(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  addEventListener('keydown', (e) => { if (e.repeat && (e.key === ' ' || e.key === 'Enter') && e.target?.tagName === 'BUTTON') e.preventDefault(); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(true); });
   if (!/autotest/.test(location.search)) addEventListener('blur', () => game.pause(true)); // 다른 창을 누르면 멈춘다
   // 그래픽 장치가 끊기면(폰에서 앱을 오래 바꿔 뒀을 때 등) 검은 화면 대신 다시 여는 버튼을 보여 준다

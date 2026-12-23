@@ -66,6 +66,7 @@ export function installGamepad(game) {
     // 누르고 있으면 0.35초 뒤부터 이어서 옮긴다
     if (dir !== S.nav) { S.nav = dir; S.navT = 0.35; if (dir) move(list, ...DIRS[dir]); }
     else if (dir && (S.navT -= dt) <= 0) { S.navT = 0.11; move(list, ...DIRS[dir]); }
+    if (game.freshScreen($(id), edge(0) || edge(2))) return; // 뜬 직후의 연타는 무시
     if (edge(0) && S.el) { const el = S.el; el.focus?.({ preventScroll: true }); el.click(); }
     if (edge(1) && BACK[id]) $(BACK[id]).click();
     if (edge(9)) { if (id === 'hangar') $('launch').click(); else if (id === 'paused') $('resume').click(); }
@@ -89,7 +90,8 @@ export function installGamepad(game) {
     const stick = (i) => { const x = gp.axes[i] || 0, y = gp.axes[i + 1] || 0, l = Math.hypot(x, y); if (l < DEAD) return null; const k = Math.min(1, (l - DEAD) / (0.95 - DEAD)) / l; return [x * k, y * k]; };
     const L = stick(0), R = stick(2);
     const dx = (down[15] ? 1 : 0) - (down[14] ? 1 : 0), dy = (down[13] ? 1 : 0) - (down[12] ? 1 : 0);
-    if (L || R || down.some((v, i) => v && !S.prev[i])) setOn(true);
+    const push = (v) => v && Math.hypot(v[0], v[1]) > 0.4; // 쏠린 스틱이 마우스 조작을 빼앗지 않게
+    if (push(L) || push(R) || down.some((v, i) => v && !S.prev[i])) setOn(true);
     if (S.on) {
       const play = game.state === 'play', b = game.btn;
       const mv = dx || dy ? [dx, dy] : L;
