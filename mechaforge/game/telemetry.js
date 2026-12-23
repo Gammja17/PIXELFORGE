@@ -14,6 +14,7 @@
 //  main.js 생성자에서 installTelemetry(game, store) 한 줄로 건다. 다른 파일은 고치지 않고 인스턴스 메서드를 감싸기만 한다 (runhooks.js 와 같은 방식)
 //  콘솔: game.telemetry.summary(), game.telemetry.db, game.telemetry.clear()
 
+import { LEGS, FRAMES, HEADS } from './parts.js';
 import { Flow } from './world.js';
 import { WEAPONS } from './weapons.js';
 
@@ -445,6 +446,7 @@ export function installTelemetry(game, store) {
     let fail = null, roomT = 0, roomD = -2, phase0 = null, exitT = 0, stallD = -2, stallT = 0;
     const done = (title) => { document.title = title; window.autotestResult = { title, ...T, errors: errs }; console.log(title, JSON.stringify(window.autotestResult)); driving = false; };
 
+    for (const [k, T] of [['legs', LEGS], ['frame', FRAMES], ['head', HEADS]]) if (T[Q.get(k)]) g.setSelection({ ...g.selection, [k]: Q.get(k) }); // &legs=rotor&frame=drone
     if (WEAPONS[Q.get('weapon')]) g.setSelection({ ...g.selection, weapon: Q.get('weapon') }); // &weapon=laser|mg|...
     g.startRun();
     if (g.tutorial?.active) g.tutorial.skip();

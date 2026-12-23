@@ -8,7 +8,7 @@
 import { Geometry, Mesh, Node, Material } from '../engine/index.js';
 import { setGeo, transcendGeo } from './sets.js';
 import { DARK, GREY, STEEL, add, box, cbox, zcyl, zloft, put, fin, ring, loft, ik2 } from './shapes.js';
-import { LEG_RIG, ARM_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, armGeo, frameGeo, headGeo, fistGeo } from './mechgeo.js';
+import { LEG_RIG, ARM_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, armGeo, frameGeo, headGeo, fistGeo, frameExtra, ROTORS, ROTOR_Y, rotorGeo, rotorBladeGeo, rotorGlowGeo } from './mechgeo.js';
 import { WEAPON_MODELS } from './weaponmodels.js';
 import { evoModel } from './evomodels.js';
 export { WEAPON_MODELS } from './weaponmodels.js';
@@ -43,6 +43,7 @@ export const LEGS = {
   spider:  { name: '6족 거미', tag: 'SPIDER', desc: '방향 전환이 빠르다. 대시 3회.', hip: 0.78, anim: 'walk', step: 10, swing: 0.35, bob: 0.02, upperY: 0.2, stats: { maxHp: 115, speed: 6.3, accel: 32, dashCharges: 3, dashCd: 1.15, armor: 1, knockResist: 0.3 } },
   tankbase: { name: '중전차', tag: 'MBT', desc: '최고 내구. 넉백을 거의 안 받는다.', hip: 0.9, anim: 'roll', stats: { maxHp: 175, speed: 4.7, accel: 14, dashCharges: 1, dashCd: 1.4, armor: 3, ram: 45, dashSpeed: 18, knockResist: 0.7 } },
   jet:     { name: '제트 추진', tag: 'JET', desc: '가장 빠르다. 대시 3회, 멀리 돌진.', hip: 0.6, anim: 'jet', stats: { maxHp: 70, speed: 8.8, accel: 11, dashCharges: 3, dashCd: 0.8, armor: 0, dashSpeed: 34 } },
+  rotor:   { name: '쿼드로터', tag: 'ROTOR', desc: '날렵하게 떠다닌다. 급선회, 대시 3회.', hip: 0.94, anim: 'rotor', upperY: 0.08, stats: { maxHp: 72, speed: 7.8, accel: 18, dashCharges: 3, dashCd: 0.9, armor: 0, dashSpeed: 28 } },
 };
 
 // ---- 상체 프레임 ----  mods: 능력치 보정, slots: 무기 장착 위치, headY: 목 높이
@@ -64,8 +65,11 @@ export const FRAMES = {
     slots: { armR: [0.66, 0.34, 0.1], armL: [-0.66, 0.34, 0.1], shR: [0.36, 0.84, -0.14], shL: [-0.36, 0.84, -0.14], back: [0, 0.62, -0.84] } },
   fighter: { name: '전투기', tag: 'JET', desc: '속도 +12%, 대시 재충전 -15%, 체력 -20', mods: { hp: -20, speedMul: 1.12, dashCdMul: 0.85 }, headY: 0.68, fist: 'pylon',
     slots: { armR: [0.62, 0.3, 0.0], armL: [-0.62, 0.3, 0.0], shR: [0.82, 0.5, -0.3], shL: [-0.82, 0.5, -0.3], back: [0, 0.74, -0.55] } },
-  fortress: { name: '요새', tag: 'FORT', desc: '체력 +70, 방어 +2, 속도 -20%', mods: { hp: 70, armor: 2, speedMul: 0.8 }, headY: 1.06, chestZ: 0.24,
-    slots: { armR: [0.92, 0.12, 0.1], armL: [-0.92, 0.12, 0.1], shR: [0.92, 1.28, -0.04], shL: [-0.92, 1.28, -0.04], back: [0, 0.9, -0.62] } },
+  // 진짜 전차 / 무인기. hatch: 머리 자리와 크기 [y, z, 배율] (배율 0 = 머리가 안 보임), off: 그 모듈을 몸통 모양에 맞춰 옮긴다
+  fortress: { name: '쌍포 전차', tag: 'TWIN', desc: '체력 +70, 방어 +2, 속도 -20%', mods: { hp: 70, armor: 2, speedMul: 0.8 }, headY: 0.68, fist: 'sponson', sink: 0.1, hatch: [0.77, -0.2, 0.6], off: { reactor: [0, -0.02, -0.12], booster: [0, -0.3, -0.5] },
+    slots: { armR: [0.84, 0.3, 0.14], armL: [-0.84, 0.3, 0.14], shR: [0.46, 0.76, -0.16], shL: [-0.46, 0.76, -0.16], back: [0, 0.6, -0.86], hpR: [0.72, 0.12, -0.5], hpL: [-0.72, 0.12, -0.5] } },
+  drone: { name: '드론', tag: 'DRONE', desc: '속도 +10%, 회수 범위 +40%, 체력 -20', mods: { hp: -20, speedMul: 1.1, magnetMul: 1.4 }, headY: 0.56, fist: 'pod', hatch: [0.3, 0.3, 0], off: { reactor: [0, -0.1, -0.52], booster: [0, -0.34, -0.12] },
+    slots: { armR: [0.36, -0.1, 0.1], armL: [-0.36, -0.1, 0.1], shR: [0.28, 0.56, -0.06], shL: [-0.28, 0.56, -0.06], back: [0, 0.56, -0.4], hpR: [0.3, 0.0, -0.36], hpL: [-0.3, 0.0, -0.36] } },
 };
 
 // ---- 머리 ----
@@ -188,7 +192,7 @@ export function buildMech(loadout) {
 
   // 다리: 마디(허벅지/정강이/발)를 관절 노드로 잇는다. 자세는 animateMech 가 발 위치에서 거꾸로 푼다(ik2)
   //  바퀴는 legNodes 하나가 통째로 구른다
-  const legNodes = [], cleats = [];
+  const legNodes = [], cleats = [], rotors = [];
   const hip = L.hip, lid = LEGS[loadout.legs] ? loadout.legs : 'walker';
   const leg = (pos, k, fn) => { const n = body.add(new Node('leg')); n.position = pos; mk(n, cached(key(k), fn)); legNodes.push(n); };
   const R = LEG_RIG[lid];
@@ -220,6 +224,12 @@ export function buildMech(loadout) {
   } else if (lid === 'tankbase') {
     mk(body, cached(key('tankbase'), () => tankBaseGeo(P)));
     cleats.push(mk(body, cached('cleat-b', () => cleatGeo(0.62, 0.42, 1.5, 0.67, 0.2))), 0.2);
+  } else if (lid === 'rotor') {
+    mk(body, cached(key('rotor'), () => rotorGeo(P))); mk(body, cached('rotorglow', rotorGlowGeo), 0.95);
+    for (const [x, z, dir] of ROTORS) {
+      const n = body.add(new Node('rotor')); n.position = [x, ROTOR_Y + 0.05, z]; rotors.push({ node: n, dir });
+      mk(n, cached(key('blade'), () => rotorBladeGeo(P)));
+    }
   } else if (lid === 'jet') {
     mk(body, cached(key('jet'), () => jetGeo(P)));
     mk(body, cached('jetglow', jetGlowGeo), 0.95);
@@ -230,13 +240,16 @@ export function buildMech(loadout) {
 
   // 상체 (조준 방향으로 따로 회전)
   const upper = body.add(new Node('upper'));
-  upper.position = [0, hip + (L.upperY ?? 0.1), 0];
+  upper.position = [0, hip + (L.upperY ?? 0.1) - (F.sink || 0), 0];   // sink: 포탑은 차체에 붙여 앉힌다
   mk(upper, cached(key('frame-' + (loadout.frame || 'standard')), () => frameGeo(loadout.frame, P)));
   const head = upper.add(new Node('head'));
-  head.position = [0, F.headY, 0];
+  const H = F.hatch || [F.headY, 0, 1];   // 전차는 해치 위로 작게, 드론은 머리 없음
+  head.position = [0, H[0], H[1]];
+  const FX = cached(key('fx-' + loadout.frame), () => frameExtra(loadout.frame, P));
+  if (FX.glow) mk(upper, FX.glow, 0.95);
+  const gun = FX.gun ? mk(upper, FX.gun) : null;
   const hg = cached(key('head-' + headId), () => headGeo(headId, P));
-  mk(head, hg.geo);
-  mk(head, hg.glow, 1);
+  if (H[2]) { head.scale = [H[2], H[2], H[2]]; mk(head, hg.geo); mk(head, hg.glow, 1); }
 
   // 모듈
   for (const [id, lv] of Object.entries(loadout.modules || {})) {
@@ -252,6 +265,7 @@ export function buildMech(loadout) {
   const slotNodes = {}, slotInfo = {};
   for (const s of SLOT_IDS) { const n = upper.add(new Node(s)), q = slotPos(F, s); n.position = SLOT_KIND[s] === 'arm' ? [q[0], q[1] - drop, q[2] + drop * 0.3] : [...q]; slotNodes[s] = n; }
   for (const q of meshes) if (q.partKey === 'm:shield') q.position = [0, -drop, drop * 0.3];   // 방패는 왼팔을 따라간다
+  if (F.off) for (const q of [...meshes, ...glows]) { const o = F.off[q.partKey?.slice(2)]; if (o && q.partKey[0] === 'm') q.position = [...o]; }
   const used = new Set();
   for (const w of loadout.weapons || []) {
     const model = cached(key((w.evo ? 'e-' : 'w-') + w.id), () => w.evo ? evoModel(w.id, P) : WEAPON_MODELS[w.id](P));
@@ -304,7 +318,7 @@ export function buildMech(loadout) {
   }
 
   return {
-    root, body, upper, head, hips, legNodes, cleats, arms, slotNodes, slotInfo, meshes, glows, bubble, hip, paint: P, legs: loadout.legs,
+    root, body, upper, head, hips, legNodes, cleats, rotors, gun, arms, slotNodes, slotInfo, meshes, glows, bubble, hip, paint: P, legs: loadout.legs,
     muzzle(slot) {
       const si = slotInfo[slot];
       if (!si) return upper.worldPosition();
@@ -361,7 +375,7 @@ export function partPreview(kind, id, paint = 'rx') {
   const root = new Node('preview');
   const show = (geo, emissive = 0) => { if (geo && geo.vertexCount) root.add(new Mesh(geo, new Material({ emissive, gloss: emissive ? 0 : 0.5 }))); };
   if (kind === 'head') { const h = headGeo(id, P); show(h.geo); show(h.glow, 1); }
-  else if (kind === 'frame') show(frameGeo(id, P));
+  else if (kind === 'frame') { const x = frameExtra(id, P); show(frameGeo(id, P)); show(x.gun); show(x.glow, 0.95); }
   else if (kind === 'legs') {
     const m = buildMech({ legs: id, paint, frame: 'standard', weapons: [], modules: {} });
     m.upper.visible = false; animateMech(m, {}, { move: 0, dt: 1e-4, t: 0, legs: id }); m.root.previewYaw = 0.7;
@@ -434,6 +448,11 @@ export function animateMech(m, st, o) {
     for (const l of m.legNodes) l.rotation[0] = st.roll;
     m.body.position[1] = Math.sin(o.t * 24) * 0.01 * k;
     m.body.rotation[2] = lim(st.lz * 1.8, 0.35); m.body.rotation[0] = -Math.max(0, st.sx) * 0.9;
+  } else if (L.anim === 'rotor') {
+    // 가는 쪽으로 기체째 기울고, 날개는 속도에 맞춰 돈다
+    m.body.position[1] = 0.2 + Math.sin(o.t * 2.6) * 0.05 + Math.sin(o.t * 7.3) * 0.012;
+    m.body.rotation[0] = lim(st.lx * 1.7 - st.sx * 0.4, 0.42); m.body.rotation[2] = lim(st.lz * 2, 0.45);
+    for (const q of m.rotors) q.node.rotation[1] = (q.node.rotation[1] + o.dt * q.dir * (24 + k * 12)) % TAU;
   } else if (L.anim === 'jet') {
     // 떠서 기수를 숙이고 옆으로 뱅크
     m.body.position[1] = 0.24 + Math.sin(o.t * 4) * 0.05;
@@ -460,6 +479,12 @@ export function animateMech(m, st, o) {
 
 /** 무기의 움직이는 부분: firing(slot) = 마지막으로 쏜 뒤 지난 시간(초) */
 export function animateWeapons(m, t, dt, since) {
+  // 전차 포신: 팔 무기를 쏠 때 뒤로 밀렸다 천천히 돌아온다 (연사 무기는 0.4초마다)
+  if (m.gun) {
+    m.gunK = Math.max(0, (m.gunK || 0) - dt * 2.5);
+    if (!m.gunK && (['armR', 'armL'].some((s) => m.slotInfo[s] && since(s) < 0.08))) m.gunK = 1;
+    m.gun.position[2] = -m.gunK * m.gunK * 0.26;
+  }
   for (const slot in m.slotInfo) {
     const si = m.slotInfo[slot];
     if (!si.moving?.length) continue;

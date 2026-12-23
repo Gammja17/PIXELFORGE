@@ -83,7 +83,7 @@ export const FINAL_BOSSES = {
   titan: {
     id: 'titan', name: '타이탄 MK-I', short: '타이탄', mk2: '타이탄 MK-II', breakText: '타이탄 다리 붕괴… 코어가 살아 있다!', scale: 2.2, hp: 1, speed: 1,
     build: { legs: 'walker', paint: 'boss', weapons: [{ id: 'laser', slot: 'armR' }, { id: 'shotgun', slot: 'armL' }, { id: 'missile', slot: 'shR' }, { id: 'missile', slot: 'shL' }], modules: { armor: 3, booster: 2, antenna: 1 } },
-    build2: { legs: 'jet', frame: 'fortress', paint: 'boss', weapons: [{ id: 'laser', slot: 'armR' }, { id: 'laser', slot: 'armL' }, { id: 'missile', slot: 'shR' }, { id: 'missile', slot: 'shL' }, { id: 'missile', slot: 'back' }], modules: { armor: 3, booster: 3, reactor: 2 } },
+    build2: { legs: 'jet', frame: 'heavy', paint: 'boss', weapons: [{ id: 'laser', slot: 'armR' }, { id: 'laser', slot: 'armL' }, { id: 'missile', slot: 'shR' }, { id: 'missile', slot: 'shL' }, { id: 'missile', slot: 'back' }], modules: { armor: 3, booster: 3, reactor: 2 } },
     p1: ['ring', 'volley', 'spiral', 'summon', 'sweep', 'stomp'], p2: ['halo', 'rain', 'charge', 'galaxy', 'cage'],
   },
   bastion: {

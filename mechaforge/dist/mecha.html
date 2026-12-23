@@ -5031,10 +5031,40 @@ function jetGlowGeo() {
   return g;
 }
 
+// 쿼드로터: 가운데 뼈대에서 네 팔이 뻗고 끝마다 보호 고리와 날개
+const ROTORS = [[0.78, 0.66, 1], [-0.78, 0.66, -1], [0.78, -0.66, -1], [-0.78, -0.66, 1]];
+const ROTOR_Y = 1.18;
+function rotorGeo(P) {
+  const g = new Geometry(), y = ROTOR_Y;
+  put(g, [[-0.14, 0.4, 0.62, 0.4], [-0.04, 0.6, 0.84, 0.4], [0.06, 0.6, 0.84, 0.4], [0.12, 0.44, 0.66, 0.4]], STEEL, [0, 0.9, 0]);
+  put(g, [[-0.02, 0.63, 0.87, 0.4], [0.03, 0.63, 0.87, 0.4]], P.acc, [0, 0.9, 0]);
+  for (const [x, z, d] of ROTORS) {
+    seg(g, [x * 0.26, 0.92, z * 0.4], [x * 0.92, y - 0.12, z * 0.92], 0.12, 0.13, P.main); seg(g, [x * 0.3, 0.86, z * 0.44], [x * 0.9, y - 0.2, z * 0.9], 0.05, 0.05, DARK);
+    add(g, Geometry.cylinder(0.085, 0.11, 0.2, 8, P.sub), [x, y - 0.2, z]); add(g, Geometry.cylinder(0.05, 0.05, 0.06, 6, GREY), [x, y, z]);
+    add(g, ring(0.43, 0.075, 0.12, 14, P.main), [x, y - 0.03, z]); add(g, ring(0.437, 0.08, 0.03, 14, d > 0 ? P.trim : P.sub), [x, y + 0.01, z]);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + Math.atan2(x, z); seg(g, [x, y - 0.14, z], [x + Math.sin(a) * 0.4, y - 0.05, z + Math.cos(a) * 0.4], 0.03, 0.04, STEEL); }
+  }
+  // 착륙 썰매
+  for (const s of S2) { for (const z of [-0.26, 0.26]) seg(g, [s * 0.2, 0.82, z], [s * 0.42, 0.56, z * 1.1], 0.045, 0.045, GREY); seg(g, [s * 0.42, 0.54, -0.46], [s * 0.42, 0.54, 0.4], 0.06, 0.06, DARK); seg(g, [s * 0.42, 0.54, 0.4], [s * 0.42, 0.62, 0.52], 0.06, 0.06, P.acc); }
+  return g;
+}
+function rotorBladeGeo(P) {
+  const g = new Geometry();
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; cbox(g, 0.075, 0.018, 0.3, DARK, [Math.sin(a) * 0.19, 0, Math.cos(a) * 0.19], [0, a, 0.2]); cbox(g, 0.07, 0.02, 0.05, P.acc, [Math.sin(a) * 0.34, 0, Math.cos(a) * 0.34], [0, a, 0.2]); }
+  add(g, Geometry.cylinder(0.05, 0.06, 0.06, 6, P.trim), [0, -0.02, 0]);
+  return g;
+}
+function rotorGlowGeo() {
+  const g = new Geometry();
+  for (const [x, z] of ROTORS) cbox(g, 0.07, 0.05, 0.07, z > 0 ? [0.4, 1, 0.6] : [1, 0.35, 0.3], [x * 1.0, ROTOR_Y - 0.24, z]);
+  cbox(g, 0.3, 0.03, 0.4, [0.45, 0.95, 1], [0, 0.755, 0]);
+  return g;
+}
+
 // ===== 팔 =====  어깨 높이, 굵기, 모양
 const ARM_RIG = {
   standard: { y: 0.74, w: 1 }, light: { y: 0.72, w: 0.8 }, heavy: { y: 0.78, w: 1.4 }, sniper: { y: 0.74, w: 0.88 },
-  egg: { y: 0.78, w: 0.85, ball: true }, ninja: { y: 0.7, w: 0.62, blade: true }, fortress: { y: 0.8, w: 1.6 },
+  egg: { y: 0.78, w: 0.85, ball: true }, ninja: { y: 0.7, w: 0.62, blade: true },
 };
 function armGeo(part, P, A, L) {
   const g = new Geometry(), w = A.w, lo = lit(P.main, 0.72);
@@ -5094,14 +5124,6 @@ function frameGeo(id, P) {
       for (let i = 0; i < 4; i++) plate(q, [[-0.15 - i * 0.012, 0.06], [0.15 + i * 0.012, 0.06], [0.13 + i * 0.012, -0.07], [-0.13 - i * 0.012, -0.07]], 0.045, i % 2 ? P.trim : P.main, [0.02 + i * 0.05, 0.12 - i * 0.085, 0], [0, Math.PI / 2, 0.75 - i * 0.18], { bev: 0.015, rim: i === 3 ? P.acc : null });
     },
     // 발사관이 박힌 벙커
-    bunker(q) {
-      put(q, [[-0.42, 0.36, 0.52, 0.2], [-0.32, 0.5, 0.7, 0.2, 0, 0.02], [0.16, 0.56, 0.78, 0.25, 0, 0.02], [0.3, 0.4, 0.62, 0.25, 0, -0.02]], P.main);
-      plate(q, [[-0.3, 0.12], [-0.22, 0.2], [0.22, 0.2], [0.3, 0.12], [0.24, -0.24], [-0.24, -0.24]], 0.07, P.sub, [0.27, -0.06, 0], OUT, { rim: P.trim });
-      for (const z of [-0.1, 0.02, 0.14]) plate(q, [[-0.07, 0.12], [0.0, 0.12], [0.07, 0], [0.0, -0.12], [-0.07, -0.12], [0.0, 0]], 0.02, P.acc, [0.335, -0.07, -z], OUT, { bev: 0.005 });
-      for (const y of [-0.12, 0.08]) for (const x of [-0.12, 0.05, 0.22]) { zcyl(q, 0.075, 0.05, DARK, [x - 0.02, y - 0.02, 0.37], 8); zcyl(q, 0.045, 0.06, P.acc, [x - 0.02, y - 0.02, 0.37], 6); }
-      put(q, [[-0.46, 0.42, 0.58, 0.2], [-0.38, 0.5, 0.68, 0.2]], P.acc, [0.01, 0, 0]);
-      for (const z of [-0.18, 0.18]) cbox(q, 0.26, 0.05, 0.1, lo, [0, 0.31, z]);
-    },
   };
   const pauldron = (kind, x, y, k = 1, tilt = 0.08) => both(g, (h) => { const q = new Geometry(); SHOULDER[kind](q); add(h, q, [x, y, 0], [0, 0, -tilt], [k, k, k]); });
   const waist = (w, d, c = P.trim) => { put(g, [[0, w * 0.72, d * 0.74], [0.1, w * 0.8, d * 0.8], [0.2, w * 0.9, d * 0.9]], STEEL); put(g, [[0, w * 0.8, d], [0.08, w, d * 1.12], [0.16, w * 0.9, d]], c, [0, 0.2, 0.01]); };
@@ -5189,17 +5211,41 @@ function frameGeo(id, P) {
       add(g, slab(mirror([[0.05, 0.06], [0.72, 0.03], [0.72, 0.0], [0.05, 0.02]], s), 0.04, P.acc), [0, 0.805, -0.24], [0, 0, s * 0.55]);
     }
   } else if (id === 'fortress') {
-    waist(0.72, 0.58);
-    put(g, [[0.36, 0.96, 0.74], [0.48, 1.26, 0.94, 0.25], [0.98, 1.3, 0.94, 0.25], [1.08, 1.14, 0.8, 0.25]], P.main);
-    put(g, [[0, 0.86, 0.08], [0.34, 0.94, 0.14], [0.42, 0.7, 0.08]], P.sub, [0, 0.46, 0.46]);
-    for (let i = -1; i <= 1; i++) { cbox(g, 0.2, 0.08, 0.05, DARK, [i * 0.27, 0.74, 0.545]); cbox(g, 0.05, 0.05, 0.14, STEEL, [i * 0.27, 0.74, 0.58]); }
-    for (let i = -2; i <= 2; i++) cbox(g, 0.17, 0.16, 0.14, i % 2 ? P.trim : lit(P.trim, 1.25), [i * 0.25, 1.12, 0.36]);
-    for (const y of [0.56, 0.9]) for (const s of S2) cbox(g, 0.05, 0.05, 0.05, P.acc, [s * 0.52, y, 0.5]);
-    pauldron('bunker', 0.94, 0.9, 1, 0.03);
-    for (const s of S2) {
-      add(g, Geometry.cylinder(0.09, 0.12, 0.56, 8, DARK), [s * 0.36, 0.95, -0.4]); add(g, Geometry.cylinder(0.13, 0.13, 0.07, 8, P.acc), [s * 0.36, 1.5, -0.4]);
-    }
-    pack(0.44, -0.52, 0.72, 0.48);
+    // 진짜 전차 포탑: 넓고 낮은 쐐기 몸통, 옆구리 반응 장갑, 연막탄 발사기, 뒤 짐칸. 쌍포신은 frameExtra 가 따로 만든다(반동)
+    add(g, Geometry.cylinder(0.58, 0.64, 0.12, 14, STEEL), [0, -0.02, 0]); add(g, Geometry.cylinder(0.62, 0.62, 0.05, 14, DARK), [0, 0.08, 0]);
+    zloft(g, [[-0.86, 0.96, 0.3, 0.3, 0.03], [-0.68, 1.26, 0.46], [0.2, 1.32, 0.5], [0.62, 0.98, 0.42, 0.3, -0.02], [0.8, 0.8, 0.3, 0.3, -0.04]], P.main, [0, 0.36, 0]);
+    zloft(g, [[-0.6, 0.72, 0.04], [-0.5, 0.92, 0.09], [0.1, 0.9, 0.09], [0.34, 0.6, 0.04]], P.sub, [0, 0.63, 0]);
+    both(g, (q) => {
+      // 앞볼 쐐기 장갑, 옆 반응 장갑 네 칸
+      plate(q, [[-0.24, 0.2], [0.2, 0.17], [0.24, -0.1], [0.06, -0.21], [-0.24, -0.19]], 0.1, lit(P.main, 1.08), [0.42, 0.38, 0.72], [-0.12, 0.62, 0], { rim: P.sub, bev: 0.04 });
+      for (let i = 0; i < 4; i++) plate(q, [[-0.105, 0.15], [0.105, 0.15], [0.105, -0.13], [-0.105, -0.13]], 0.08, i % 2 ? P.sub : lo, [0.645, 0.37, 0.22 - i * 0.235], [0, Math.PI / 2, 0.1], { rim: P.trim, bev: 0.025 });
+      for (let i = 0; i < 3; i++) { add(q, Geometry.cylinder(0.042, 0.042, 0.16, 7, STEEL), [0.5 + i * 0.075, 0.6 - i * 0.03, 0.42 - i * 0.05], [0.7, 0, -0.45]); add(q, Geometry.cylinder(0.028, 0.028, 0.17, 6, P.acc), [0.5 + i * 0.075, 0.6 - i * 0.03, 0.42 - i * 0.05], [0.7, 0, -0.45]); }
+      add(q, Geometry.cylinder(0.014, 0.022, 0.5, 4, GREY), [0.5, 0.56, -0.74], [-0.28, 0, -0.1]);                                    // 채찍 안테나
+      pipe(q, [[0.42, 0.44, -0.84], [0.42, 0.44, -1.12], [0, 0.44, -1.16]], 0.018, GREY); pipe(q, [[0.42, 0.22, -0.84], [0.42, 0.22, -1.12], [0, 0.22, -1.16]], 0.018, GREY); seg(q, [0.42, 0.2, -1.12], [0.42, 0.46, -1.12], 0.035, 0.035, GREY);
+      cbox(q, 0.08, 0.05, 0.1, P.acc, [0.3, 0.68, 0.24]); xcyl(q, 0.03, 0.05, GREY, [0.67, 0.55, -0.56], 6);
+    });
+    for (let i = -1; i <= 1; i++) put(g, [[0, 0.22, 0.2], [0.18, 0.2, 0.18]], i ? lo : P.trim, [i * 0.25, 0.24, -0.99]);                 // 짐칸의 상자
+    // 포방패
+    put(g, [[-0.19, 0.62, 0.2], [-0.08, 0.72, 0.3], [0.08, 0.72, 0.3], [0.19, 0.6, 0.18]], STEEL, [0, 0.36, 0.78]); cbox(g, 0.1, 0.09, 0.05, P.trim, [0, 0.36, 0.95]);
+    // 전차장 해치와 관측창
+    add(g, Geometry.cylinder(0.24, 0.27, 0.1, 10, STEEL), [0, 0.66, -0.2]); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; cbox(g, 0.08, 0.06, 0.04, GLASS, [Math.sin(a) * 0.25, 0.72, -0.2 + Math.cos(a) * 0.25], [0, a, 0]); }
+  } else if (id === 'drone') {
+    // 팔도 머리도 없는 무인기: 낮은 유선형 몸통, 커다란 외눈, 턱 밑 센서, V 꼬리
+    zloft(g, [[-0.74, 0.22, 0.12, 0.4, 0.06], [-0.46, 0.56, 0.32, 0.4, 0.03], [0.1, 0.74, 0.42, 0.4], [0.46, 0.64, 0.4, 0.4], [0.66, 0.42, 0.3, 0.4]], P.main, [0, 0.3, 0]);
+    zloft(g, [[-0.6, 0.16, 0.06, 0.4, -0.04], [-0.3, 0.4, 0.12], [0.24, 0.46, 0.13], [0.56, 0.26, 0.06, 0.4, -0.04]], P.sub, [0, 0.5, 0]);
+    zloft(g, [[-0.4, 0.3, 0.06], [0, 0.44, 0.1], [0.4, 0.3, 0.06]], DARK, [0, 0.09, 0]);
+    zcyl(g, 0.2, 0.08, STEEL, [0, 0.3, 0.63], 12); zcyl(g, 0.165, 0.1, DARK, [0, 0.3, 0.635], 12);
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; cbox(g, 0.05, 0.09, 0.1, P.acc, [Math.sin(a) * 0.2, 0.3 + Math.cos(a) * 0.2, 0.67], [0, 0, -a]); }
+    ball(g, 0.12, STEEL, [0, 0.02, 0.36]); zcyl(g, 0.055, 0.1, GLASS, [0, 0.0, 0.42], 8);
+    both(g, (q) => {
+      plate(q, [[-0.3, 0.1], [0.24, 0.13], [0.3, 0], [0.18, -0.12], [-0.24, -0.1]], 0.06, lo, [0.35, 0.3, 0.02], [0, Math.PI / 2, 0.06], { rim: P.sub });
+      for (const z of [-0.1, 0.02, 0.14]) cbox(q, 0.02, 0.1, 0.05, DARK, [0.415, 0.3, z], [0, 0, 0.06]);
+      seg(q, [0.24, 0.14, 0.04], [0.36, -0.02, 0.04], 0.07, 0.2, STEEL);                                                              // 무장 걸이
+      fin(q, 0.44, 0.26, 0.04, P.sub, [0.07, 0.36, -0.58], [0, 0, -0.72], 0.4, -0.2); fin(q, 0.1, 0.13, 0.05, P.acc, [0.36, 0.69, -0.76], [0, 0, -0.72], 0.7, -0.03);
+      add(q, Geometry.cylinder(0.012, 0.018, 0.34, 4, GREY), [0.14, 0.5, 0.36], [0.5, 0, -0.35]);
+    });
+    vent(g, 0.2, 0.16, [0, 0.575, -0.12], [-Math.PI / 2, 0, 0], 3); nozzle(g, 0.08, 0.1, [0, 0.36, -0.7], [Math.PI / 2, 0, 0]);
+    cbox(g, 0.1, 0.04, 0.2, P.trim, [0, 0.56, 0.28]);
   } else {
     // 스탠다드: 조인 허리 → 넓은 가슴. 겹친 흉갑, 튀어나온 조종석, 날개 달린 등짐
     put(g, [[0, 0.3, 0.26], [0.3, 0.36, 0.3]], DARK); for (const y of [0.04, 0.14]) put(g, [[0, 0.33, 0.29], [0.06, 0.36, 0.32]], STEEL, [0, y, 0]);
@@ -5223,6 +5269,25 @@ function frameGeo(id, P) {
     pauldron('std', 0.55, 0.8, 1, 0.06);
   }
   return g;
+}
+
+// 프레임의 따로 노는 부분: 빛나는 눈(glow), 쏠 때 뒤로 밀리는 포신(gun)
+function frameExtra(id, P) {
+  if (id === 'drone') {
+    const glow = new Geometry(), c = [0.45, 1, 0.95];
+    zcyl(glow, 0.115, 0.12, c, [0, 0.3, 0.64], 12); zcyl(glow, 0.05, 0.13, [1, 1, 1], [0.03, 0.33, 0.645], 6);
+    both(glow, (q) => cbox(q, 0.03, 0.03, 0.22, c, [0.2, 0.555, 0.14]));
+    return { glow };
+  }
+  if (id === 'fortress') {
+    const gun = new Geometry();
+    both(gun, (q) => {
+      zcyl(q, 0.1, 0.36, STEEL, [0.18, 0.36, 0.86], 10); zcyl(q, 0.068, 1.2, GREY, [0.18, 0.36, 0.9], 10); zcyl(q, 0.098, 0.28, lit(P.main, 0.9), [0.18, 0.36, 1.42], 10); zcyl(q, 0.103, 0.05, P.trim, [0.18, 0.36, 1.53], 10);
+      zloft(q, [[0, 0.16, 0.14], [0.05, 0.24, 0.18], [0.2, 0.24, 0.18], [0.25, 0.17, 0.14]], DARK, [0.18, 0.36, 2.02]); cbox(q, 0.26, 0.07, 0.05, STEEL, [0.18, 0.36, 2.15]);
+    });
+    return { gun };
+  }
+  return {};
 }
 
 // ===== 머리 (원점 = 목) =====
@@ -5317,6 +5382,9 @@ function fistGeo(P, kind) {
     zcyl(g, 0.065, 0.62, face2, [0, -0.02, -0.28], 8);
     add(g, Geometry.cone(0.065, 0.18, 8, P.trim), [0, -0.02, 0.34], [Math.PI / 2, 0, 0]);
     for (let i = 0; i < 4; i++) add(g, box(0.02, 0.13, 0.12, P.sub), [0, -0.02, -0.22], [0, 0, (i * Math.PI) / 2 + 0.78]);
+  } else if (kind === 'pod') {
+    zloft(g, [[-0.3, 0.12, 0.12, 0.5], [-0.2, 0.22, 0.22, 0.5], [0.26, 0.24, 0.24, 0.5], [0.32, 0.2, 0.2, 0.5]], P.sub); cbox(g, 0.06, 0.1, 0.2, STEEL, [0, 0.14, 0]);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; zcyl(g, 0.03, 0.03, DARK, [Math.sin(a) * 0.065, Math.cos(a) * 0.065, 0.31], 6); zcyl(g, 0.018, 0.04, P.acc, [Math.sin(a) * 0.065, Math.cos(a) * 0.065, 0.31], 5); }
   } else if (kind === 'sponson') {
     put(g, [[-0.12, 0.2, 0.3], [0, 0.26, 0.38], [0.12, 0.2, 0.3]], STEEL, [0, 0, 0.04]);
     for (const s of S2) zcyl(g, 0.035, 0.34, GREY, [s * 0.05, 0, 0.2], 6);
@@ -5331,7 +5399,7 @@ function fistGeo(P, kind) {
 }
 const face2 = [0.82, 0.84, 0.88];
 
-return { LEG_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, ARM_RIG, armGeo, frameGeo, headGeo, fistGeo };
+return { LEG_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, ROTORS, ROTOR_Y, rotorGeo, rotorBladeGeo, rotorGlowGeo, ARM_RIG, armGeo, frameGeo, frameExtra, headGeo, fistGeo };
 })();
 
 __m["game/evomodels.js"] = (() => {
@@ -5533,7 +5601,7 @@ __m["game/parts.js"] = (() => {
 const { Geometry, Mesh, Node, Material } = __m["engine/index.js"];
 const { setGeo, transcendGeo } = __m["game/sets.js"];
 const { DARK, GREY, STEEL, add, box, cbox, zcyl, zloft, put, fin, ring, loft, ik2 } = __m["game/shapes.js"];
-const { LEG_RIG, ARM_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, armGeo, frameGeo, headGeo, fistGeo } = __m["game/mechgeo.js"];
+const { LEG_RIG, ARM_RIG, legGeo, hipsGeo, quadBodyGeo, spiderBodyGeo, treadGeo, tankBaseGeo, cleatGeo, hoverGeo, wheelGeo, bikeGeo, jetGeo, jetGlowGeo, armGeo, frameGeo, headGeo, fistGeo, frameExtra, ROTORS, ROTOR_Y, rotorGeo, rotorBladeGeo, rotorGlowGeo } = __m["game/mechgeo.js"];
 const { WEAPON_MODELS } = __m["game/weaponmodels.js"];
 const { evoModel } = __m["game/evomodels.js"];
 
@@ -5568,6 +5636,7 @@ const LEGS = {
   spider:  { name: '6족 거미', tag: 'SPIDER', desc: '방향 전환이 빠르다. 대시 3회.', hip: 0.78, anim: 'walk', step: 10, swing: 0.35, bob: 0.02, upperY: 0.2, stats: { maxHp: 115, speed: 6.3, accel: 32, dashCharges: 3, dashCd: 1.15, armor: 1, knockResist: 0.3 } },
   tankbase: { name: '중전차', tag: 'MBT', desc: '최고 내구. 넉백을 거의 안 받는다.', hip: 0.9, anim: 'roll', stats: { maxHp: 175, speed: 4.7, accel: 14, dashCharges: 1, dashCd: 1.4, armor: 3, ram: 45, dashSpeed: 18, knockResist: 0.7 } },
   jet:     { name: '제트 추진', tag: 'JET', desc: '가장 빠르다. 대시 3회, 멀리 돌진.', hip: 0.6, anim: 'jet', stats: { maxHp: 70, speed: 8.8, accel: 11, dashCharges: 3, dashCd: 0.8, armor: 0, dashSpeed: 34 } },
+  rotor:   { name: '쿼드로터', tag: 'ROTOR', desc: '날렵하게 떠다닌다. 급선회, 대시 3회.', hip: 0.94, anim: 'rotor', upperY: 0.08, stats: { maxHp: 72, speed: 7.8, accel: 18, dashCharges: 3, dashCd: 0.9, armor: 0, dashSpeed: 28 } },
 };
 
 // ---- 상체 프레임 ----  mods: 능력치 보정, slots: 무기 장착 위치, headY: 목 높이
@@ -5589,8 +5658,11 @@ const FRAMES = {
     slots: { armR: [0.66, 0.34, 0.1], armL: [-0.66, 0.34, 0.1], shR: [0.36, 0.84, -0.14], shL: [-0.36, 0.84, -0.14], back: [0, 0.62, -0.84] } },
   fighter: { name: '전투기', tag: 'JET', desc: '속도 +12%, 대시 재충전 -15%, 체력 -20', mods: { hp: -20, speedMul: 1.12, dashCdMul: 0.85 }, headY: 0.68, fist: 'pylon',
     slots: { armR: [0.62, 0.3, 0.0], armL: [-0.62, 0.3, 0.0], shR: [0.82, 0.5, -0.3], shL: [-0.82, 0.5, -0.3], back: [0, 0.74, -0.55] } },
-  fortress: { name: '요새', tag: 'FORT', desc: '체력 +70, 방어 +2, 속도 -20%', mods: { hp: 70, armor: 2, speedMul: 0.8 }, headY: 1.06, chestZ: 0.24,
-    slots: { armR: [0.92, 0.12, 0.1], armL: [-0.92, 0.12, 0.1], shR: [0.92, 1.28, -0.04], shL: [-0.92, 1.28, -0.04], back: [0, 0.9, -0.62] } },
+  // 진짜 전차 / 무인기. hatch: 머리 자리와 크기 [y, z, 배율] (배율 0 = 머리가 안 보임), off: 그 모듈을 몸통 모양에 맞춰 옮긴다
+  fortress: { name: '쌍포 전차', tag: 'TWIN', desc: '체력 +70, 방어 +2, 속도 -20%', mods: { hp: 70, armor: 2, speedMul: 0.8 }, headY: 0.68, fist: 'sponson', sink: 0.1, hatch: [0.77, -0.2, 0.6], off: { reactor: [0, -0.02, -0.12], booster: [0, -0.3, -0.5] },
+    slots: { armR: [0.84, 0.3, 0.14], armL: [-0.84, 0.3, 0.14], shR: [0.46, 0.76, -0.16], shL: [-0.46, 0.76, -0.16], back: [0, 0.6, -0.86], hpR: [0.72, 0.12, -0.5], hpL: [-0.72, 0.12, -0.5] } },
+  drone: { name: '드론', tag: 'DRONE', desc: '속도 +10%, 회수 범위 +40%, 체력 -20', mods: { hp: -20, speedMul: 1.1, magnetMul: 1.4 }, headY: 0.56, fist: 'pod', hatch: [0.3, 0.3, 0], off: { reactor: [0, -0.1, -0.52], booster: [0, -0.34, -0.12] },
+    slots: { armR: [0.36, -0.1, 0.1], armL: [-0.36, -0.1, 0.1], shR: [0.28, 0.56, -0.06], shL: [-0.28, 0.56, -0.06], back: [0, 0.56, -0.4], hpR: [0.3, 0.0, -0.36], hpL: [-0.3, 0.0, -0.36] } },
 };
 
 // ---- 머리 ----
@@ -5713,7 +5785,7 @@ function buildMech(loadout) {
 
   // 다리: 마디(허벅지/정강이/발)를 관절 노드로 잇는다. 자세는 animateMech 가 발 위치에서 거꾸로 푼다(ik2)
   //  바퀴는 legNodes 하나가 통째로 구른다
-  const legNodes = [], cleats = [];
+  const legNodes = [], cleats = [], rotors = [];
   const hip = L.hip, lid = LEGS[loadout.legs] ? loadout.legs : 'walker';
   const leg = (pos, k, fn) => { const n = body.add(new Node('leg')); n.position = pos; mk(n, cached(key(k), fn)); legNodes.push(n); };
   const R = LEG_RIG[lid];
@@ -5745,6 +5817,12 @@ function buildMech(loadout) {
   } else if (lid === 'tankbase') {
     mk(body, cached(key('tankbase'), () => tankBaseGeo(P)));
     cleats.push(mk(body, cached('cleat-b', () => cleatGeo(0.62, 0.42, 1.5, 0.67, 0.2))), 0.2);
+  } else if (lid === 'rotor') {
+    mk(body, cached(key('rotor'), () => rotorGeo(P))); mk(body, cached('rotorglow', rotorGlowGeo), 0.95);
+    for (const [x, z, dir] of ROTORS) {
+      const n = body.add(new Node('rotor')); n.position = [x, ROTOR_Y + 0.05, z]; rotors.push({ node: n, dir });
+      mk(n, cached(key('blade'), () => rotorBladeGeo(P)));
+    }
   } else if (lid === 'jet') {
     mk(body, cached(key('jet'), () => jetGeo(P)));
     mk(body, cached('jetglow', jetGlowGeo), 0.95);
@@ -5755,13 +5833,16 @@ function buildMech(loadout) {
 
   // 상체 (조준 방향으로 따로 회전)
   const upper = body.add(new Node('upper'));
-  upper.position = [0, hip + (L.upperY ?? 0.1), 0];
+  upper.position = [0, hip + (L.upperY ?? 0.1) - (F.sink || 0), 0];   // sink: 포탑은 차체에 붙여 앉힌다
   mk(upper, cached(key('frame-' + (loadout.frame || 'standard')), () => frameGeo(loadout.frame, P)));
   const head = upper.add(new Node('head'));
-  head.position = [0, F.headY, 0];
+  const H = F.hatch || [F.headY, 0, 1];   // 전차는 해치 위로 작게, 드론은 머리 없음
+  head.position = [0, H[0], H[1]];
+  const FX = cached(key('fx-' + loadout.frame), () => frameExtra(loadout.frame, P));
+  if (FX.glow) mk(upper, FX.glow, 0.95);
+  const gun = FX.gun ? mk(upper, FX.gun) : null;
   const hg = cached(key('head-' + headId), () => headGeo(headId, P));
-  mk(head, hg.geo);
-  mk(head, hg.glow, 1);
+  if (H[2]) { head.scale = [H[2], H[2], H[2]]; mk(head, hg.geo); mk(head, hg.glow, 1); }
 
   // 모듈
   for (const [id, lv] of Object.entries(loadout.modules || {})) {
@@ -5777,6 +5858,7 @@ function buildMech(loadout) {
   const slotNodes = {}, slotInfo = {};
   for (const s of SLOT_IDS) { const n = upper.add(new Node(s)), q = slotPos(F, s); n.position = SLOT_KIND[s] === 'arm' ? [q[0], q[1] - drop, q[2] + drop * 0.3] : [...q]; slotNodes[s] = n; }
   for (const q of meshes) if (q.partKey === 'm:shield') q.position = [0, -drop, drop * 0.3];   // 방패는 왼팔을 따라간다
+  if (F.off) for (const q of [...meshes, ...glows]) { const o = F.off[q.partKey?.slice(2)]; if (o && q.partKey[0] === 'm') q.position = [...o]; }
   const used = new Set();
   for (const w of loadout.weapons || []) {
     const model = cached(key((w.evo ? 'e-' : 'w-') + w.id), () => w.evo ? evoModel(w.id, P) : WEAPON_MODELS[w.id](P));
@@ -5829,7 +5911,7 @@ function buildMech(loadout) {
   }
 
   return {
-    root, body, upper, head, hips, legNodes, cleats, arms, slotNodes, slotInfo, meshes, glows, bubble, hip, paint: P, legs: loadout.legs,
+    root, body, upper, head, hips, legNodes, cleats, rotors, gun, arms, slotNodes, slotInfo, meshes, glows, bubble, hip, paint: P, legs: loadout.legs,
     muzzle(slot) {
       const si = slotInfo[slot];
       if (!si) return upper.worldPosition();
@@ -5886,7 +5968,7 @@ function partPreview(kind, id, paint = 'rx') {
   const root = new Node('preview');
   const show = (geo, emissive = 0) => { if (geo && geo.vertexCount) root.add(new Mesh(geo, new Material({ emissive, gloss: emissive ? 0 : 0.5 }))); };
   if (kind === 'head') { const h = headGeo(id, P); show(h.geo); show(h.glow, 1); }
-  else if (kind === 'frame') show(frameGeo(id, P));
+  else if (kind === 'frame') { const x = frameExtra(id, P); show(frameGeo(id, P)); show(x.gun); show(x.glow, 0.95); }
   else if (kind === 'legs') {
     const m = buildMech({ legs: id, paint, frame: 'standard', weapons: [], modules: {} });
     m.upper.visible = false; animateMech(m, {}, { move: 0, dt: 1e-4, t: 0, legs: id }); m.root.previewYaw = 0.7;
@@ -5959,6 +6041,11 @@ function animateMech(m, st, o) {
     for (const l of m.legNodes) l.rotation[0] = st.roll;
     m.body.position[1] = Math.sin(o.t * 24) * 0.01 * k;
     m.body.rotation[2] = lim(st.lz * 1.8, 0.35); m.body.rotation[0] = -Math.max(0, st.sx) * 0.9;
+  } else if (L.anim === 'rotor') {
+    // 가는 쪽으로 기체째 기울고, 날개는 속도에 맞춰 돈다
+    m.body.position[1] = 0.2 + Math.sin(o.t * 2.6) * 0.05 + Math.sin(o.t * 7.3) * 0.012;
+    m.body.rotation[0] = lim(st.lx * 1.7 - st.sx * 0.4, 0.42); m.body.rotation[2] = lim(st.lz * 2, 0.45);
+    for (const q of m.rotors) q.node.rotation[1] = (q.node.rotation[1] + o.dt * q.dir * (24 + k * 12)) % TAU;
   } else if (L.anim === 'jet') {
     // 떠서 기수를 숙이고 옆으로 뱅크
     m.body.position[1] = 0.24 + Math.sin(o.t * 4) * 0.05;
@@ -5985,6 +6072,12 @@ function animateMech(m, st, o) {
 
 /** 무기의 움직이는 부분: firing(slot) = 마지막으로 쏜 뒤 지난 시간(초) */
 function animateWeapons(m, t, dt, since) {
+  // 전차 포신: 팔 무기를 쏠 때 뒤로 밀렸다 천천히 돌아온다 (연사 무기는 0.4초마다)
+  if (m.gun) {
+    m.gunK = Math.max(0, (m.gunK || 0) - dt * 2.5);
+    if (!m.gunK && (['armR', 'armL'].some((s) => m.slotInfo[s] && since(s) < 0.08))) m.gunK = 1;
+    m.gun.position[2] = -m.gunK * m.gunK * 0.26;
+  }
   for (const slot in m.slotInfo) {
     const si = m.slotInfo[slot];
     if (!si.moving?.length) continue;
@@ -9676,7 +9769,7 @@ const FINAL_BOSSES = {
   titan: {
     id: 'titan', name: '타이탄 MK-I', short: '타이탄', mk2: '타이탄 MK-II', breakText: '타이탄 다리 붕괴… 코어가 살아 있다!', scale: 2.2, hp: 1, speed: 1,
     build: { legs: 'walker', paint: 'boss', weapons: [{ id: 'laser', slot: 'armR' }, { id: 'shotgun', slot: 'armL' }, { id: 'missile', slot: 'shR' }, { id: 'missile', slot: 'shL' }], modules: { armor: 3, booster: 2, antenna: 1 } },
-    build2: { legs: 'jet', frame: 'fortress', paint: 'boss', weapons: [{ id: 'laser', slot: 'armR' }, { id: 'laser', slot: 'armL' }, { id: 'missile', slot: 'shR' }, { id: 'missile', slot: 'shL' }, { id: 'missile', slot: 'back' }], modules: { armor: 3, booster: 3, reactor: 2 } },
+    build2: { legs: 'jet', frame: 'heavy', paint: 'boss', weapons: [{ id: 'laser', slot: 'armR' }, { id: 'laser', slot: 'armL' }, { id: 'missile', slot: 'shR' }, { id: 'missile', slot: 'shL' }, { id: 'missile', slot: 'back' }], modules: { armor: 3, booster: 3, reactor: 2 } },
     p1: ['ring', 'volley', 'spiral', 'summon', 'sweep', 'stomp'], p2: ['halo', 'rain', 'charge', 'galaxy', 'cage'],
   },
   bastion: {
@@ -11220,7 +11313,7 @@ function computeStats(loadout, ups) {
     chain: u('chain') * 0.15,
     areaMul: (1 + u('field') * 0.12) * (MX ? 1.25 : 1),
     crit: 0.08 + (F.crit || 0) + (H.crit || 0) + u('focus') * 0.06 + (MS ? 0.2 : 0) + (SETS.has('railgun') ? 0.3 : 0),
-    magnet: 2.4 * (H.magnetMul || 1) * (1 + lv('antenna') * 0.45) * (1 + u('_mmag') * 0.2),
+    magnet: 2.4 * (F.magnetMul || 1) * (H.magnetMul || 1) * (1 + lv('antenna') * 0.45) * (1 + u('_mmag') * 0.2),
     xpMul: 1 + lv('antenna') * 0.1 + u('_mxp') * 0.08,
     shieldCd: lv('shield') ? [12, 9, 6][lv('shield') - 1] : 0,
     specialCd: 6.5 * (1 - lv('reactor') * 0.12) * (1 - u('cooling') * 0.04),
@@ -11513,7 +11606,7 @@ class Player {
     const mag = Math.hypot(dir[0], dir[2]);
     this.moveMag = mag;
     if (mag > 0.2) this.moveYaw = Math.atan2(dir[0], dir[2]);
-    const legs = this.loadout.legs, anim = LEGS[legs]?.anim || 'walk'; // walk/roll/hover/wheel/jet
+    const legs = this.loadout.legs, anim = LEGS[legs]?.anim || 'walk'; // walk/roll/hover/wheel/jet/rotor
 
     // ---- 대시 ----
     if (ctl.dash && this.charges > 0 && this.dashT <= 0) {
@@ -11587,6 +11680,7 @@ class Player {
     const moveK = Math.min(1, spd / st.speed);
     // 제트: 등 아래로 추진 화염
     if (anim === 'jet' && Math.random() < 0.7) fx.trail.emit({ position: [this.x - Math.sin(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3, 0.5 * this.size, this.z - Math.cos(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3], velocity: [-Math.sin(this.yaw) * 4, -1.5, -Math.cos(this.yaw) * 4], life: 0.18, size: 3, sizeEnd: 1, color: [1, 0.9, 0.6], colorEnd: [1, 0.4, 0.15], emissive: 1, gravity: 0 });
+    if (anim === 'rotor' && Math.random() < 0.12) fx.dust(this.x + (Math.random() - 0.5) * 1.6, this.z + (Math.random() - 0.5) * 1.6, 1);
     if (anim === 'hover' && Math.random() < 0.6) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.8, 0.15, this.z + (Math.random() - 0.5) * 0.8], velocity: [-this.vx * 0.2, 0.2, -this.vz * 0.2], life: 0.25, size: 2, sizeEnd: 1, color: [0.6, 0.95, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
     if ((anim === 'roll' || anim === 'wheel') && moveK > 0.3 && Math.random() < 0.35) fx.dust(this.x - Math.sin(this.yaw) * 0.7, this.z - Math.cos(this.yaw) * 0.7, 1);
     const prevPhase = this.anim.phase;
@@ -13927,8 +14021,8 @@ const KEY = 'mf-meta';
 
 // 해금 가격 (0 = 처음부터 열림)
 const PRICES = {
-  legs: { walker: 0, reverse: 60, treads: 120, quad: 150, hover: 220, wheels: 140, stomper: 180, spider: 200, tankbase: 240, jet: 260 },
-  frame: { standard: 0, light: 80, heavy: 120, sniper: 160, egg: 100, ninja: 140, tank: 180, fighter: 200, fortress: 240 },
+  legs: { walker: 0, reverse: 60, treads: 120, quad: 150, hover: 220, wheels: 140, stomper: 180, spider: 200, tankbase: 240, jet: 260, rotor: 230 },
+  frame: { standard: 0, light: 80, heavy: 120, sniper: 160, egg: 100, ninja: 140, tank: 180, fighter: 200, fortress: 240, drone: 190 },
   head: { vfin: 0, mono: 50, visor: 90, horned: 130, dome: 70, periscope: 80, canopy: 110, samurai: 150, skull: 170 },
   weapon: { saber: 0, mg: 0, shotgun: 90, laser: 150, missile: 180 },
   paint: { rx: 0, crimson: 0, olive: 30, midnight: 40, sakura: 50, desert: 40, ace: 60, stealth: 70, toxic: 60, gold: 120 },
@@ -14805,6 +14899,7 @@ __m["game/telemetry.js"] = (() => {
 //  main.js 생성자에서 installTelemetry(game, store) 한 줄로 건다. 다른 파일은 고치지 않고 인스턴스 메서드를 감싸기만 한다 (runhooks.js 와 같은 방식)
 //  콘솔: game.telemetry.summary(), game.telemetry.db, game.telemetry.clear()
 
+const { LEGS, FRAMES, HEADS } = __m["game/parts.js"];
 const { Flow } = __m["game/world.js"];
 const { WEAPONS } = __m["game/weapons.js"];
 
@@ -15236,6 +15331,7 @@ function installTelemetry(game, store) {
     let fail = null, roomT = 0, roomD = -2, phase0 = null, exitT = 0, stallD = -2, stallT = 0;
     const done = (title) => { document.title = title; window.autotestResult = { title, ...T, errors: errs }; console.log(title, JSON.stringify(window.autotestResult)); driving = false; };
 
+    for (const [k, T] of [['legs', LEGS], ['frame', FRAMES], ['head', HEADS]]) if (T[Q.get(k)]) g.setSelection({ ...g.selection, [k]: Q.get(k) }); // &legs=rotor&frame=drone
     if (WEAPONS[Q.get('weapon')]) g.setSelection({ ...g.selection, weapon: Q.get('weapon') }); // &weapon=laser|mg|...
     g.startRun();
     if (g.tutorial?.active) g.tutorial.skip();
@@ -15882,7 +15978,7 @@ class Game {
   drawPlayerGauge(ctx, px) {
     const p = this.player, st = p.stats, dpr = this.engine.dpr, sz = p.size || 1;
     // 다리가 넓게 벌어진 기체는 앞발이 화면 아래로 나오므로 막대를 그만큼 카메라 쪽(+x, +z)으로 내린다
-    const legR = ({ quad: 0.62, spider: 0.62, treads: 0.4, tankbase: 0.5, stomper: 0.3 }[p.mech?.legs] || 0) * p.size, cf = this.engine.camera.forward, cl = Math.hypot(cf[0], cf[2]) || 1;
+    const legR = ({ quad: 0.62, spider: 0.62, treads: 0.4, tankbase: 0.5, stomper: 0.3, rotor: 0.4 }[p.mech?.legs] || 0) * p.size, cf = this.engine.camera.forward, cl = Math.hypot(cf[0], cf[2]) || 1;
     const base = this.project([p.x - (cf[0] / cl) * legR * 1.4, 0, p.z - (cf[2] / cl) * legR * 1.4]);
     if (!base) return;
     // 사격 방향 표시: 어깨(전방), 등(후방) 무기가 있으면 발밑에 그 범위를 점선 호로. 쏠 준비가 되면 밝게

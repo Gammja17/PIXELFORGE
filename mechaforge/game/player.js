@@ -50,7 +50,7 @@ export function computeStats(loadout, ups) {
     chain: u('chain') * 0.15,
     areaMul: (1 + u('field') * 0.12) * (MX ? 1.25 : 1),
     crit: 0.08 + (F.crit || 0) + (H.crit || 0) + u('focus') * 0.06 + (MS ? 0.2 : 0) + (SETS.has('railgun') ? 0.3 : 0),
-    magnet: 2.4 * (H.magnetMul || 1) * (1 + lv('antenna') * 0.45) * (1 + u('_mmag') * 0.2),
+    magnet: 2.4 * (F.magnetMul || 1) * (H.magnetMul || 1) * (1 + lv('antenna') * 0.45) * (1 + u('_mmag') * 0.2),
     xpMul: 1 + lv('antenna') * 0.1 + u('_mxp') * 0.08,
     shieldCd: lv('shield') ? [12, 9, 6][lv('shield') - 1] : 0,
     specialCd: 6.5 * (1 - lv('reactor') * 0.12) * (1 - u('cooling') * 0.04),
@@ -343,7 +343,7 @@ export class Player {
     const mag = Math.hypot(dir[0], dir[2]);
     this.moveMag = mag;
     if (mag > 0.2) this.moveYaw = Math.atan2(dir[0], dir[2]);
-    const legs = this.loadout.legs, anim = LEGS[legs]?.anim || 'walk'; // walk/roll/hover/wheel/jet
+    const legs = this.loadout.legs, anim = LEGS[legs]?.anim || 'walk'; // walk/roll/hover/wheel/jet/rotor
 
     // ---- 대시 ----
     if (ctl.dash && this.charges > 0 && this.dashT <= 0) {
@@ -417,6 +417,7 @@ export class Player {
     const moveK = Math.min(1, spd / st.speed);
     // 제트: 등 아래로 추진 화염
     if (anim === 'jet' && Math.random() < 0.7) fx.trail.emit({ position: [this.x - Math.sin(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3, 0.5 * this.size, this.z - Math.cos(this.yaw) * 0.5 * this.size + (Math.random() - 0.5) * 0.3], velocity: [-Math.sin(this.yaw) * 4, -1.5, -Math.cos(this.yaw) * 4], life: 0.18, size: 3, sizeEnd: 1, color: [1, 0.9, 0.6], colorEnd: [1, 0.4, 0.15], emissive: 1, gravity: 0 });
+    if (anim === 'rotor' && Math.random() < 0.12) fx.dust(this.x + (Math.random() - 0.5) * 1.6, this.z + (Math.random() - 0.5) * 1.6, 1);
     if (anim === 'hover' && Math.random() < 0.6) fx.trail.emit({ position: [this.x + (Math.random() - 0.5) * 0.8, 0.15, this.z + (Math.random() - 0.5) * 0.8], velocity: [-this.vx * 0.2, 0.2, -this.vz * 0.2], life: 0.25, size: 2, sizeEnd: 1, color: [0.6, 0.95, 1], colorEnd: [0.2, 0.5, 1], emissive: 1, gravity: 0 });
     if ((anim === 'roll' || anim === 'wheel') && moveK > 0.3 && Math.random() < 0.35) fx.dust(this.x - Math.sin(this.yaw) * 0.7, this.z - Math.cos(this.yaw) * 0.7, 1);
     const prevPhase = this.anim.phase;
