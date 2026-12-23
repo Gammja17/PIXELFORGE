@@ -24,6 +24,7 @@ import { installRunHooks, NO_MODS } from './runhooks.js';
 import { installTutorial } from './tutorial.js';
 import { installArchetypes, ARCHETYPES, archUnlocked } from './archetypes.js';
 import { installTelemetry } from './telemetry.js';
+import { installPrologue } from './prologue.js';
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('mechaforge.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -82,6 +83,7 @@ export class Game {
     if (this.best.win) this.meta.migrateWin();
     this.setSelection(this.selection);
     this.hangarLighting();
+    installPrologue(this, store); // 타이틀 뒤 자동 전투 + 첫 출격 오프닝 (prologue.js)
     this.engine.onUpdate = (dt) => this.update(dt);
     installTelemetry(this, store); // 플레이 기록, F3 성능 표시, ?bench=1, ?autotest=1 (telemetry.js). 맨 바깥에서 감싸도록 마지막에
   }
@@ -127,6 +129,7 @@ export class Game {
     this.player.mech.root.visible = true;
     this.rooms.newRun();
     this.rooms.enter('start', 'E');
+    if (!this.trainingRun) this.rooms.enter('part', 'E'); // 빈 출격 지점은 건너뛰고 바로 첫 싸움 (훈련만 거기서 한다)
     this.zoneMusic();
     this.player.invuln = 1.2;
     this.state = 'play';
@@ -141,6 +144,7 @@ export class Game {
     this.rooms.clear();
     this.mods = NO_MODS;
     this.escorts = []; this.archUpdate?.(0);
+    this.weapons.hideSwings(); this.weapons.hideOrbitals(); this.fx.clearMarks(); this.fx.debris = [];
     this.fx.extraLights = this.hangarLights;
     this.hangar.show(true);
     this.hangarLighting();
@@ -489,7 +493,7 @@ export class Game {
     const hangar = this.state === 'hangar';
     const install = this.state === 'install';
     // 줌: 장착 연출이나 오버드라이브로는 바뀌지 않고, 레벨 성장에 따라 아주 천천히만 물러난다
-    const worldShort = hangar ? (h > w ? 5.7 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35) * (h < 480 && this.enemies.boss ? 1.14 : 1); // 낮은 화면의 보스전은 조금 더 멀리
+    const worldShort = hangar ? (h > w ? 5.7 : 6.3) : clamp(short / 34, 13, 17) * (1 + (p.baseSize - 1) * 0.35) * (h < 480 && this.enemies.boss ? 1.14 : 1) * (this.attract ? 0.6 : 1); // 낮은 화면의 보스전은 조금 더 멀리
     const goal = worldShort * (h / short);
     cam.viewHeight = Math.abs(cam.viewHeight - goal) < 0.01 ? goal : damp(cam.viewHeight, goal, hangar ? 5 : 1.2, dt);
     const sinP = Math.sin(cam.pitch);
@@ -520,7 +524,8 @@ export class Game {
         const free = cam.viewHeight * (0.5 - (h > w ? 170 : 90) / h);
         if (up > 0) sy = Math.max(-this.view.hh * 0.42, Math.min(sy, -(up * sinP + tall - free) / sinP));
       }
-      lx = sx * rx - sy * rz; lz = sx * rz + sy * rx;
+      if (this.attract) { const ax = w > h ? -this.view.hw * 0.2 : 0, ay = w > h ? 0 : this.view.hh * 0.2; lx = ax * rx - ay * rz; lz = ax * rz + ay * rx; } // 타이틀: 글자 옆(폰은 위)에 기체가 크게
+      else { lx = sx * rx - sy * rz; lz = sx * rz + sy * rx; }
     }
     // 격납고로 돌아가거나 방을 건너뛰면 바로, 전투 중에는 천천히
     if (hangar || this.camRoom !== R?.depth) { this.camRoom = R?.depth; L[0] = lx; L[1] = lz; } else { L[0] = damp(L[0], lx, 2.2, dt); L[1] = damp(L[1], lz, 2.2, dt); }
@@ -581,6 +586,7 @@ export class Game {
 
   // 기체 발밑 게이지: 체력 바 + 대시 칸 + 특수기, 그리고 탄이 가까우면 판정 코어
   drawPlayerGauge(ctx, px) {
+    if (this.attract) return;
     const p = this.player, st = p.stats, dpr = this.engine.dpr, sz = p.size || 1;
     // 다리가 넓게 벌어진 기체는 앞발이 화면 아래로 나오므로 막대를 그만큼 카메라 쪽(+x, +z)으로 내린다
     const legR = ({ quad: 0.62, spider: 0.62, treads: 0.4, tankbase: 0.5, stomper: 0.3, rotor: 0.4 }[p.mech?.legs] || 0) * p.size, cf = this.engine.camera.forward, cl = Math.hypot(cf[0], cf[2]) || 1;

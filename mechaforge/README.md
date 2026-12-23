@@ -90,8 +90,8 @@
 | `progress.js` | 위협 등급, 파일럿, 업적 정의 + `runMods()` (런 규칙 배율) |
 | `runhooks.js` | `game.mods` 를 방/적/회복/능력치에 덧씌우기, 무기별 피해 집계 |
 | `sound.js` + `audio-data.js` | WebAudio 재생 (자동 생성된 에셋 묶음) |
+| `prologue.js` | 타이틀 화면(뒤에서 자동 전투), 첫 출격 오프닝, 조작 안내 줄 |
 | `install.js` | 드론 장착 연출 |
-| `skin.js` | 도트 강철 판넬 UI 텍스처 생성 |
 | `shapes.js`, `mechgeo.js` | 모델 재료 (모따기 상자, 로프트, 지느러미, 원통) 와 메카 몸통/팔다리 모양 |
 | `parts.js` | 부품 조립(`buildMech`), 걷기/기울기 애니메이션(무릎 IK), 카드용 미리 보기 |
 | `weaponmodels.js`, `evomodels.js`, `enemymodels.js` | 무기 22종, 진화 무기 외형 22종, 적/수호자 모델 |

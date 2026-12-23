@@ -13,7 +13,6 @@ const GEM_TIERS = [ // 값이 클수록 큰 결정
 ];
 const ITEM_COLORS = { kit: [0.4, 1, 0.45], magnet: [1, 0.85, 0.25], core: [1, 0.4, 0.9], crate: [1, 0.7, 0.2] };
 const PART_COLORS = { weapon: [1, 0.55, 0.2], module: [0.4, 0.9, 1] };
-const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(',')},${a})`;
 
 // 바닥 테두리: 네 모서리 ㄱ자 브래킷 (드롭이 뭔지 색으로 구분)
 function bracketGeo() {
@@ -75,7 +74,7 @@ export class Pickups {
     const name = kind === 'weapon' ? WEAPONS[id].name : MODULES[id].name;
     const owned = kind === 'weapon' ? !!g.weapons.get(id) : !!g.player.loadout.modules?.[id];
     this.parts.at(-1).label = name;
-    this.parts.at(-1).badge = owned ? '강화' : 'NEW';
+    this.parts.at(-1).badge = owned ? '강화' : '새 부품';
     if (big) {
       // 뜯어내는 순간: 잠깐 느려지고 금빛 섬광, 노획 알림
       g.slowMo?.(0.45); g.fx.starPx([x, 1.4, z], 8, [1, 0.85, 0.3], 1.6, 0.3, Math.random()); g.fx.ring(x, 0.15, z, 3.2, [1, 0.85, 0.3], 0.4);
@@ -178,7 +177,7 @@ export class Pickups {
     this.frameMesh.dirty = true;
   }
 
-  // 오버레이: 드롭을 화면에서 굵은 테두리(네 모서리 ㄱ자)로 감싸고 위에 이름표 (무기/모듈/상자 구분).
+  // 오버레이: 떨어진 부품 위에 이름표
   //  project(p) → [디바이스 x, y] | null, px: 도트 1칸 (디바이스 픽셀)
   drawLabels(ctx, project, px) {
     const g = this.game;
@@ -189,43 +188,19 @@ export class Pickups {
     ctx.imageSmoothingEnabled = false;
     ctx.textBaseline = 'middle';
     const t = g.time || 0;
-    // 테두리: 검은 외곽 → 색 → 안쪽 옅은 색 채움. big = 상자/코어/노획 부품
-    const box = (s, color, big) => {
-      const H = Math.round(px * (big ? 15 : 10) * (1 + Math.sin(t * 6) * 0.07)), L = Math.round(H * 0.6), T = Math.round(px * 2);
-      const x0 = Math.round(s[0] - H), y0 = Math.round(s[1] - H), x1 = Math.round(s[0] + H), y1 = Math.round(s[1] + H);
-      ctx.fillStyle = css(color, 0.14); ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-      // 두 점 사이 사각형 (o 만큼 부풀림)
-      const rect = (ax, ay, bx, by, o) => ctx.fillRect(Math.min(ax, bx) - o, Math.min(ay, by) - o, Math.abs(bx - ax) + o * 2, Math.abs(by - ay) + o * 2);
-      for (const [o, c] of [[px, '#0b0910'], [0, css(color)]]) {
-        ctx.fillStyle = c;
-        for (const [cx, sx] of [[x0, 1], [x1, -1]]) for (const [cy, sy] of [[y0, 1], [y1, -1]]) {
-          rect(cx, cy, cx + sx * L, cy + sy * T, o); // 가로
-          rect(cx, cy, cx + sx * T, cy + sy * L, o); // 세로
-        }
-      }
-      return y0 - px * 2;
+    // 종이 이름표: 잉크 테두리 + 아래로 화살 꼬리. 새 부품이면 빨간 딱지
+    const tag = (s, text, badge, icon) => {
+      const e = Math.round(px * 1.5), bw = badge ? Math.round(ctx.measureText(badge).width + px * 6) : 0, iw = icon ? fs * 2 : px * 4;
+      const tw = ctx.measureText(text).width, w = Math.round(iw + tw + px * 4 + bw), h = fs * 2;
+      const x = Math.round(s[0] - w / 2), y = Math.round(s[1] - fs * 2 - h - (Math.sin(t * 5) > 0 ? px : 0));
+      ctx.fillStyle = '#1b1d2a'; ctx.fillRect(x - e, y - e, w + e * 2, h + e * 2);
+      for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(s[0] - (4 - k) * px), y + h + e + k * px, (4 - k) * px * 2, px);
+      ctx.fillStyle = '#eceee8'; ctx.fillRect(x, y, w, h);
+      if (icon) ctx.drawImage(pixIcon(icon, Math.max(1, Math.round(fs / 6))), x, y, fs * 2, fs * 2);
+      ctx.fillStyle = '#1b1d2a'; ctx.fillText(text, x + iw + px, y + h / 2 + px * 0.3);
+      if (badge) { ctx.fillStyle = '#d9382e'; ctx.fillRect(x + w - bw, y, bw, h); ctx.fillStyle = '#fff'; ctx.fillText(badge, x + w - bw + px * 3, y + h / 2 + px * 0.3); }
     };
-    const tag = (s, top, text, color, badge, icon) => {
-      const bw = badge ? ctx.measureText(badge).width + px * 3 : 0, iw = icon ? fs + px * 2 : 0;
-      const tw = ctx.measureText(text).width, w = Math.round(tw + bw + iw + px * 6), h = Math.round(fs + px * 4);
-      const x = Math.round(s[0] - w / 2), y = Math.round(top - h - px * 2);
-      // 어두운 판 + 색 테두리 2겹 (도트 느낌으로 모서리만 깎음)
-      ctx.fillStyle = '#120f18';
-      ctx.fillRect(x - px, y, w + px * 2, h); ctx.fillRect(x, y - px, w, h + px * 2);
-      ctx.fillStyle = css(color);
-      ctx.fillRect(x, y, w, px); ctx.fillRect(x, y + h - px, w, px); ctx.fillRect(x, y, px, h); ctx.fillRect(x + w - px, y, px, h);
-      ctx.fillStyle = css(color, 0.18); ctx.fillRect(x + px, y + px, w - px * 2, h - px * 2);
-      if (icon) ctx.drawImage(pixIcon(icon, Math.max(1, Math.round(fs / 10))), x + px * 3, Math.round(y + (h - fs) / 2), fs, fs);
-      ctx.fillStyle = '#fff'; ctx.fillText(text, x + px * 3 + iw, y + h / 2 + px * 0.3);
-      if (badge) {
-        const bx = x + px * 3 + iw + tw + px * 1.5;
-        ctx.fillStyle = css(color); ctx.fillRect(bx, y + px * 2, bw - px * 1.5, h - px * 4);
-        ctx.fillStyle = '#120f18'; ctx.fillText(badge, bx + px * 0.75, y + h / 2 + px * 0.3);
-      }
-      // 아래로 꼬리 (가리키는 대상)
-      ctx.fillStyle = css(color); ctx.fillRect(Math.round(s[0] - px), y + h, px * 2, px * 2);
-    };
-    for (const q of this.parts) { const s = project([q.x, q.y + 0.3, q.z]); if (s) tag(s, box(s, PART_COLORS[q.kind], true), q.label, PART_COLORS[q.kind], q.badge, 'part'); }
+    for (const q of this.parts) { const s = project([q.x, q.y + 0.3, q.z]); if (s) tag(s, q.label, q.badge, 'part'); }
     // 수리 키트, 자석, 코어, 상자는 모양과 바닥 테두리 색으로 알아본다 (이름표 없음)
   }
 

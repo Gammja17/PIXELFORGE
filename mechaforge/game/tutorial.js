@@ -1,4 +1,4 @@
-// 첫 실행 튜토리얼 + 처음 겪는 일마다 한 번만 뜨는 팁. DOM/CSS 는 여기서 직접 만든다 (page.html 은 고치지 않음)
+// 첫 실행 튜토리얼 + 처음 겪는 일마다 한 번만 뜨는 팁. DOM 은 여기서 만들고 모양은 page.html 의 '훈련, 팁'
 //
 //  첫 출격(또는 격납고 '튜토리얼' 버튼): 출격 지점 방에서 문을 닫아 두고 단계별 훈련
 //    이동 → 공격 → 대시 → 성장(결정 줍기 + 카드) → 특수기 (→ 변형 → 오버드라이브: 이미 열린 경우만) → 문 개방
@@ -44,57 +44,6 @@ const TIPS = {
 // 기능 → 열리는 깊이, 잠겨 있을 때 숨기는 HUD
 const FEATS = { od: { depth: 2, tip: 'newOd' }, mode: { depth: 3, tip: 'newMode' } };
 
-const CSS = `
-#tut, #tuttip { position: fixed; left: var(--tut-x, 50%); transform: translateX(-50%); z-index: 40; pointer-events: none; color: var(--paper, #ece8df);
-  font-family: var(--font-body, sans-serif); text-align: center; width: max-content; max-width: var(--tut-w, min(560px, calc(100vw - 32px))); box-sizing: border-box; }
-#tut { top: var(--tut-top, calc(var(--sat, 0px) + 112px)); padding: 4px 14px 6px; display: grid; gap: 4px; justify-items: center; }
-#tut.low { top: auto; bottom: calc(var(--sab, 0px) + 10px); left: 50%; max-width: min(560px, calc(100vw - 32px)); }
-#tut .th { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: space-between; }
-#tut .ts { font-family: var(--font-tech, monospace); font-size: 12px; font-weight: 700; letter-spacing: .16em; color: var(--cyan, #5fe0ff); white-space: nowrap; }
-#tut .tx { pointer-events: auto; font: 700 13px var(--font-body, sans-serif); color: var(--paper, #ece8df); min-height: 30px; padding: 0 6px; white-space: nowrap; }
-#tut b.tt { font-family: var(--font-tech, monospace), var(--font-body, sans-serif); font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--accent, #ffc93d); text-shadow: 0 2px 0 #000; letter-spacing: .02em; }
-#tut p, #tuttip p { margin: 0; font-size: 12px; font-weight: 700; line-height: 1.3; text-shadow: 0 2px 0 #000; }
-#tut .tk, #tuttip .tk { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 12px; font-weight: 700; }
-#tut .tk span, #tuttip .tk span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-#tut .tk em, #tuttip .tk em { font-style: normal; font: 700 11px var(--font-tech, monospace); letter-spacing: .12em; color: var(--muted, #9a978f); margin-right: 2px; }
-#tut .tk img { width: 20px; height: 20px; margin-left: 6px; }
-#tut kbd, #tuttip kbd { font: 800 15px var(--font-tech, monospace); color: #15161b; background: var(--accent, #ffc93d); box-shadow: inset 0 -3px 0 #a87a10, 0 0 0 2px #000; padding: 1px 7px 3px; min-width: 14px; }
-#tut .tb { display: block; width: 100%; max-width: 260px; height: 6px; background: #000; box-shadow: 0 0 0 1px #4a4c57; }
-#tut .tb i { display: block; height: 100%; width: 0; background: var(--cyan, #5fe0ff); transition: width .15s steps(4); }
-#tut.done b.tt { color: var(--cyan, #5fe0ff); }
-#tut.pop { animation: tutpop .32s steps(4); }
-@keyframes tutpop { 0% { transform: translateX(-50%) scale(.8); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
-#tuttip { bottom: calc(var(--sab, 0px) + 150px); padding: 2px 16px 6px; display: grid; gap: 3px; justify-items: center; animation: tutpop .32s steps(4); }
-#tuttip.low { top: auto !important; bottom: calc(var(--sab, 0px) + 10px); left: 50%; max-width: min(560px, calc(100vw - 32px)); }
-#tuttip .tg { font: 800 12px var(--font-tech, monospace); letter-spacing: .2em; color: #15161b; background: var(--cyan, #5fe0ff); padding: 0 8px; }
-#tuttip.warn .tg { background: var(--hp, #ff4d5e); }
-#tuttip b { font-family: var(--font-tech, monospace), var(--font-body, sans-serif); font-size: 24px; font-weight: 800; color: var(--accent, #ffc93d); text-shadow: 0 2px 0 #000; }
-#tuttip.warn b { color: var(--hp, #ff4d5e); }
-#tutbtn { white-space: nowrap; }
-#pad button.tut-glow, #skills .tut-glow { animation: tutglow .5s steps(2) infinite; }
-@keyframes tutglow { 50% { box-shadow: 0 0 0 4px var(--accent, #ffc93d), 0 0 18px 6px var(--accent, #ffc93d); } }
-@media (pointer: coarse) { #tuttip { bottom: auto; top: var(--tut-top, calc(var(--sat, 0px) + 84px)); } }
-/* 낮은 화면 (폰 가로): 맨 위 HUD 사이 빈칸에 한 덩어리로. 제목 줄에 단계와 건너뛰기 */
-#tut.compact { grid-template-columns: auto 1fr auto; grid-template-areas: "s t x" "p p p" "k k k" "b b b"; gap: 1px 8px; padding: 0 8px 3px; align-items: center; }
-#tut.compact .th { display: contents; }
-#tut.compact .ts { grid-area: s; font-size: 12px; letter-spacing: .08em; }
-#tut.compact b.tt { grid-area: t; font-size: 24px; }
-#tut.compact .tx { grid-area: x; min-height: 0; font-size: 12px; padding: 0 2px; border-image-width: 8px; border-width: 8px; }
-#tut.compact p { grid-area: p; font-size: 12px; }
-#tut.compact .tk { grid-area: k; font-size: 12px; gap: 2px 10px; }
-#tut.compact kbd, #tuttip.compact kbd { font-size: 12px; padding: 0 5px 2px; }
-#tut.compact .tb { grid-area: b; height: 4px; }
-#tut.compact.low { top: calc(var(--sat, 0px) + 2px); bottom: auto; grid-template-columns: auto auto auto; grid-template-areas: "t p x"; }
-#tut.compact.low .ts, #tut.compact.low .tk, #tut.compact.low .tb { display: none; }
-#tuttip.compact { padding: 0 10px 3px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; }
-#tuttip.compact.low { top: calc(var(--sat, 0px) + 2px) !important; bottom: auto; }
-#tuttip.compact.low .tk { display: none; }
-#tuttip.compact b { font-size: 12px; } #tuttip.compact p { font-size: 12px; } #tuttip.compact .tk { font-size: 12px; }
-#tuttip.new .tg { background: var(--accent, #ffc93d); }
-/* 아직 안 열린 기능: 자리는 그대로 두고 감춘다 (HUD 배치가 흔들리지 않게) */
-body.lock-od #odline, body.lock-od #odbtn, body.lock-mode #modeline, body.lock-mode #modebtn { visibility: hidden !important; }
-
-`;
 
 export function installTutorial(game, store) {
   const g = game, p = g.player, en = g.enemies, rooms = g.rooms;
@@ -126,10 +75,9 @@ export function installTutorial(game, store) {
   let tipQ = [], tipT = 0, tipNow = null, frameN = 0;
 
   // ---- DOM ----
-  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
-  const panel = document.createElement('div'); panel.id = 'tut'; panel.className = 'pix dark'; panel.hidden = true;
-  panel.innerHTML = '<div class="th"><span class="ts"></span><button type="button" class="tx btn">건너뛰기 ✕</button></div><b class="tt"></b><p></p><div class="tk"></div><span class="tb"><i></i></span>';
-  const tipEl = document.createElement('div'); tipEl.id = 'tuttip'; tipEl.className = 'pix dark'; tipEl.hidden = true;
+  const panel = document.createElement('div'); panel.id = 'tut'; panel.className = ''; panel.hidden = true;
+  panel.innerHTML = '<div class="th"><span class="ts"></span><button type="button" class="tx">건너뛰기</button></div><b class="tt"></b><p></p><div class="tk"></div><span class="tb"><i></i></span>';
+  const tipEl = document.createElement('div'); tipEl.id = 'tuttip'; tipEl.hidden = true;
   document.body.append(panel, tipEl);
   const q = (s) => panel.querySelector(s);
   q('.tx').addEventListener('click', (e) => { e.stopPropagation(); finish(true); });
@@ -189,7 +137,7 @@ export function installTutorial(game, store) {
     if (skipped) { panel.hidden = true; return; }
     if (feat.od) { tips.od = 1; store.set('tips', tips); } // 훈련에서 이미 배움
     panel.classList.remove('pop'); void panel.offsetWidth; panel.classList.add('done', 'pop');
-    q('.ts').textContent = 'TRAINING CLEAR'; q('.tt').textContent = '훈련 완료!'; q('p').textContent = '문을 지나 적을 쓸어버리고 기체를 키우세요';
+    q('.tt').textContent = '훈련 완료!'; q('p').textContent = '문을 지나 적을 쓸어버리고 기체를 키우세요';
     q('.tk').innerHTML = ''; q('.tb').hidden = true; q('.tx').hidden = true;
     g.sfx.play('clear');
     setTimeout(() => { if (!tut) panel.hidden = true; q('.tx').hidden = false; }, 2600);
@@ -257,7 +205,7 @@ export function installTutorial(game, store) {
     const T = TIPS[id];
     tipNow = id; tipT = T.t || 4.5;
     if (T.btn) glow(T.btn); // 새 기능: 그 버튼/슬롯을 반짝여서 어디 있는지 보여 준다
-    tipEl.className = 'pix dark' + (T.warn ? ' warn' : '') + (T.tag === 'NEW' ? ' new' : '') + (g.state === 'levelup' ? ' low' : '') + (panel.classList.contains('compact') ? ' compact' : '');
+    tipEl.className = '' + (T.warn ? ' warn' : '') + (T.tag === 'NEW' ? ' new' : '') + (g.state === 'levelup' ? ' low' : '') + (panel.classList.contains('compact') ? ' compact' : '');
     tipEl.innerHTML = `<img class="px-img" alt="" src="${pixURL(T.icon, 4)}"><div><b>${T.title}</b><p>${T.text}</p></div>${T.keys && (g.pad?.on || !g.touch) ? `<span class="tk">${keyLine(T)}</span>` : ''}`;
     tipEl.hidden = false;
     tipEl.style.animation = 'none'; void tipEl.offsetWidth; tipEl.style.animation = '';
@@ -293,10 +241,11 @@ export function installTutorial(game, store) {
   // ---- 게임에 걸기 ----
   wrap(g, 'startRun', (orig, ...a) => {
     g.rookieRun = life().runs < 2;
+    g.trainingRun = replay;
     orig(...a);
     tipQ = []; tipNow = null; tipEl.hidden = true; panel.hidden = true; glow(null);
     if (life().runs >= 2) for (const id in FEATS) unlock(id); // 세 번째 출격부터는 아직 못 본 기능도 전부
-    if (replay || !store.get('tutorial', 0)) begin();
+    if (replay) begin(); // 처음 하는 사람은 훈련 대신 오프닝(prologue.js)에서 손으로 익힌다
   });
   wrap(g, 'toHangar', (orig, ...a) => {
     tut = null; replay = false; glow(null); panel.hidden = tipEl.hidden = true; tipQ = []; tipNow = null;
@@ -354,6 +303,7 @@ export function installTutorial(game, store) {
   g.tutorial = {
     get active() { return !!tut; },
     get step() { return tut ? tut.steps[tut.i]?.id : null; },
+    replay() { replay = true; g.startRun(); },
     reset() { store.set('tutorial', 0); store.set('tips', {}); for (const k in tips) delete tips[k]; },
     skip() { finish(true); },
     feat, // 해금 상태 (읽기용). 새로 시작하는 사람으로 보려면 localStorage 를 지우고 다시 불러오기

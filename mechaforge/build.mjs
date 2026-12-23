@@ -38,6 +38,9 @@ function bundle(entry) {
   return `(() => {\n'use strict';\nconst __m = {};\n${order.map((p) => mods.get(p)).join('\n')}})();\n`.replace(/<\/script/g, '<\\/script');
 }
 
+// 링크 미리보기(카카오톡, 디스코드, X)는 절대 주소만 읽는다. 그림은 dist/og.png (1200x630)
+const SITE = 'https://gammja17.github.io/PIXELFORGE/mechaforge/dist/';
+
 function emit({ entry, page, out, dev }) {
   const html = readFileSync(page, 'utf8');
   const js = bundle(entry);
@@ -50,11 +53,16 @@ function emit({ entry, page, out, dev }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="메카를 조립해 떼거리를 쓸어버리는 도트 로그라이트. 방마다 보상을 고르고, 적 정예의 부품을 뜯어 내 기체에 단다.">
-<meta name="theme-color" content="#0b0b12">
+<meta name="theme-color" content="#1b1d2a">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MECHA FORGE">
-<meta property="og:description" content="메카를 조립해 떼거리를 쓸어버리는 도트 로그라이트">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Crect width='10' height='10' fill='%230b0b12'/%3E%3Crect x='2' y='2' width='6' height='5' fill='%23e8e4f0'/%3E%3Crect x='3' y='4' width='4' height='1' fill='%2338e0ff'/%3E%3Crect x='4' y='0' width='2' height='2' fill='%23ffb21e'/%3E%3Crect x='1' y='7' width='8' height='2' fill='%235a8dff'/%3E%3C/svg%3E">
+<meta property="og:title" content="메카포지">
+<meta property="og:description" content="적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크. 설치 없이 바로 플레이.">
+<meta property="og:url" content="${SITE}mecha.html">
+<meta property="og:image" content="${SITE}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Crect width='10' height='10' fill='%231b1d2a'/%3E%3Crect x='2' y='2' width='6' height='5' fill='%23e8e4f0'/%3E%3Crect x='3' y='4' width='4' height='1' fill='%23d9382e'/%3E%3Crect x='4' y='0' width='2' height='2' fill='%23f6c42f'/%3E%3Crect x='1' y='7' width='8' height='2' fill='%232c58c9'/%3E%3C/svg%3E">
 ${head}
 </head>
 <body>

@@ -5,6 +5,13 @@
 
 import { Scene, PixelCamera } from '../engine/index.js';
 
+// 배경(맨 모서리 색)을 투명하게: 종이 위에 부품만 오려 붙인 것처럼 보인다
+function cutout(c) {
+  const ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, c.width, c.height), a = im.data, [r, g, b] = a;
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - r) + Math.abs(a[i + 1] - g) + Math.abs(a[i + 2] - b) < 10) a[i + 3] = 0;
+  ctx.putImageData(im, 0, 0);
+}
+
 export class Thumbs {
   constructor(engine) {
     this.engine = engine;
@@ -26,7 +33,7 @@ export class Thumbs {
   }
 
   render(node, size, dots, yaw) {
-    const { engine } = this, r = engine.renderer, st = r.settings, gl = engine.gl;
+    const { engine } = this, r = engine.renderer, st = r.settings;
     const dpr = Math.min(2, engine.dpr);
     const px = Math.round(size * dpr), scale = Math.max(1, Math.round(px / dots));
     const W = Math.min(px, engine.canvas.width), H = Math.min(px, engine.canvas.height);
@@ -59,15 +66,15 @@ export class Thumbs {
     cam.snap = false;
     this.scene.children = [];
     this.scene.add(node);
-    const saved = { vignette: st.vignette, history: st.history, shadowSize: st.shadowSize };
-    Object.assign(st, { vignette: 0, history: 0, shadowSize: Math.max(2, ext * 1.5) });
+    const saved = { vignette: st.vignette, history: st.history, shadowSize: st.shadowSize, bloomStrength: st.bloomStrength };
+    Object.assign(st, { vignette: 0, history: 0, bloomStrength: 0, shadowSize: Math.max(2, ext * 1.5) });
     r.render(this.scene, cam, W, H, scale, 0);
     Object.assign(st, saved);
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
-    c.getContext('2d').drawImage(engine.canvas, 0, engine.canvas.height - H, W, H, 0, 0, W, H);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(engine.canvas, 0, engine.canvas.height - H, W, H, 0, 0, W, H);
     this.scene.remove(node);
-    void gl;
+    cutout(c);
     return c.toDataURL();
   }
 }
@@ -150,18 +157,22 @@ export const PIX = {
   i_first: ['....r.....', '..rrrrr...', '.r..r..r..', '.r.###.r..', 'rrr###rrr.', '.r.###.r..', '.r..r..r..', '..rrrrr...', '....r.....', '..........'],
 };
 const pixCache = new Map();
+// 모든 아이콘에 잉크색 테두리를 한 칸 둘러서 밝은 종이 위에서도, 전투 화면 위에서도 또렷하다 (크기 = 12u)
+export const ICON_INK = '#1b1d2a';
 export function pixIcon(name, u = 4) {
   const k = name + u;
   if (pixCache.has(k)) return pixCache.get(k);
   const rows = PIX[name] || PIX.part;
   const c = document.createElement('canvas');
-  c.width = c.height = 10 * u;
+  c.width = c.height = 12 * u;
   const ctx = c.getContext('2d');
   // 도안이 한쪽에 치우쳐 있어도 가운데로 (위쪽 여섯 줄만 쓴 그림이 많다)
   const on = [];
-  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) on.push([x, y]); }));
-  const mid = (i) => { const v = on.map((q) => q[i]); return v.length ? Math.floor((9 - Math.min(...v) - Math.max(...v)) / 2 + 0.5) : 0; }, ox = mid(0), oy = mid(1);
-  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { ctx.fillStyle = PAL[ch]; ctx.fillRect((x + ox) * u, (y + oy) * u, u, u); } }));
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) on.push([x, y, PAL[ch]]); }));
+  const mid = (i) => { const v = on.map((q) => q[i]); return v.length ? Math.floor((9 - Math.min(...v) - Math.max(...v)) / 2 + 0.5) + 1 : 1; }, ox = mid(0), oy = mid(1);
+  ctx.fillStyle = ICON_INK;
+  for (const [x, y] of on) { ctx.fillRect((x + ox - 1) * u, (y + oy) * u, 3 * u, u); ctx.fillRect((x + ox) * u, (y + oy - 1) * u, u, 3 * u); }
+  for (const [x, y, col] of on) { ctx.fillStyle = col; ctx.fillRect((x + ox) * u, (y + oy) * u, u, u); }
   pixCache.set(k, c);
   return c;
 }

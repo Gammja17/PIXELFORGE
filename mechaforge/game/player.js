@@ -193,7 +193,7 @@ export class Player {
       m.position = [(x0 + x1) / 2, 0.08, (z0 + z1) / 2]; m.rotation = [0, Math.atan2(dx, dz), 0]; m.scale = [w, 0.03, len];
       m.material.color = col.map((c) => c * op); m.visible = true; // 반투명은 디더링으로 점선이 돼서 밝기로 조절
     };
-    const show = g.state === 'play' && this.mode !== 'snipe'; // 저격 모드는 자체 조준선
+    const show = g.state === 'play' && !g.attract && this.mode !== 'snipe'; // 저격 모드는 자체 조준선
     const w = g.weapons.primary;
     if (show) {
       const L = w ? lvOf(w) : null, W = w ? WEAPONS[w.id] : null;

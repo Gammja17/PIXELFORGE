@@ -796,7 +796,9 @@ export class WeaponSystem {
     }
   }
 
-  reset() { this.list = []; this.combo = 0; this.comboT = 0; this.swingLock = 0; this.specialT = 0; this.barrage = 0; this.burns.clear(); this.waves = []; this.syncBits(); }
+  reset() { this.list = []; this.combo = 0; this.comboT = 0; this.swingLock = 0; this.specialT = 0; this.barrage = 0; this.burns.clear(); this.waves = []; this.hideSwings(); this.syncBits(); }
+  // 화면을 옮길 때 허공에 남은 칼 궤적을 지운다
+  hideSwings() { for (const s of this.smears) { s.t = s.life; s.m.visible = false; } }
   get(id) { return this.list.find((w) => w.id === id); }
   // 팔 무기(직접 조작)로 처치하면 자동 무기들의 재장전이 당겨진다: 손으로 싸우는 게 보상받게
   overclock() {

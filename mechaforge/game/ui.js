@@ -12,7 +12,6 @@ import { Node, Mesh, Material } from '../engine/index.js';
 import { RESEARCH, researchCost, exportSave, parseSave, applySave, saveSummary } from './meta.js';
 import { THREATS, PILOTS, ACHIEVEMENTS, REWARD_PAINTS, runMods, threatScrapMul, rewardText } from './progress.js';
 import { SETS, setProgress, setOf } from './sets.js';
-import { applySkin } from './skin.js';
 import { applyStatMods } from './runhooks.js';
 import { cardImage } from './upgrades.js';
 import { chipify, weaponChips, SHORT, EVO_SHORT } from './chips.js';
@@ -35,7 +34,6 @@ const HANGAR_WEAPONS = ['saber', 'mg', 'shotgun', 'laser', 'missile', 'flamer', 
 const LOCK_SVG = '<svg viewBox="0 0 9 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1h1v3h1v6H0V4h1V1h1zm1 2v2h3V2z"/></svg>';
 
 function start() {
-  applySkin();
   let game;
   const coarse = matchMedia('(pointer: coarse)').matches;
   // UI 크기: 800x450 을 기준으로 큰 화면은 zoom 으로 키운다. 분기 클래스는 zoom 을 뺀 논리 크기 기준
@@ -181,14 +179,19 @@ function start() {
       doorEls.clear();
     },
     onStart() {
-      for (const id of ['hangar', 'result', 'paused', 'levelup', 'achv', 'credits', 'savebox', 'bayframe']) $(id).hidden = true;
+      for (const id of ['hangar', 'result', 'paused', 'levelup', 'achv', 'credits', 'savebox', 'bayframe', 'title', 'story', 'station']) $(id).hidden = true;
       $('hud').hidden = false; $('boss').hidden = true;
-      $('pad').hidden = !coarse; $('skills').hidden = coarse; $('dots').hidden = coarse; $('dots').classList.add('play');
+      $('pad').hidden = !coarse; $('skills').hidden = coarse; 
       $('view').focus();
     },
+    // 타이틀: 뒤에서는 자동 전투가 돈다 (prologue.js)
+    onTitle() {
+      ui.onStart(); $('hangar').hidden = true; $('title').hidden = false;
+      setTimeout(() => $('tstart').focus({ preventScroll: true, focusVisible: false }), 50);
+    },
     onHangar() {
-      for (const id of ['hud', 'result', 'paused', 'credits', 'levelup', 'pad', 'skills', 'banner', 'skip', 'combo', 'cutin', 'station']) $(id).hidden = true;
-      $('hangar').hidden = false; $('bayframe').hidden = false; $('dots').hidden = coarse; $('dots').classList.remove('play');
+      for (const id of ['hud', 'result', 'paused', 'credits', 'levelup', 'pad', 'skills', 'banner', 'skip', 'combo', 'cutin', 'station', 'rack']) $(id).hidden = true;
+      $('title').hidden = $('story').hidden = true; $('hangar').hidden = false; $('bayframe').hidden = false;
       for (const el of doorEls.values()) el.remove();
       doorEls.clear();
       renderHangar();
@@ -199,23 +202,23 @@ function start() {
       box.innerHTML = '';
       choices.forEach((c, i) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'card pix'; b.dataset.kind = c.kind;
+        b.type = 'button'; b.className = 'card'; b.dataset.kind = c.kind;
         // 무기 카드는 그 무기의 대표 색 (게임 속 탄 색과 같다)
         const wc = (c.kind === 'weapon' || c.kind === 'evolve') && WEAPONS[c.id]?.color;
         if (wc) b.style.setProperty('--cc', `rgb(${wc.map((v) => Math.round(v * 255)).join(',')})`);
         // 그림 → 이름 → 효과(아이콘 + 값) → 레벨 칸. 글은 새 부품일 때만 한 줄
         const max = c.kind === 'weapon' ? MAX_LEVEL : c.kind === 'module' ? MODULES[c.id]?.max : c.kind === 'stat' ? STAT_UPS[c.id]?.max : 0, from = c.from || 0;
-        const badge = c.isEvo ? '<span class="badge evo">EVOLVE</span>' : c.isNew ? '<span class="badge">NEW</span>' : max && c.level >= max ? '<span class="badge max">MAX</span>' : '';
+        const badge = c.isEvo ? '<span class="badge evo">진화</span>' : c.isNew ? '<span class="badge">새 부품</span>' : max && c.level >= max ? '<span class="badge max">최대</span>' : '';
         const pipsHtml = max ? `<span class="lvpips">${Array.from({ length: max }, (_, k) => `<i class="${k < from ? 'on' : k < c.level ? 'up' : ''}"></i>`).join('')}</span>` : '';
         const man = c.kind === 'weapon' && c.slot?.startsWith('arm') && WEAPONS[c.id].prefer === 'arm';
         b.setAttribute('aria-label', `${i + 1}번: ${c.name}. ${c.desc}`); b.title = c.desc;
-        b.innerHTML = `<div class="art"><img class="px-img" alt="" src="${c.img}">${coarse ? '' : `<kbd class="ckey">${i + 1}</kbd>`}${c.kind === 'weapon' ? `<span class="tag ico" title="${man ? '직접 조작' : '자동 사격'}">${man ? icon('i_mouseL', 2) : 'AUTO'}</span>` : ''}${badge}</div>`
+        b.innerHTML = `<div class="art"><img class="px-img" alt="" src="${c.img}">${coarse ? '' : `<kbd class="ckey">${i + 1}</kbd>`}${man ? `<span class="tag" title="직접 조작">${icon('i_mouseL', 2)}</span>` : ''}${badge}</div>`
           + `<div class="cbody"><b class="cname">${c.name}</b>${c.line ? `<span class="line">${c.line}</span>` : ''}${chipRow(c.chips, 3)}<div class="lvrow">${pipsHtml}${setLine(c)}</div></div>`;
         b.addEventListener('click', () => game.pick(i));
         box.appendChild(b);
       });
       $('levelup').hidden = false; $('pad').hidden = true; $('banner').hidden = true; $('toast').hidden = true;
-      setTimeout(() => box.firstChild?.focus({ preventScroll: true }), 50);
+      setTimeout(() => box.firstChild?.focus({ preventScroll: true, focusVisible: false }), 50);
     },
     closeLevelUp() { $('levelup').hidden = true; $('pad').hidden = !coarse; $('view').focus(); },
     pause(v) {
@@ -234,18 +237,19 @@ function start() {
       }
     },
     result(s) {
-      $('restitle').textContent = s.win ? `작전 성공! ${s.bossName || '타이탄'} 격파` : `기체 대파 (${s.zone})`;
-      $('restitle').classList.toggle('win', s.win); $('result').firstElementChild.classList.toggle('win', s.win);
+      // 설명서 마지막 장: 이번에 조립한 기체 그림 + 완성/대파 도장. 숫자는 셋만
+      $('restitle').textContent = s.win ? `${s.bossName || '타이탄'} 격파!` : `${s.zone}에서 멈췄다`;
+      $('resstamp').textContent = s.win ? '완성' : '대파'; $('resstamp').className = s.win ? 'win' : '';
       const big = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : `${Math.round(n)}`);
-      $('resscrap').innerHTML = `${icon('i_gear', 3)}+${s.scrap + s.bonus}<small>보유 ${s.total}</small>`;
-      const rows = [['i_door', '돌파', `${s.win ? s.last + 1 : s.depth}/${s.last + 1}`], ['i_clock', '시간', fmt(s.time)], ['i_skull', '처치', big(s.kills)], ['i_storm', '최대 연속', big(s.combo)],
-        ['i_star', '레벨', s.level], ['i_duel', '수호자', s.mids], ['i_dmg', '준 피해', big(s.dealt)], ['i_hurt', '받은 피해', big(s.taken)]];
-      if (s.threat) rows[5] = ['i_warn', s.newBest ? '위협 신기록' : '위협', s.threat];
+      try { $('respic').src = game.thumbs.render(buildMech(game.player.loadout).root, 168, 84, 0.6); $('respic').hidden = false; } catch { $('respic').hidden = true; }
+      $('resscrap').innerHTML = `${icon('i_gear', 3)}고철 +${s.scrap + s.bonus}<small>모은 고철 ${s.total}</small>`;
+      const rows = [['i_door', '방', `${s.win ? s.last + 1 : s.depth}/${s.last + 1}`], ['i_skull', '처치', big(s.kills)], ['i_clock', '시간', fmt(s.time)]];
+      if (s.threat) rows.push(['i_warn', s.newBest ? '위협 신기록' : '위협', s.threat]);
       $('resstats').innerHTML = rows.map(([ic, k, v]) => `<div class="stat"><img class="px-img" alt="" src="${pixURL(ic, 2)}"><b>${v}</b><span>${k}</span></div>`).join('');
       // 무기별 초당 피해 (상위 6개): 무기 그림 + 막대
-      const top = s.dps.filter((q) => q.dps >= 1).slice(0, 6), max = top[0]?.dps || 1;
+      const top = s.dps.filter((q) => q.dps >= 1).slice(0, 4), max = top[0]?.dps || 1;
       const pic = (id) => { const w = game.weapons.get(id) || WEAPONS[id]; return w ? `<img class="px-img" alt="" src="${cardImage(game, { kind: w.evo ? 'evolve' : 'weapon', id })}">` : `<span class="ph">${icon(id === 'dash' ? 'i_dash' : id === 'escort' ? 'i_beacon' : 'i_burst', 2)}</span>`; };
-      $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${big(q.dps)}/s</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
+      $('resdps').innerHTML = top.map((q) => `<div class="dpsrow">${pic(q.id)}<span>${q.name}</span><b>${Math.round(q.share * 100)}%</b><i><em style="width:${(q.dps / max) * 100}%"></em></i></div>`).join('');
       $('resach').innerHTML = s.achieved.map((a) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL('trophy', 3)}"><div><b>${a.name}</b><small>${a.reward}</small></div></div>`).join('');
       // 새로 열린 기체 계열 알림
       let seen = []; try { seen = JSON.parse(localStorage.getItem('mechaforge.archSeen') || '[]'); } catch { /* 무시 */ }
@@ -253,7 +257,7 @@ function start() {
       if (fresh.length) { try { localStorage.setItem('mechaforge.archSeen', JSON.stringify([...seen, ...fresh])); } catch { /* 무시 */ } $('resach').innerHTML += fresh.map((id) => `<div class="achnew"><img class="px-img" alt="" src="${pixURL(ARCHETYPES[id].icon, 3)}"><div><b>새 계열: ${ARCHETYPES[id].name}</b><small>${ARCHETYPES[id].rule}</small></div></div>`).join(''); }
       $('result').hidden = false;
       $('pad').hidden = true; $('skills').hidden = true; $('banner').hidden = true;
-      setTimeout(() => $('retry').focus({ preventScroll: true }), 50);
+      setTimeout(() => $('retry').focus({ preventScroll: true, focusVisible: false }), 50);
     },
     // Enter 출격: 업적 창이 열려 있거나 방금 Enter 로 닫았으면 무시
     launch() { if (['achv', 'credits', 'savebox'].every((id) => $(id).hidden) && performance.now() - achClosedAt > 300) game.startRun(); },
@@ -273,7 +277,7 @@ function start() {
       setTimeout(() => { cutBusy = 0; const n = cutQueue.shift(); if (n) ui.cutin(...n); }, 1350);
       const el = $('cutin');
       el.className = kind; el.hidden = false;
-      el.innerHTML = `${img ? `<img class="px-img" alt="" src="${img}">` : ''}<div><span class="px">${eng}</span><b>${ko}</b></div>`;
+      el.innerHTML = `${img ? `<img class="px-img" alt="" src="${img}">` : ''}<b>${ko}</b>`;
       void el.offsetWidth; el.classList.add('go');
       clearTimeout(cutT); cutT = setTimeout(() => { el.hidden = true; }, 1300);
     },
@@ -482,7 +486,7 @@ function start() {
       if (!el) {
         const rw = REWARDS[d.reward];
         el = document.createElement('div');
-        el.className = 'door pix dark' + (d.reward === 'boss' ? ' boss' : '');
+        el.className = 'door' + (d.reward === 'boss' ? ' boss' : '');
         const O = OPS[d.op];
         const ZN = d.zone && ZONES[d.zone];
         // 보상 그림 크게 + 작전 그림. 글은 이름만 (구역이 바뀌는 문은 구역 이름)
@@ -653,7 +657,7 @@ function start() {
     buildHangar();
     hangRect = null;
     // 칸에는 이름 글자를 안 보이니 title/aria-label 로
-    for (const b of box.querySelectorAll('.opt')) { const n = b.querySelector('b')?.textContent; if (n) { b.setAttribute('aria-label', n); if (!b.title) b.title = n; } }
+    for (const b of box.querySelectorAll('.opt')) { b.dataset.n = box.dataset.n; const n = b.querySelector('b')?.textContent; if (n) { b.setAttribute('aria-label', n); if (!b.title) b.title = n; } }
     if (same) { box.scrollTop = top; return; }
     shownTab = tab;
     const on = box.querySelector('[aria-pressed="true"]');
@@ -671,7 +675,7 @@ function start() {
       const id = sel[T.key], M = game.meta;
       const face = (img, text) => { b.innerHTML = `${img}<span>${T.label}</span>`; b.setAttribute('aria-label', `${T.label}: ${text}`); b.title = `${T.label}: ${text}`; };
       const im = (src) => `<img class="px-img" alt="" src="${src}">`;
-      if (tabLocked(T.key)) { face(im(pixURL('lock', 4)), '잠김: 첫 출격을 마치면 열려요'); b.classList.add('locked'); b.style.opacity = '.45'; }
+      if (tabLocked(T.key)) { face(im(pixURL('lock', 4)), '잠김: 첫 출격을 마치면 열려요'); b.classList.add('locked'); }
       else if (T.arch) face(im(pixURL(ARCHETYPES[sel.arch || 'striker'].icon, 4)), ARCHETYPES[sel.arch || 'striker'].name);
       else if (T.research) face(im(pixURL('power', 4)), `고철 ${M.scrap}`);
       else if (T.pilot) face(im(pixURL(PILOTS[M.pilot].icon, 4)), PILOTS[M.pilot].name);
@@ -682,7 +686,7 @@ function start() {
       tabs.appendChild(b);
     }
     const T = TABS.find((t) => t.key === tab), box = $('opts');
-    box.className = 'opts' + (T.four ? ' four' : '');
+    box.className = 'opts'; box.dataset.n = String.fromCharCode(65 + TABS.indexOf(T));
     box.innerHTML = '';
     const M = game.meta;
     $('scrapline').innerHTML = `${icon('i_gear', 2)}${M.scrap}`; $('scrapline').title = '고철';
@@ -800,9 +804,9 @@ function start() {
     const b = game.best, M = game.meta;
     // 최고 기록: 그림 + 숫자만 (위협 등급 > 보스 격파 > 돌파한 방)
     const best = M.bestThreat > 0 ? ['i_warn', `위협 ${M.bestThreat}`] : b.win ? ['i_skull', '보스 격파'] : b.depth ? ['i_door', `방 ${b.depth}`] : null;
-    $('besttext').innerHTML = best ? `<span title="최고 기록">BEST ${icon(best[0], 2)}${best[1]}</span>` : '';
+    $('besttext').innerHTML = best ? `<span title="최고 기록">최고 ${icon(best[0], 2)}${best[1]}</span>` : '';
     $('achbtn').innerHTML = `${icon('trophy', 2)}<span>${M.achCount}/${ACHIEVEMENTS.length}</span>`; $('achbtn').title = '업적'; $('achbtn').setAttribute('aria-label', `업적 ${M.achCount}/${ACHIEVEMENTS.length}`); $('achbtn').classList.add('icb');
-    $('launch').innerHTML = M.threat ? `출격 ▶<small>위협 ${M.threat}</small>` : '출격 ▶';
+    $('launch').innerHTML = M.threat ? `출격<small>위협 ${M.threat}</small>` : '출격';
   }
   // ---- 업적 목록 ----
   function renderAch() {
@@ -826,12 +830,12 @@ function start() {
     $('achnote').innerHTML = `<b>목표를 이루면 보상이 열려요</b>`;
   }
   let achClosedAt = 0;
-  const showAch = (v) => { $('achv').hidden = !v; if (!v) achClosedAt = performance.now(); if (v) { renderAch(); setTimeout(() => $('achclose').focus({ preventScroll: true }), 30); } };
+  const showAch = (v) => { $('achv').hidden = !v; if (!v) achClosedAt = performance.now(); if (v) { renderAch(); setTimeout(() => $('achclose').focus({ preventScroll: true, focusVisible: false }), 30); } };
   $('achbtn').addEventListener('click', () => showAch(true));
   $('achclose').addEventListener('click', () => showAch(false));
 
   // ---- 크레딧 (격납고, 일시정지) ----
-  const showCred = (v) => { $('credits').hidden = !v; if (v) setTimeout(() => $('credclose').focus({ preventScroll: true }), 30); else achClosedAt = performance.now(); };
+  const showCred = (v) => { $('credits').hidden = !v; if (v) setTimeout(() => $('credclose').focus({ preventScroll: true, focusVisible: false }), 30); else achClosedAt = performance.now(); };
   for (const id of ['credhangar', 'credpause']) $(id).addEventListener('click', () => showCred(true));
   $('credclose').addEventListener('click', () => showCred(false));
 
@@ -844,7 +848,7 @@ function start() {
     if (!v) { achClosedAt = performance.now(); return; }
     game.meta.save();
     $('savesum').textContent = sumText(saveSummary(game.meta.data));
-    setTimeout(() => $('saveclose').focus({ preventScroll: true }), 30);
+    setTimeout(() => $('saveclose').focus({ preventScroll: true, focusVisible: false }), 30);
   };
   $('savehangar').addEventListener('click', () => showSave(true));
   $('saveclose').addEventListener('click', () => showSave(false));
@@ -871,7 +875,7 @@ function start() {
     const s = pendingSave.summary, when = pendingSave.saved ? new Date(pendingSave.saved).toLocaleString() : '날짜 모름';
     $('saveconfirmtext').textContent = `이 저장으로 덮어쓸까요? (${when})\n${sumText(s)} · 출격 ${s.runs}회, 승리 ${s.wins}회\n지금 진행(${$('savesum').textContent})은 지워지고 게임이 다시 시작돼요.`;
     saveMsg(''); $('saveconfirm').hidden = false;
-    setTimeout(() => $('saveno').focus({ preventScroll: true }), 30);
+    setTimeout(() => $('saveno').focus({ preventScroll: true, focusVisible: false }), 30);
   };
   $('loadtext').addEventListener('click', () => offerSave($('savetext').value));
   $('loadfile').addEventListener('click', () => $('loadinput').click());
@@ -891,6 +895,8 @@ function start() {
   renderHangar();
   $('dots').hidden = coarse;
   $('launch').addEventListener('click', () => game.startRun());
+  $('tstart').addEventListener('click', () => game.prologue.start());
+  $('tbuild').addEventListener('click', () => game.toHangar());
 
   // ---- 소리 ----
   // 메뉴 버튼은 그림으로: 이름은 말풍선(title)과 화면 읽기 이름으로만
@@ -899,8 +905,8 @@ function start() {
   iconBtn('savehangar', 'i_save', '저장 관리');
   iconBtn('quit', 'i_home', '격납고로', '격납고'); iconBtn('tohangar', 'i_home', '격납고로', '격납고');
   $('dots').querySelector('.dots-label').innerHTML = icon('i_dots', 2); $('dots').title = '도트 크기';
-  const sndLabel = () => { for (const id of ['sndhangar', 'sndpause']) iconBtn(id, game.sfx.muted ? 'i_mute' : 'i_snd', game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'); };
-  for (const id of ['sndhangar', 'sndpause']) $(id).addEventListener('click', () => { game.sfx.setMuted(!game.sfx.muted); sndLabel(); });
+  const sndLabel = () => { for (const id of ['sndhangar', 'sndpause', 'sndtitle']) iconBtn(id, game.sfx.muted ? 'i_mute' : 'i_snd', game.sfx.muted ? '소리 꺼짐' : '소리 켜짐'); };
+  for (const id of ['sndhangar', 'sndpause', 'sndtitle']) $(id).addEventListener('click', () => { game.sfx.setMuted(!game.sfx.muted); sndLabel(); });
   sndLabel();
   // 화면 흔들림 설정: 약하게(기본) → 끔 → 강하게
   const SHAKE = [['약하게', 0.45, 'i_shake1'], ['끔', 0, 'i_shake0'], ['강하게', 1, 'i_shake2']];
@@ -910,7 +916,7 @@ function start() {
   for (const id of ['shakehangar', 'shakepause']) $(id).addEventListener('click', () => { shakeI = (shakeI + 1) % SHAKE.length; applyShake(); });
   applyShake();
   let lastHover = null;
-  document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && !b.closest('#pad') && !b.classList.contains('card')) game.sfx.play(b.id === 'launch' ? 'select' : 'click'); }, true);
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && !b.closest('#pad') && !b.classList.contains('card')) game.sfx.play(b.id === 'launch' || b.id === 'tstart' ? 'select' : 'click'); }, true);
   document.addEventListener('pointerover', (e) => { const b = e.target.closest?.('.opt, .tab, .card'); if (b && e.pointerType === 'mouse' && b !== lastHover) { lastHover = b; game.sfx.play('hover'); } });
 
   // ---- 버튼 ----
@@ -1010,8 +1016,8 @@ function start() {
     // 마우스로 공격하면 커서가 화면 안에 있는 동안 계속 마우스 조준 (가만히 쏘고 있어도 방향이 안 튐).
     // 키보드(J/K)로 공격하면 자동 조준으로 돌아가고, 그때는 최근에 마우스를 움직였을 때만 마우스 조준
     if (inp.pressed('j') || inp.pressed('k')) mouseMode = false;
-    p.mouseActive = !coarse && game.state === 'play' && (mouseMode ? inside : performance.now() - mouseT < 2500);
-    const cur = game.pad.on ? 'none' : !coarse && (game.state === 'play' || game.state === 'install') ? CROSS : '';
+    p.mouseActive = !coarse && game.state === 'play' && !game.attract && (mouseMode ? inside : performance.now() - mouseT < 2500);
+    const cur = game.pad.on ? 'none' : !coarse && !game.attract && (game.state === 'play' || game.state === 'install') ? CROSS : '';
     if (cur !== lastCur) { canvas.style.cursor = lastCur = cur; } // 격납고(grab)는 CSS 커서 그대로
     if (p.mouseActive) updateAim();
     game.pad.poll(dt);
@@ -1029,6 +1035,7 @@ function start() {
   addEventListener('keydown', (e) => { if (e.target?.tagName === 'TEXTAREA') return; if (e.key === '['|| e.key === '-') setDots(engine.scale - 1); if (e.key === ']' || e.key === '=') setDots(engine.scale + 1); });
   showDots();
 
+  if (!/[?&](autotest|bench)\b/.test(location.search)) game.prologue.title();
   engine.start();
 }
 
