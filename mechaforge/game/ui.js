@@ -361,7 +361,7 @@ function start() {
   function renderStation() {
     const g = game;
     $('stchips').innerHTML = `${icon('i_gear', 2)}${g.chips || 0}`; $('stchips').title = '정비 포인트';
-    const box = $('stparts'); box.innerHTML = '';
+    const box = $('stparts'), scroll = box.scrollTop; box.innerHTML = '';
     const paint = g.player.loadout.paint;
     for (const q of g.stationParts()) {
       const row = document.createElement('div'); row.className = 'strow';
@@ -375,13 +375,14 @@ function start() {
       const btn = (label, ic, val, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = `${label}<span class="ch2">${icon('i_gear', 2)}${val}</span>`; b.addEventListener('click', fn); acts.appendChild(b); };
       if (q.canEvolve) btn('진화', 'i_star', -2, 'evo', () => { if (g.stationAct('evo', q.kind, q.id)) ui.cutin('EVOLUTION', q.name, img, 'evo'); renderStation(); });
       else if (!q.evo && q.level < q.max) btn('강화', 'i_ok', -1, '', () => { g.stationAct('up', q.kind, q.id); renderStation(); });
-      btn(confirmScrap === q.kind + q.id ? '확인' : '분해', 'i_break', `+${q.level + (q.evo ? 2 : 0)}`, 'scrap', () => {
+      btn(confirmScrap === q.kind + q.id ? '확인' : '분해', 'i_break', `+${q.level + (q.evo ? 2 : 0)}`, confirmScrap === q.kind + q.id ? 'scrap sure' : 'scrap', () => {
         if (confirmScrap !== q.kind + q.id) { confirmScrap = q.kind + q.id; renderStation(); return; }
         confirmScrap = null; g.stationAct('scrap', q.kind, q.id); renderStation();
       });
       box.appendChild(row);
     }
     if (!box.children.length) box.innerHTML = '<p class="note">장착된 부품이 없어요.</p>';
+    box.scrollTop = scroll; // 누른 줄이 그 자리에 남게
     renderSets($('stsets'));
   }
   let confirmScrap = null;

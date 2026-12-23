@@ -312,6 +312,47 @@ export function buildMech(loadout) {
 }
 
 // 격납고/카드 썸네일용: 부품 하나만 담은 노드
+// 카드와 정비소 그림: 기체에 붙은 모습은 작은 칸에서 다 똑같은 몸통으로 보여서, 그 부품만 크게 만든다
+const MODULE_ICON = {
+  // 세 겹으로 어긋나게 겹친 두꺼운 장갑판
+  armor(g, w, P) {
+    [[STEEL, -0.34, 0.22], [P.sub, 0, 0], [P.main, 0.34, -0.22]].forEach(([c, z, k]) => {
+      put(g, [[-0.62, 0.62, 0.1], [-0.36, 0.98, 0.17], [0.4, 0.98, 0.17], [0.58, 0.7, 0.1]], c, [-k * 1.1, k * 0.7, z]);
+    });
+    for (const [x, y] of [[-0.34, 0.3], [0.34, 0.3], [-0.34, -0.3], [0.34, -0.3]]) add(g, Geometry.cylinder(0.075, 0.075, 0.07, 6, DARK), [0.24 + x, -0.15 + y, 0.4], [Math.PI / 2, 0, 0]);
+    cbox(g, 0.94, 0.17, 0.06, P.trim, [0.24, -0.14, 0.43]);
+  },
+  // 고리에 갇힌 빛나는 노심
+  reactor(g, w, P) {
+    add(w, Geometry.icosphere(0.36, 1, [0.6, 1, 1]));
+    add(g, ring(0.62, 0.13, 0.2, 14, STEEL), [0, 0, -0.1], [Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; cbox(g, 0.2, 0.28, 0.32, i % 2 ? P.main : P.acc, [Math.sin(a) * 0.58, Math.cos(a) * 0.58, 0], [0, 0, -a]); }
+    for (const z of [-0.26, 0.26]) add(w, ring(0.44, 0.05, 0.05, 14, [0.3, 0.8, 1]), [0, 0, z], [Math.PI / 2, 0, 0]);
+    put(g, [[-0.1, 0.8, 0.5], [0.08, 0.6, 0.4]], DARK, [0, -0.76, 0]);
+  },
+  // 접시 안테나
+  antenna(g, w, P) {
+    put(g, [[-0.12, 0.62, 0.62], [0.04, 0.56, 0.56], [0.12, 0.34, 0.34]], P.sub, [0, -0.6, 0]);
+    add(g, Geometry.cylinder(0.07, 0.1, 0.5, 6, STEEL), [0, -0.5, 0]);
+    const R = [0.75, 0, 0.12], at = [0, 0.12, 0.04];
+    const dish = new Geometry();
+    for (const [r0, y0, r1, y1, k] of [[0.08, 0, 0.36, 0.07, 0.8], [0.36, 0.07, 0.62, 0.24, 1]]) for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, b = ((i + 1) / 12) * Math.PI * 2, q = (r, y, t) => [Math.cos(t) * r, y, Math.sin(t) * r], c = (i % 3 ? P.main : GREY).map((v) => v * k);
+      dish.quad(q(r0, y0, b), q(r0, y0, a), q(r1, y1, a), q(r1, y1, b), c); dish.quad(q(r0, y0 - 0.04, a), q(r0, y0 - 0.04, b), q(r1, y1 - 0.04, b), q(r1, y1 - 0.04, a), STEEL);
+    }
+    add(dish, ring(0.66, 0.05, 0.05, 12, P.trim), [0, 0.22, 0]); add(dish, Geometry.cylinder(0.03, 0.03, 0.5, 4, DARK));
+    add(g, dish, at, R);
+    const tip = new Geometry(); add(tip, Geometry.icosphere(0.1, 1, [1, 0.35, 0.3]), [0, 0.55, 0]); add(w, tip, at, R);
+  },
+  // 가시 견갑 한 짝
+  spike(g, w, P) {
+    const V = [0.42, 0.32, 0.54];
+    put(g, [[-0.32, 0.9, 0.9], [0, 1.1, 1.1], [0.3, 0.9, 0.9], [0.48, 0.5, 0.5]], V);
+    put(g, [[-0.44, 0.86, 0.86], [-0.3, 1.02, 1.02]], P.acc);
+    for (const [x, z, h, r] of [[0, 0, 0.8, 0], [0.34, 0.1, 0.6, -0.5], [-0.34, 0.1, 0.6, 0.5], [0, 0.4, 0.55, 0]]) add(g, loft([[0, 0.24, 0.24, 0.5], [h * 0.45, 0.15, 0.15, 0.5], [h, 0.01, 0.01, 0.5]], [0.9, 0.85, 0.76]), [x, 0.3, z], [z > 0.3 ? 0.7 : 0, 0, r]);
+  },
+};
+
 export function partPreview(kind, id, paint = 'rx') {
   const P = PAINTS[paint] || PAINTS.rx;
   const root = new Node('preview');
@@ -323,7 +364,8 @@ export function partPreview(kind, id, paint = 'rx') {
     m.upper.visible = false; animateMech(m, {}, { move: 0, dt: 1e-4, t: 0, legs: id }); m.root.previewYaw = 0.7;
     return m.root;
   } else if (kind === 'weapon' || kind === 'evolve') { const w = kind === 'evolve' ? evoModel(id, P) : WEAPON_MODELS[id](P); show(w.geo); show(w.glow, 0.9); for (const q of w.parts || []) for (const [geo, e] of [[q.geo, 0], [q.glow, 0.9]]) if (geo) { const m = root.add(new Mesh(geo, new Material({ emissive: e, gloss: e ? 0 : 0.5 }))); m.position = [...q.pos]; if (q.rot) m.rotation = [...q.rot]; } }
-  else if (kind === 'module') { const m = moduleGeo(id, Math.min(2, MODULES[id].max), P); show(m.geo); show(m.glow, 0.95); if (id === 'reactor' || id === 'antenna' || id === 'armor') show(frameGeo('standard', P)); }
+  else if (kind === 'module' && MODULE_ICON[id]) { const g = new Geometry(), w = new Geometry(); MODULE_ICON[id](g, w, P); show(g); show(w, 0.95); }
+  else if (kind === 'module') { const m = moduleGeo(id, Math.min(2, MODULES[id].max), P); show(m.geo); show(m.glow, 0.95); }
   // 납작한 칼날은 넓은 면이 보이게 돌리고, 긴 무기는 비스듬히 들어 그림 칸을 채운다
   const LONG = { saber: [-0.75, 0, 1.45], rod: [-0.6, 0, 0], laser: [-0.35, 0, 0], gauss: [-0.35, 0, 0], harpoon: [-0.35, 0, 0], mg: [-0.25, 0, 0] };
   if ((kind === 'weapon' || kind === 'evolve') && LONG[id]) { const tilt = new Node('tilt'); for (const c of [...root.children]) { root.remove(c); tilt.add(c); } tilt.rotation = LONG[id]; root.add(tilt); }

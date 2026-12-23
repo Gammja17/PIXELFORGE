@@ -870,7 +870,14 @@
   .card .tag.ico { padding: 3px 5px; display: flex; align-items: center; }
   .strow b { display: flex; align-items: center; gap: 10px; } .strow .chips { font-size: 12px; margin-top: 4px; } .strow .lvpips i { width: 12px; height: 7px; --cc: var(--weapon); }
   .strow img.px-img { width: auto; height: auto; } .strow > img.px-img { width: 44px; height: 44px; } .strow img.mini { width: 28px; height: 28px; }
-  .strow .acts .btn { display: inline-flex; align-items: center; gap: 8px; }
+  .strow .acts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 96px; }
+  /* 정비소: 부품 목록만 스크롤하고 머리글과 출발 버튼은 늘 보인다 */
+  #station .modal { display: flex; flex-direction: column; overflow: hidden; }
+  #station .modal > * { flex: none; } #station #stparts { flex: 0 1 auto; min-height: 60px; overflow-y: auto; align-content: start; scrollbar-width: thin; scrollbar-color: var(--mk) transparent; }
+  #stchips { font-size: 24px; }
+  #station .btn.scrap.sure { background: #5a1620 !important; border-color: var(--hp) !important; }
+  .ui-short #station .modal { gap: 6px; padding: 8px 14px !important; } .ui-short #station .tick { display: none; }
+  #station .btn.primary, #paused .btn.primary, #result .btn.primary { font-size: 24px; letter-spacing: 0; }
   .strow b, .proute, .sets b { word-break: keep-all; white-space: nowrap; }
   /* 좁은 화면: 이름과 효과를 윗줄에, 버튼 둘을 아랫줄에 나란히 */
   .ui-narrow:not(.ui-short) .strow { grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; }
