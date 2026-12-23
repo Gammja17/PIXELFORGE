@@ -292,7 +292,7 @@ export function buildMech(loadout) {
   const arms = [];
   if (A) for (const s of ['armR', 'armL']) {
     const S = slotNodes[s], home = [...S.position], hand = [home[0], home[1] + 0.02, home[2] - 0.04];
-    const d = Math.hypot(A.y - hand[1], hand[2]), L1 = d * 0.52, L2 = d * 0.56;
+    const d = Math.hypot(A.y - hand[1], hand[2]), L1 = d * 0.55, L2 = d * 0.59;
     const n = upper.add(new Node('arm')), up = n.add(new Node('upperArm')), fore = up.add(new Node('foreArm'));
     n.position = [home[0], A.y, 0]; fore.position = [0, -L1, 0];
     mk(up, cached(key(`arm-u-${loadout.frame}-${drop}`), () => armGeo('upper', P, A, L1))); mk(fore, cached(key(`arm-f-${loadout.frame}-${drop}`), () => armGeo('fore', P, A, L2)));
@@ -318,6 +318,7 @@ export function buildMech(loadout) {
   }
 
   return {
+    shield: [...meshes, ...glows].filter((q) => q.partKey === 'm:shield').map((q) => [q, [...q.position]]),
     root, body, upper, head, hips, legNodes, cleats, rotors, gun, arms, slotNodes, slotInfo, meshes, glows, bubble, hip, paint: P, legs: loadout.legs,
     muzzle(slot) {
       const si = slotInfo[slot];
@@ -394,7 +395,7 @@ export function partPreview(kind, id, paint = 'rx') {
  * 메카 애니메이션 (플레이어/보스 공용)
  * st: 기체별 상태 { phase, k, ... }
  * o: { move(0~1), dt, t, legs, aimRel, lean:[앞, 옆], tuck(다리 접기 0~1), crouch(자세 낮추기 0~1), dir(몸 기준 이동 방향, 라디안),
- *      step(앞뒤로 벌려 딛기 -1~1), arms:{ armR: { yaw(어깨 돌림), reach(뻗기), lift(들기) } } }
+ *      step(앞뒤로 벌려 딛기 -1~1), arms:{ armR: { yaw(어깨 돌림), reach(뻗기), lift(들기), flat(칼 각도는 따로 정함) } }, since(slot) }
  *  걷기: 발이 땅을 짚는 동안 몸 밑에서 뒤로 밀리고, 떼면 호를 그리며 앞으로 간다. 무릎은 ik2 가 푼다
  */
 export function animateMech(m, st, o) {
@@ -408,6 +409,7 @@ export function animateMech(m, st, o) {
   const jerk = (o.move - (st.pm ?? o.move)) / Math.max(o.dt, 1e-3); st.pm = o.move;
   st.sv = (st.sv || 0) + (-(st.sx || 0) * 160 - (st.sv || 0) * 14 + lim(jerk, 12) * 1.6) * Math.min(o.dt, 0.033); st.sx = lim((st.sx || 0) + st.sv * Math.min(o.dt, 0.033), 0.3);
   const k = st.k, F = o.tuck || 0, C = o.crouch || 0, mz = Math.cos(o.dir || 0), mx = Math.sin(o.dir || 0) * 0.65, W = o.step || 0;
+  const H = m.body.position[1]; // 지난 프레임의 몸 높이 (점프, 비행 포함): 팔이 뒤늦게 따라온다
   m.body.rotation[0] = m.body.rotation[2] = 0;
   let swing = 0, bodyY = 0;
   if (L.anim === 'walk') {
@@ -463,19 +465,51 @@ export function animateMech(m, st, o) {
     m.body.rotation[0] = st.lx * 1.2; m.body.rotation[2] = st.lz * 1.2;
   }
   // 상체: 조준 방향 + 걸음에 맞춘 비틀림. 머리는 몸이 흔들려도 조준 방향을 본다
-  const tw = L.anim === 'walk' && m.legNodes.length === 2 ? swing * 0.09 * k : 0;
-  m.upper.rotation[1] = (o.aimRel || 0) + tw;
+  const tw = L.anim === 'walk' && m.legNodes.length === 2 ? swing * 0.14 * k : 0;
+  m.upper.rotation[1] = (o.aimRel || 0) + tw; m.upper.rotation[2] = tw * 0.9; // 어깨도 걸음마다 한쪽씩 들썩인다
   m.head.rotation[1] = -tw + (1 - k) * Math.sin(o.t * 0.7) * 0.1; m.head.rotation[0] = (1 - k) * Math.sin(o.t * 1.1) * 0.03 + st.sx * 0.3;
-  // 팔: 걸을 때 반대쪽 다리와 엇갈려 흔들리고, 무기 반동(inner 의 -Z 밀림)을 팔꿈치가 받아낸다
+  poseArms(m, st, o, { swing, k, F, H, anim: L.anim });
+}
+
+/**
+ * 팔: 손이 갈 자리를 정하면 어깨와 팔꿈치는 ik2 가 푼다
+ *  걸음: 앞으로 나온 손은 올라가고 뒤로 간 손은 내려간다. 바퀴, 궤도, 비행 다리는 걸음이 없어서 떨림과 흔들림으로 대신한다
+ *  출렁임: 몸이 오르내리면 팔은 용수철처럼 한 박자 늦게 따라온다
+ *  쉴 때는 무기를 늘어뜨리고, o.since(slot)(마지막으로 쏜 뒤 초)이 짧거나 o.arms 가 있으면 들어 올려 겨눈다
+ */
+function poseArms(m, st, o, { swing, k, F, H, anim }) {
+  if (!m.arms.length) return;
+  const lim = (v, a) => Math.max(-a, Math.min(a, v)), dt = Math.min(o.dt, 0.033), t = o.t;
+  if (st.ah === undefined || Math.abs(H - st.ah) > 0.6) { st.ah = H; st.av = 0; }
+  st.av += ((H - st.ah) * 190 - st.av * 11) * dt; st.ah += st.av * dt;
+  const off = lim(st.ah - H, 0.13), walk = anim === 'walk', rate = anim === 'roll' ? 6.5 : anim === 'wheel' ? 7.5 : 3.1;
   for (const a of m.arms) {
-    const S = m.slotNodes[a.slot], si = m.slotInfo[a.slot], armed = !!si, sw = swing * a.side * k;
-    const py = a.home[1] + (1 - k) * Math.sin(o.t * 2.2 + a.side) * 0.012 + Math.abs(sw) * (armed ? 0.02 : 0.07) + F * 0.04 + (o.arms?.[a.slot]?.lift || 0);
-    const q = o.arms?.[a.slot], yw = q?.yaw || 0;
-    const pz = a.home[2] + (q?.reach || 0) + sw * (armed ? 0.08 : 0.32) - st.sx * 0.3 - F * 0.1;
-    S.position[0] = a.home[0] + Math.sin(yw) * pz; S.position[1] = py; S.position[2] = Math.cos(yw) * pz; S.rotation[1] = a.node.rotation[1] = yw; S.rotation[0] = armed ? -sw * 0.05 : -sw * 0.8 + 0.1;
-    const kick = si ? si.inner.position[2] : 0;
-    const [x, y] = ik2(py + 0.02 - a.y, pz - 0.04 + kick * 0.8, a.L1, a.L2, -1);
-    a.up.rotation[0] = x; a.fore.rotation[0] = y; a.node.rotation[2] = a.side * 0.05;
+    const S = m.slotNodes[a.slot], si = m.slotInfo[a.slot], q = o.arms?.[a.slot], yw = q?.yaw || 0, rk = 'r' + a.slot;
+    const hot = q || (o.since && o.since(a.slot) < 0.7) ? 1 : 0;
+    const r = st[rk] = (st[rk] ?? hot) + (hot - (st[rk] ?? hot)) * (1 - Math.exp(-(hot ? 22 : 4) * o.dt));
+    const calm = 1 - r * 0.65, rest = 1 - r;                                  // 겨누는 동안은 덜 흔들린다
+    const g = walk ? swing * a.side * k * (m.legNodes.length === 2 ? 1 : 0.7) : Math.sin(t * rate + a.side * 1.3) * (0.22 + 0.4 * k);
+    const breath = Math.sin(t * 2.1 + a.side * 0.5) * (1 - k * 0.7) * calm;
+    const kick = si ? si.inner.position[2] : 0, up = si ? Math.min(0.45, Math.max(0, -kick)) : 0;
+    let py = a.home[1] + off * (0.5 + 0.5 * calm) + breath * 0.04 + F * 0.05 + (q?.lift || 0), pz = a.home[2] + (q?.reach || 0) - st.sx * 0.3 - F * 0.12, pitch;
+    if (si) {
+      py += (g * 0.16 + Math.abs(g) * 0.05) * calm + r * 0.07 + up * 0.3; pz += g * 0.3 * calm + r * 0.05;
+      pitch = -g * 0.42 * calm - off * 1.6 * calm - breath * 0.07 + rest * 0.2 - up * 0.8;
+      if (q?.flat) pitch *= 1 - r; else if (q) pitch -= (q.lift || 0) * 1.1;
+    } else {
+      py += Math.max(0, g) * 0.32 + Math.abs(g) * 0.04; pz += g * 0.44;
+      pitch = -g * 0.95 + 0.1 - off * 2 - (q?.lift || 0);
+    }
+    // 어깨에서 손까지: 팔 길이를 넘으면 당겨서 손이 팔에서 떨어지지 않게
+    let y = py + 0.02 - a.y, z = pz - 0.04;
+    const d = Math.hypot(y, z), max = (a.L1 + a.L2) * 0.99;
+    if (d > max) { y *= max / d; z *= max / d; py = y - 0.02 + a.y; pz = z + 0.04; }
+    const ab = a.side * (0.02 + Math.abs(g) * 0.05 + Math.abs(off) * 0.5 + breath * 0.02);   // 겨드랑이가 살짝 벌어진다
+    S.position[0] = a.home[0] + Math.sin(yw) * pz - Math.sin(ab) * y; S.position[1] = py; S.position[2] = Math.cos(yw) * pz;
+    S.rotation[1] = a.node.rotation[1] = yw; S.rotation[0] = pitch;
+    const [x, e] = ik2(y, z + kick * 0.8, a.L1, a.L2, -1);
+    a.up.rotation[0] = x; a.fore.rotation[0] = e; a.node.rotation[2] = a.side * 0.05 + ab;
+    if (a.slot === 'armL' && m.shield) for (const [n, p0] of m.shield) n.position = [p0[0] + S.position[0] - a.home[0], p0[1] + py - a.home[1], p0[2] + S.position[2] - a.home[2]];
   }
 }
 

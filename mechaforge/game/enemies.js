@@ -566,7 +566,11 @@ export class Enemies {
     const m = B.mech;
     m.root.position = [B.x, B.y, B.z];
     m.root.rotation[1] = B.yaw;
-    animateMech(m, B.anim, { move, dt, t: g.time, legs: B.legs || 'walker', aimRel: 0 });
+    // 공격할 때는 팔을 들어 겨누고, 뛰어오르거나 부하를 부를 때는 두 팔을 치켜든다
+    const act = B.state !== 'walk' && B.state !== 'drop', high = B.state === 'stomp' || B.state === 'stompAir' || B.state === 'summon';
+    B.al = (B.al || 0) + ((high ? 0.85 : act ? 0.12 : 0) - (B.al || 0)) * (1 - Math.exp(-(high ? 9 : 14) * dt));
+    const lift = B.al > 0.01 ? { lift: B.al, reach: B.al * 0.45 } : null;
+    animateMech(m, B.anim, { move, dt, t: g.time, legs: B.legs || 'walker', aimRel: 0, arms: lift && { armR: lift, armL: lift } });
     const f = B.flash > 0;
     // 공격 예고는 밝게 번쩍, 맞은 것은 짧고 옅게 (계속 맞아도 모델이 보이게)
     B.hitF = Math.max(0, (B.hitF || 0) - dt);
@@ -942,6 +946,7 @@ export class Enemies {
   poseLimbs(M, i, mat, e, time, scale, tint, em) {
     const busy = e.charging || e.state === 'wind';
     e.wk = (e.wk || 0) + ((busy ? 1 : 0) - (e.wk || 0)) * 0.25;   // 예비 동작 정도 (팔 치켜들기, 포신 당기기)
+    e.wv = ((e.wv || 0) + ((busy ? 1 : 0) - (e.wa || 0)) * 0.12) * 0.78; e.wa = (e.wa || 0) + e.wv;
     const mv = e.mv || 0;
     for (const L of M.limbs) {
       const n = L.at.length, amp = L.amp || 0;
@@ -956,7 +961,13 @@ export class Enemies {
           case 'rotor': y = ((time * L.rate * s) + (e.seed || 0)) % TAU; break;
           case 'drill': z = (time * L.rate * (busy ? 3 : 1)) % TAU; break;
           case 'flap': z = Math.sin(time * L.rate + (a.ph || 0)) * amp * s; break;
-          case 'arm': x = Math.sin(ph) * amp * mv * (1 - e.wk) + (L.idle ? Math.sin(time * 2.4 + (e.seed || 0)) * L.idle : 0) + (L.wind || 0) * e.wk; z = -s * 0.12 * e.wk; break;
+          case 'arm': {
+            // 걸을 때 크게 젓고, 서 있어도 숨쉬듯 오르내리고, 내리칠 때는 용수철(wa)이 지나쳤다 돌아온다
+            const jaw = !amp, sw = Math.sin(ph), wa = jaw ? e.wk : e.wa;
+            x = sw * amp * 1.7 * mv * (1 - e.wk) + Math.sin(time * 2.4 + (e.seed || 0) + k * 0.7) * (L.idle || 0.07) + (L.wind || 0) * wa;
+            if (!jaw) py += (Math.max(0, -sw) * 0.07 - Math.cos(ph * 2) * 0.03) * mv * a.p[1];
+            z = -s * (0.12 * e.wk + (jaw ? 0 : Math.abs(sw) * 0.08 * mv)); break;
+          }
           case 'gun': pz -= amp * e.wk; if (busy) px += Math.sin(time * 70) * 0.012; break;
         }
         const lm = m4.fromTRS([px, py, pz], [x, y, z], L.mirror && s < 0 ? [-1, 1, 1] : [1, 1, 1]);

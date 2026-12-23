@@ -777,11 +777,14 @@ export class WeaponSystem {
   }
   // 칼날 궤적 하나 찍기
   // own: 휘두르는 동안 같은 잔상 하나를 계속 늘린다 (프레임마다 새로 겹치면 하얗게 뭉친다)
-  smear(x, y, z, yaw, radius, span, dir, col, thick, life = 0.12, own = null) {
+  //  tilt: 베는 면의 기울기. base(가운데 방향)를 축으로 기울인다 (Ry(base) Rz(-tilt) Ry(yaw - base) 를 오일러 각으로)
+  smear(x, y, z, yaw, radius, span, dir, col, thick, life = 0.12, own = null, base = yaw, tilt = 0) {
     const s = (own?.smear?.own === own && own.smear) || this.smears.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
     s.own = own; if (own) own.smear = s;
     s.m.geometry = smearGeo(span, col, thick);
-    s.m.position = [x, y, z]; s.m.rotation = [0, yaw, 0]; s.m.scale = [radius * dir, 1, radius];
+    s.m.position = [x, y, z]; s.m.scale = [radius * dir, 1, radius];
+    const a = yaw - base, sn = -Math.sin(tilt), cs = Math.cos(tilt);
+    s.m.rotation = tilt ? [Math.asin(-sn * Math.sin(a)), base + Math.atan2(cs * Math.sin(a), Math.cos(a)), Math.atan2(sn * Math.cos(a), cs)] : [0, yaw, 0];
     s.m.visible = true; s.t = 0; s.life = life;
   }
   updateSmears(dt) {
@@ -1354,14 +1357,15 @@ export class WeaponSystem {
     const at = turn ? (k) => circ(k) + lag(k) : (k) => w.swingArc * ease(k) - half;
     const aNow = base + w.dir * at(k1), moved = Math.abs(at(k1) - at(Math.max(0, k0)));
     const seen = !turn || w.swingArc > 5 || Math.abs(wrapA(aNow - base)) < half + 0.25;   // 실제로 베는 범위에서만 궤적이 보인다
-    p.setSwing({ rel: w.dir * (turn ? lag(k1) : Math.max(-1.9, Math.min(1.9, at(k1)))), spin: turn ? w.dir * circ(k1) : p.sw.spin, k: k1, dir: w.dir, fin: !!turn, fist: !!w.fist, slot: w.fist && w.dir < 0 ? 'armL' : w.slot });
+    const tilt = turn || w.swingArc > 5 ? 0 : Math.min(0.2, 0.7 / w.swingR), tipY = 1.05 * (p.size || 1) - Math.sin(tilt) * Math.sin(aNow - base) * w.swingR; // 비스듬히 벤다 (칼끝이 바닥에 묻히지 않는 만큼만)
+    p.setSwing({ tiltK: tilt, rel: w.dir * (turn ? lag(k1) : Math.max(-1.9, Math.min(1.9, at(k1)))), spin: turn ? w.dir * circ(k1) : p.sw.spin, k: k1, dir: w.dir, fin: !!turn, fist: !!w.fist, slot: w.fist && w.dir < 0 ? 'armL' : w.slot });
     // 칼날 궤적: 현재 칼끝까지의 꼬리 (최대 1.7rad)
     const span = Math.min(at(k1) - at(0), w.fist ? 1.1 : 1.7) + 0.05;
     const col = w.col || (w.fist ? [1, 0.6, 0.2] : w.evo ? [0.85, 0.75, 1] : [0.45, 0.68, 1]);
     const sz = p.size || 1;
-    if (seen && (moved > (turn ? 0.06 : 0.01) || k0 <= 0)) this.smear(p.x, 1.05 * sz, p.z, aNow, w.swingR * (w.fist ? 0.85 : 1), span, w.dir, col, w.thick || (w.fin ? 0.3 : 0.24), w.fin ? 0.14 : 0.1, w);
+    if (seen && (moved > (turn ? 0.06 : 0.01) || k0 <= 0)) this.smear(p.x, 1.05 * sz, p.z, aNow, w.swingR * (w.fist ? 0.85 : 1), span, w.dir, col, w.thick || (w.fin ? 0.3 : 0.24), w.fin ? 0.14 : 0.1, w, base, tilt);
     // 칼끝 불꽃 몇 개
-    if (!w.fist && seen && moved > 0.03 && Math.random() < 0.7) fx.sparks.emit({ position: [p.x + Math.sin(aNow) * w.swingR, 1.05 * sz, p.z + Math.cos(aNow) * w.swingR], velocity: [Math.sin(aNow + w.dir * 1.57) * 4, 1.5, Math.cos(aNow + w.dir * 1.57) * 4], life: 0.2, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 0.5 });
+    if (!w.fist && seen && moved > 0.03 && Math.random() < 0.7) fx.sparks.emit({ position: [p.x + Math.sin(aNow) * w.swingR, tipY, p.z + Math.cos(aNow) * w.swingR], velocity: [Math.sin(aNow + w.dir * 1.57) * 4, 1.5, Math.cos(aNow + w.dir * 1.57) * 4], life: 0.2, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 0.5 });
     p.aimGoal = base; p.aimHold = 0.12;
     if (si && !w.fist) { const b = si.base || (w.evo ? 1.45 : 1); si.inner.scale = [b, b, w.id === 'saber' ? b * 1.6 : b]; }
   }

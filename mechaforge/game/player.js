@@ -67,7 +67,7 @@ export class Player {
   }
 
   reset(loadout) {
-    this.sw = { t: 0, rel: 0, spin: 0, k: 1, dir: 1, fin: false, fist: false, slot: 'armR', body: 0, twist: 0, arm: 0, hand: 0, step: 0, crouch: 0, hop: 0, tilt: 0, dip: 0, reach: 0, lift: 0, arms: null }; // 베기 자세 (swingPose)
+    this.sw = { t: 0, rel: 0, spin: 0, k: 1, dir: 1, fin: false, fist: false, slot: 'armR', body: 0, twist: 0, arm: 0, hand: 0, step: 0, crouch: 0, hop: 0, tilt: 0, dip: 0, reach: 0, pitch: 0, tiltK: 0, lift: 0, arms: null }; // 베기 자세 (swingPose)
     Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, ex: 0, ez: 0, yaw: Math.PI * 0.25, aimYaw: Math.PI * 0.25, aimGoal: Math.PI * 0.25, aimHold: 0, moveYaw: Math.PI * 0.25, moveMag: 0, attackSlow: 0 });
     this.loadout = loadout;
     this.ups = this.game.meta ? this.game.meta.ups() : {};
@@ -467,10 +467,12 @@ export class Player {
     to('tilt', on ? S.dir * (S.fin ? 0.2 * bell : -0.1) : 0, on ? 24 : 9);
     to('dip', on ? 0.16 : 0, on ? 24 : 9);
     to('reach', on ? (S.fist ? 0.55 : 0.34) : 0, on ? 34 : 9);
-    // 1타는 위에서 아래로, 2타는 아래에서 위로 올려 벤다
-    to('lift', on ? 0.3 - (S.fin ? 0 : lim(rel, 1.5) * 0.14) : 0, on ? 34 : 9);
+    // 1타는 위에서 아래로, 2타는 아래에서 위로 올려 벤다. 칼날은 비스듬한 면(tiltK, weapons.js animSwing)을 따라간다
+    const sn = Math.sin(lim(rel, 1.57));
+    to('lift', on ? S.fin ? 0.3 : 0.24 - sn * 0.28 : 0, on ? 40 : 8);
+    to('pitch', on && !S.fist ? Math.asin(Math.sin(S.tiltK || 0) * 1.4 * sn) : 0, on ? 60 : 9);
     const other = S.slot === 'armL' ? 'armR' : 'armL', free = !this.loadout.modules.shield && !this.mech.slotInfo[other];
-    S.arms = Math.abs(S.arm) + S.reach + S.lift < 0.004 ? null : { [S.slot]: { yaw: S.arm, reach: S.reach, lift: S.lift }, [other]: free ? { yaw: -S.arm * 0.7, reach: -S.reach * 0.5, lift: S.lift * 0.25 } : null };
+    S.arms = Math.abs(S.arm) + S.reach + S.lift < 0.004 ? null : { [S.slot]: { yaw: S.arm, reach: S.reach, lift: S.lift, flat: !S.fist }, [other]: free ? { yaw: -S.arm * 0.7, reach: -S.reach * 0.5, lift: S.lift * 0.7 } : null };
     return S;
   }
 
@@ -482,7 +484,7 @@ export class Player {
     m.root.rotation[1] = body;
     const c = Math.cos(body), s = Math.sin(body);
     const fwd = (this.vx * s + this.vz * c) / 10, side = (this.vx * c - this.vz * s) / 10;
-    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.waist + S.twist, dir: angDiff(this.yaw, body), step: S.step, arms: S.arms, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0, S.hop), crouch: Math.max(this.mk?.snipe || 0, S.crouch) });
+    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.waist + S.twist, dir: angDiff(this.yaw, body), step: S.step, arms: S.arms, since: (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w?.fireT !== undefined ? g.time - w.fireT : 9; }, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0, S.hop), crouch: Math.max(this.mk?.snipe || 0, S.crouch) });
     animateWeapons(m, g.time, dt, (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w && w.fireT !== undefined ? g.time - w.fireT : 9; });
     // 대시: 앞으로 확 숙였다가 복귀 / 사격 반동: 상체가 뒤로 젖혀짐
     this.dashLean = Math.max(0, (this.dashLean || 0) - dt * 4);
@@ -497,7 +499,7 @@ export class Player {
       const si = m.slotInfo[w.slot];
       if (!si) continue;
       if (w.id !== 'saber') si.inner.position[2] = -(w.kick || 0) * 0.5;
-      if (w.id === 'saber' || w.id === 'rod') si.inner.rotation[1] = w.slot === S.slot ? S.hand : 0;
+      if (w.id === 'saber' || w.id === 'rod') { si.inner.rotation[1] = w.slot === S.slot ? S.hand : 0; si.inner.rotation[0] = w.slot === S.slot ? S.pitch : 0; }
       // 어깨/등/허리 포는 목표 쪽으로 돌았다가 쉴 때 천천히 앞으로 돌아온다. 머리 쪽으로 돌 때는 살짝 들어 올려 넘긴다
       if (SWIVEL.has(w.id) && !w.slot.startsWith('arm')) {
         const busy = g.time - (w.trackT ?? -9) < 0.6, goal = busy ? angDiff(w.trackYaw, this.aimYaw) : 0;
