@@ -187,6 +187,8 @@ export class Flow {
         for (let j = Math.max(0, Math.floor(c.z + hz - rr)); j <= Math.min(this.nz - 1, Math.ceil(c.z + hz + rr)); j++)
           if (Math.hypot(i + 0.5 - hx - c.x, j + 0.5 - hz - c.z) < rr) this.solid[i + j * this.nx] = 1;
     }
+    // 테두리에 붙은 칸은 실제로 설 수 없다 (rooms.js clamp). 길로 치면 벽 끝과 테두리 사이로 가려다 구석에 낀다
+    for (let i = 0; i < this.nx; i++) for (let j = 0; j < this.nz; j++) if (Math.abs(i + 0.5 - hx) > hx - 0.7 || Math.abs(j + 0.5 - hz) > hz - 0.7) this.solid[i + j * this.nx] = 1;
     this.ready = false; this.t = 0;
   }
   // 부서진 엄폐물 자리를 다시 길로

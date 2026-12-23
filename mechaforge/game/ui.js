@@ -51,7 +51,7 @@ function start() {
     cl.toggle('ui-portrait', H > W); cl.toggle('ui-touch', coarse);
   };
   layout();
-  addEventListener('resize', layout);
+  addEventListener('resize', () => { layout(); if (!$('boss').hidden) fitBoss(); });
   let bannerT = 0, toastT = 0, frameN = 0, cutT = 0, cutBusy = 0, lowOn = false;
   const introQ = []; let introOn = false;
   const icon = (name, u = 2) => (name ? `<img class="px-img" alt="" src="${pixURL(name, u)}">` : '');
@@ -107,6 +107,15 @@ function start() {
     for (const id of ids) { const el = $(id); if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height && r.top < innerHeight * 0.5 && r.right > x0 && r.left < x1) t = Math.max(t, r.bottom); }
     return t;
   };
+  // 보스 체력 막대: 좁은 가로 화면에서 내 체력/오른쪽 단추와 겹치면 그 사이 빈자리에 맞춘다
+  const fitBoss = () => {
+    const el = $('boss'); el.style.left = el.style.width = '';
+    const b = el.getBoundingClientRect(), h = $('hpbox').getBoundingClientRect(), r = $('side').getBoundingClientRect();
+    const L = h.right + 6, R = r.left - 6;
+    if (b.top >= Math.max(h.bottom, r.bottom) - 2 || (b.left >= L && b.right <= R) || R - L < 90) return; // 아래 줄에 있거나 안 겹침
+    const w = Math.min(b.width, R - L), x = Math.max(L + w / 2, Math.min(R - w / 2, innerWidth / 2));
+    el.style.left = `${x / uiz}px`; el.style.width = `${w / uiz}px`;
+  };
   const clearFeed = () => { for (const f of feed) f.el.remove(); feed.length = 0; bannerQ.length = 0; };
   const FIELD = new Set(['play', 'install', 'levelup', 'transition', 'dying']);
   // ---- 띠 배너 (위쪽): 한 번에 하나, 적어도 0.9초는 보이고 다음 것으로 ----
@@ -143,9 +152,10 @@ function start() {
     hurtFlash() { const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 200); },
     fade(on) { $('fade').classList.toggle('on', on); if (on) introQ.length = 0; }, // 지난 방의 적 소개가 다음 방까지 밀리지 않게
     bossBar(k, name) {
-      $('boss').hidden = k <= 0;
+      const was = $('boss').hidden; $('boss').hidden = k <= 0;
       $('hud').classList.toggle('bossing', k > 0); document.body.classList.toggle('bossing', k > 0);
       if (name) $('bossname').textContent = name;
+      if (k > 0 && was) fitBoss();
       $('bossfill').style.width = `${Math.max(0, k) * 100}%`;
     },
     roomInfo(rooms) {
@@ -270,6 +280,7 @@ function start() {
     frame(g) {
       const dt = 1 / 60;
       tickFeed(dt);
+      if (g.frame % 60 === 0 && !$('boss').hidden && document.documentElement.classList.contains('ui-narrow')) fitBoss(); // 처치 수 자릿수가 늘면 다시
       bannerAge += dt;
       if (bannerT > 0 && (bannerT -= dt) <= 0) $('banner').hidden = true;
       if (bannerQ.length && (bannerT <= 0 || bannerAge > 0.9)) showBanner(bannerQ.shift());
