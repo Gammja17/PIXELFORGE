@@ -782,8 +782,9 @@ function start() {
   // 격납고 아랫줄: 최고 기록 + 업적 버튼 + 출격 버튼의 위협 표시
   function renderRecord() {
     const b = game.best, M = game.meta;
-    const best = M.bestThreat > 0 ? `최고 위협 ${M.bestThreat}점 격파. ` : b.win ? '타이탄 격파 기록 있음. ' : b.depth ? `최고 기록: 방 ${b.depth}개 돌파. ` : '';
-    $('besttext').textContent = `${best}${coarse ? '폰을 가로로 들고: 왼쪽 드래그로 이동, 오른쪽 버튼으로 공격, 특수기, 대시' : 'Enter 키로 출격, 마우스로 조준'}`;
+    // 최고 기록: 그림 + 숫자만 (위협 등급 > 보스 격파 > 돌파한 방)
+    const best = M.bestThreat > 0 ? ['i_warn', `위협 ${M.bestThreat}`] : b.win ? ['i_skull', '보스 격파'] : b.depth ? ['i_door', `방 ${b.depth}`] : null;
+    $('besttext').innerHTML = best ? `<span title="최고 기록">BEST ${icon(best[0], 2)}${best[1]}</span>` : '';
     $('achbtn').innerHTML = `${icon('trophy', 2)}<span>${M.achCount}/${ACHIEVEMENTS.length}</span>`; $('achbtn').title = '업적'; $('achbtn').setAttribute('aria-label', `업적 ${M.achCount}/${ACHIEVEMENTS.length}`); $('achbtn').classList.add('icb');
     $('launch').innerHTML = M.threat ? `출격 ▶<small>위협 ${M.threat}</small>` : '출격 ▶';
   }
