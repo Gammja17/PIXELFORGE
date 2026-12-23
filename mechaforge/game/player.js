@@ -317,7 +317,7 @@ export class Player {
     this.invuln = 1.0; this.hitFlash = 0.18;
     const l = Math.hypot(dx, dz) || 1, kr = 1 - this.stats.knockResist;
     this.kick((dx / l) * 9 * kr, (dz / l) * 9 * kr);
-    fx.number([this.x, 2.4, this.z], d, { color: [1, 0.3, 0.3], big: true });
+    fx.number([this.x, 2.4, this.z], d, { color: [1, 0.3, 0.3], big: true, pin: true });
     g.sfx.play('hurt');
     fx.hitSpark([this.x, 1.3, this.z], [1, 0.4, 0.3], 8);
     // 내가 맞은 건 확실하게: 붉은 8갈래 섬광 + 충격 고리

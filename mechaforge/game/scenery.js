@@ -257,7 +257,7 @@ export function styleFor(ctx) {
         // 배양 캡슐
         (x, z) => { block3(x, z, 0, [[0, 1.5, 1.5, 0.4], [0.3, 1.4, 1.4, 0.4], [0.4, 1.1, 1.1, 0.3]], [0.46, 0.48, 0.57]); add(glow, Geometry.cylinder(0.42, 0.42, 1.2, 9, lit(Z.stone[1], 0.42)), [x, 0.4, z]); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.78; add(geo, box(0.12, 1.3, 0.12, [0.7, 0.72, 0.8]), [x + Math.sin(a) * 0.5, 0.36, z + Math.cos(a) * 0.5]); } block3(x, z, 0, [[1.6, 1.2, 1.2, 0.35], [1.85, 0.9, 0.9, 0.3]], [0.46, 0.48, 0.57]); light(x, 1.2, z, Z.stone[1], 4, 0.6); block(x, z, 0.8); },
         // 통신 안테나 접시
-        (x, z) => { block3(x, z, 0, [[0, 1.2, 1.2, 0.3], [0.3, 1, 1, 0.3]], [0.42, 0.44, 0.52]); add(geo, Geometry.cylinder(0.12, 0.16, 0.9, 6, GREY), [x, 0.3, z]); const d = new Geometry(), e = new Geometry(); add(d, Geometry.cylinder(0.85, 0.25, 0.3, 10, [0.84, 0.86, 0.92]), [0, 0.1, 0], [0.9, 0, 0]); seg(d, [0, 0.2, 0.1], [0, 0.65, 0.75], 0.05, 0.05, GREY); add(e, Geometry.icosphere(0.1, 0, [1, 0.4, 0.4]), [0, 0.68, 0.78]); ctx.anim(d, e, [x, 1.15, z], (o, t) => { o.rotation = [0, Math.sin(t * 0.5) * 1.4, 0]; }); block(x, z, 0.75); },
+        (x, z) => { block3(x, z, 0, [[0, 1.2, 1.2, 0.3], [0.3, 1, 1, 0.3]], [0.42, 0.44, 0.52]); add(geo, Geometry.cylinder(0.12, 0.16, 0.9, 6, GREY), [x, 0.3, z]); const d = new Geometry(), e = new Geometry(); const D = dishGeo(0.85, [0.7, 0.73, 0.82], Z.stone[0]), tip = new Geometry(); add(d, D, [0, 0.1, 0], [0.85, 0, 0]); add(tip, Geometry.icosphere(0.11, 0, [1, 0.4, 0.4]), [0, 0.74, 0]); add(e, tip, [0, 0.1, 0], [0.85, 0, 0]); ctx.anim(d, e, [x, 1.15, z], (o, t) => { o.rotation = [0, Math.sin(t * 0.5) * 1.4, 0]; }); block(x, z, 0.75); },
       ],
       // 반응로: 고리 셋이 서로 다른 축으로 돈다
       landmark(x, z) {
@@ -277,6 +277,18 @@ export function styleFor(ctx) {
     },
   };
   return { ...S[zone], rock: rockAt };
+}
+// 오목한 접시 안테나: 안쪽으로 파인 판 + 테두리 + 세 다리로 받친 수신기 (+Y 를 바라본다)
+function dishGeo(R, c, rim) {
+  const g = new Geometry(), n = 14, P = (r, y, t) => [Math.cos(t) * r, y, Math.sin(t) * r], step = [[0.1, 0, 0.45], [0.5, 0.07, 0.72], [0.86, 0.24, 0.98], [1, 0.36, 0]];
+  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, [r0, y0, q] = step[k], [r1, y1] = step[k + 1], col = lit(c, q * (i % 2 ? 1 : 0.9));
+    g.quad(P(r0 * R, y0 * R, b), P(r0 * R, y0 * R, a), P(r1 * R, y1 * R, a), P(r1 * R, y1 * R, b), col); g.quad(P(r0 * R, y0 * R - 0.05, a), P(r0 * R, y0 * R - 0.05, b), P(r1 * R, y1 * R - 0.05, b), P(r1 * R, y1 * R - 0.05, a), STEEL);
+    if (k === 2) g.quad(P(R * 1.02, y1 * R - 0.07, b), P(R * 1.02, y1 * R - 0.07, a), P(R * 1.02, y1 * R + 0.04, a), P(R * 1.02, y1 * R + 0.04, b), rim), g.quad(P(R * 0.94, y1 * R + 0.04, b), P(R * 1.02, y1 * R + 0.04, b), P(R * 1.02, y1 * R + 0.04, a), P(R * 0.94, y1 * R + 0.04, a), rim);
+  }
+  for (let i = 0; i < 3; i++) { const t = (i / 3) * TAU + 0.5; seg(g, P(R * 0.8, R * 0.24, t), [0, 0.7, 0], 0.045, 0.045, GREY); }
+  add(g, Geometry.cylinder(0.16, 0.2, 0.2, 8, STEEL), [0, -0.16, 0]);
+  return g;
 }
 // 수정/고드름: 가운데가 굵고 끝이 뾰족한 육각 결정 (바닥 y=0)
 function shard(r, h, c) { const g = new Geometry(); add(g, Geometry.cylinder(r, r * 0.7, h * 0.62, 5, c, { caps: false })); add(g, Geometry.cone(r, h * 0.38, 5, lit(c, 1.25)), [0, h * 0.62, 0]); return g; }

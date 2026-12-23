@@ -283,13 +283,22 @@ export class Fx {
     for (let i = 0; i < n; i++) this.smoke.emit({ position: [x + rr(-0.3, 0.3), 0.1, z + rr(-0.3, 0.3)], velocity: [rr(-0.6, 0.6), rr(0.2, 0.8), rr(-0.6, 0.6)], life: rr(0.4, 0.8), size: rr(2, 3), sizeEnd: 1, color, colorEnd: color.map((c) => c * 0.7), fadeIn: 0.15 });
   }
 
-  number(p, value, { color = [1, 1, 1], big = false, key = null } = {}) {
+  // 큰 숫자는 동시에 4개까지: 자리가 없으면 가장 약한 것을 작게 줄이고 들어간다
+  roomForBig(v) {
+    const L = this.numbers.filter((n) => n.big && !n.pin);
+    if (L.length < 4) return true;
+    const m = L.reduce((a, b) => (b.sum < a.sum ? b : a));
+    if (m.sum >= v) return false;
+    m.big = false; return true;
+  }
+  number(p, value, { color = [1, 1, 1], big = false, key = null, pin = false } = {}) {
     if (value < 0.5) return;
     // 같은 적을 연달아 때리면 숫자 하나에 더해 간다 (화면이 숫자로 덮이지 않게)
     const old = key && this.numbers.find((n) => n.key === key && n.t < 0.45);
-    if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.big = true; old.color = color; old.life = 0.9; } return; }
-    if (this.numbers.length > 24) this.numbers.shift();
-    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), sum: value, key, color, big, t: 0, life: big ? 0.9 : 0.6, vx: rr(-0.8, 0.8) });
+    if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.color = color; old.life = 0.9; old.big = old.big || this.roomForBig(old.sum); } return; }
+    if (this.numbers.length > 18) this.numbers.shift();
+    const life = big ? 0.9 : 0.6; if (big && !pin) big = this.roomForBig(value);
+    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), sum: value, key, color, big, pin, t: 0, life, vx: rr(-0.8, 0.8) });
   }
 
   update(dt, realDt) {

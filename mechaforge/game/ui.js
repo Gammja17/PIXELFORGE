@@ -562,29 +562,29 @@ function start() {
   const descOf = (T, id) => T.key === 'weapon' ? (id === 'missile' ? '어깨 자동 사격 + 주먹 3단 콤보' : WEAPONS[id].desc) : T.key === 'paint' ? '기체 색상' : T.table[id].desc;
   // 능력치 막대: 모든 조합의 최소~최대 기준
   const STAT_DEFS = [
-    ['내구', (s) => s.maxHp, (v) => v],
-    ['기동', (s) => s.speed, (v) => v.toFixed(1)],
-    ['장갑', (s) => s.armor, (v) => v],
-    ['화력', (s) => s.dmgMul, (v) => `×${v.toFixed(2)}`],
-    ['치명', (s) => s.crit, (v) => `${Math.round(v * 100)}%`],
-    ['대시', (s) => s.dashCharges + 1 / s.dashCd, (v, s) => `×${s.dashCharges}`],
+    ['내구', 'i_hp', (s) => s.maxHp, (v) => v],
+    ['기동', 'i_speed', (s) => s.speed, (v) => v.toFixed(1)],
+    ['장갑', 'i_shield', (s) => s.armor, (v) => v],
+    ['화력', 'i_dmg', (s) => s.dmgMul, (v) => `×${v.toFixed(2)}`],
+    ['치명', 'i_range', (s) => s.crit, (v) => `${Math.round(v * 100)}%`],
+    ['대시', 'i_dash', (s) => s.dashCharges + 1 / s.dashCd, (v, s) => `×${s.dashCharges}`],
   ];
   const range = STAT_DEFS.map(() => [Infinity, -Infinity]);
   for (const l of Object.keys(LEGS)) for (const f of Object.keys(FRAMES)) for (const h of Object.keys(HEADS)) {
     const st = computeStats({ legs: l, frame: f, head: h, modules: {} }, {});
-    STAT_DEFS.forEach(([, get], i) => { const v = get(st); range[i][0] = Math.min(range[i][0], v); range[i][1] = Math.max(range[i][1], v); });
+    STAT_DEFS.forEach(([, , get], i) => { const v = get(st); range[i][0] = Math.min(range[i][0], v); range[i][1] = Math.max(range[i][1], v); });
   }
   // 파일럿과 위협(취약 프레임)까지 반영한 출격 능력치
   const statsOf = (sel, pilot = game.meta.pilot) => applyStatMods(applyStatMods(computeStats({ legs: sel.legs, frame: sel.frame, head: sel.head, modules: {} }, {}), runMods(game.meta.threatSel, pilot).stats), archStatMods(sel.arch));
   function renderStats(preview, previewPilot = null) {
     const cur = statsOf(game.selection), pv = preview || previewPilot ? statsOf(preview || game.selection, previewPilot || game.meta.pilot) : null;
-    $('statline').innerHTML = STAT_DEFS.map(([name, get, fmtv], i) => {
+    $('statline').innerHTML = STAT_DEFS.map(([name, ic, get, fmtv], i) => {
       const [lo, hi] = range[i], k = (v) => Math.max(4, Math.min(100, 15 + 85 * ((v - lo) / (hi - lo || 1))));
       const v = get(cur), w = pv ? get(pv) : v;
       const cls = pv && w > v + 1e-6 ? 'up' : pv && w < v - 1e-6 ? 'down' : '';
       // 바뀌면: 겹치는 만큼은 평소 색, 늘거나 줄어드는 몫만 초록/빨강 칸으로
       const base = Math.min(k(v), k(w)), bar = cls ? `<em style="width:${base}%"></em><em class="d ${cls}" style="left:${base}%;width:${Math.max(3, Math.abs(k(w) - k(v)))}%"></em>` : `<em style="width:${k(w)}%"></em>`;
-      return `<div class="sbar${cls ? ' ch' : ''}"><span>${name}</span><i>${bar}</i><b class="${cls}">${fmtv(w, pv || cur)}${cls === 'up' ? '▲' : cls === 'down' ? '▼' : ''}</b></div>`;
+      return `<div class="sbar${cls ? ' ch' : ''}"><span>${icon(ic, 1)}${name}</span><i>${bar}</i><b class="${cls}">${fmtv(w, pv || cur)}${cls === 'up' ? '▲' : cls === 'down' ? '▼' : ''}</b></div>`;
     }).join('');
   }
   // ---- 부위 이름표: 기체 오른쪽에 세로로 늘어놓고 선으로 연결 ----

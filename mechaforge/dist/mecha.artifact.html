@@ -261,7 +261,7 @@
   .ui-vshort { --hpw: clamp(372px, 47vw, 420px); }
   /* 판 높이는 화면 가득이되 너무 길어지지 않게 (빈칸이 커지지 않게), 세로 가운데 */
   #hangar { place-items: center start; pointer-events: none; }
-  #hangar > .modal { height: 100%; max-height: 520px; }
+  #hangar > .modal { height: 100%; max-height: 536px; }
   #hangar .modal { pointer-events: auto; width: var(--hpw); max-width: none; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow-y: auto; scrollbar-width: thin; position: relative;
     border: 1px solid #3a4158; border-image: none; background: rgba(9, 11, 17, .88); box-shadow: 0 0 0 1px #000, 0 4px 0 rgba(0, 0, 0, .4); }
   .hhead { display: flex; align-items: center; gap: 8px; }
@@ -919,6 +919,9 @@
   body:has(#paused:not([hidden]), #station:not([hidden]), #levelup:not([hidden])) #pad { visibility: hidden; } /* 창이 떠 있으면 조작 버튼은 숨긴다 */
   /* 아주 낮은 폰 가로 화면: 소개 카드를 왼쪽 아래로 (오른쪽 위 단추, 콤보와 겹치지 않게) */
   @media (pointer: coarse) and (max-height: 345px) and (orientation: landscape) { #intro { right: auto !important; left: calc(var(--sal) + 8px); top: auto !important; bottom: calc(var(--sab) + 8px) !important; } }
+  /* 격납고 능력치: 아이콘 + 이름 */
+  .sbar { grid-template-columns: 44px 1fr 46px; } .ui-vshort .sbar { grid-template-columns: 42px 1fr 38px; }
+  .sbar span { display: flex; align-items: center; gap: 4px; white-space: nowrap; } .sbar span img { width: 14px; height: 14px; object-fit: contain; }
 </style>
 
 <canvas id="view" tabindex="0" aria-label="메카포지 전투 화면"></canvas>
@@ -3733,7 +3736,7 @@ function styleFor(ctx) {
         // 배양 캡슐
         (x, z) => { block3(x, z, 0, [[0, 1.5, 1.5, 0.4], [0.3, 1.4, 1.4, 0.4], [0.4, 1.1, 1.1, 0.3]], [0.46, 0.48, 0.57]); add(glow, Geometry.cylinder(0.42, 0.42, 1.2, 9, lit(Z.stone[1], 0.42)), [x, 0.4, z]); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.78; add(geo, box(0.12, 1.3, 0.12, [0.7, 0.72, 0.8]), [x + Math.sin(a) * 0.5, 0.36, z + Math.cos(a) * 0.5]); } block3(x, z, 0, [[1.6, 1.2, 1.2, 0.35], [1.85, 0.9, 0.9, 0.3]], [0.46, 0.48, 0.57]); light(x, 1.2, z, Z.stone[1], 4, 0.6); block(x, z, 0.8); },
         // 통신 안테나 접시
-        (x, z) => { block3(x, z, 0, [[0, 1.2, 1.2, 0.3], [0.3, 1, 1, 0.3]], [0.42, 0.44, 0.52]); add(geo, Geometry.cylinder(0.12, 0.16, 0.9, 6, GREY), [x, 0.3, z]); const d = new Geometry(), e = new Geometry(); add(d, Geometry.cylinder(0.85, 0.25, 0.3, 10, [0.84, 0.86, 0.92]), [0, 0.1, 0], [0.9, 0, 0]); seg(d, [0, 0.2, 0.1], [0, 0.65, 0.75], 0.05, 0.05, GREY); add(e, Geometry.icosphere(0.1, 0, [1, 0.4, 0.4]), [0, 0.68, 0.78]); ctx.anim(d, e, [x, 1.15, z], (o, t) => { o.rotation = [0, Math.sin(t * 0.5) * 1.4, 0]; }); block(x, z, 0.75); },
+        (x, z) => { block3(x, z, 0, [[0, 1.2, 1.2, 0.3], [0.3, 1, 1, 0.3]], [0.42, 0.44, 0.52]); add(geo, Geometry.cylinder(0.12, 0.16, 0.9, 6, GREY), [x, 0.3, z]); const d = new Geometry(), e = new Geometry(); const D = dishGeo(0.85, [0.7, 0.73, 0.82], Z.stone[0]), tip = new Geometry(); add(d, D, [0, 0.1, 0], [0.85, 0, 0]); add(tip, Geometry.icosphere(0.11, 0, [1, 0.4, 0.4]), [0, 0.74, 0]); add(e, tip, [0, 0.1, 0], [0.85, 0, 0]); ctx.anim(d, e, [x, 1.15, z], (o, t) => { o.rotation = [0, Math.sin(t * 0.5) * 1.4, 0]; }); block(x, z, 0.75); },
       ],
       // 반응로: 고리 셋이 서로 다른 축으로 돈다
       landmark(x, z) {
@@ -3753,6 +3756,18 @@ function styleFor(ctx) {
     },
   };
   return { ...S[zone], rock: rockAt };
+}
+// 오목한 접시 안테나: 안쪽으로 파인 판 + 테두리 + 세 다리로 받친 수신기 (+Y 를 바라본다)
+function dishGeo(R, c, rim) {
+  const g = new Geometry(), n = 14, P = (r, y, t) => [Math.cos(t) * r, y, Math.sin(t) * r], step = [[0.1, 0, 0.45], [0.5, 0.07, 0.72], [0.86, 0.24, 0.98], [1, 0.36, 0]];
+  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, [r0, y0, q] = step[k], [r1, y1] = step[k + 1], col = lit(c, q * (i % 2 ? 1 : 0.9));
+    g.quad(P(r0 * R, y0 * R, b), P(r0 * R, y0 * R, a), P(r1 * R, y1 * R, a), P(r1 * R, y1 * R, b), col); g.quad(P(r0 * R, y0 * R - 0.05, a), P(r0 * R, y0 * R - 0.05, b), P(r1 * R, y1 * R - 0.05, b), P(r1 * R, y1 * R - 0.05, a), STEEL);
+    if (k === 2) g.quad(P(R * 1.02, y1 * R - 0.07, b), P(R * 1.02, y1 * R - 0.07, a), P(R * 1.02, y1 * R + 0.04, a), P(R * 1.02, y1 * R + 0.04, b), rim), g.quad(P(R * 0.94, y1 * R + 0.04, b), P(R * 1.02, y1 * R + 0.04, b), P(R * 1.02, y1 * R + 0.04, a), P(R * 0.94, y1 * R + 0.04, a), rim);
+  }
+  for (let i = 0; i < 3; i++) { const t = (i / 3) * TAU + 0.5; seg(g, P(R * 0.8, R * 0.24, t), [0, 0.7, 0], 0.045, 0.045, GREY); }
+  add(g, Geometry.cylinder(0.16, 0.2, 0.2, 8, STEEL), [0, -0.16, 0]);
+  return g;
 }
 // 수정/고드름: 가운데가 굵고 끝이 뾰족한 육각 결정 (바닥 y=0)
 function shard(r, h, c) { const g = new Geometry(); add(g, Geometry.cylinder(r, r * 0.7, h * 0.62, 5, c, { caps: false })); add(g, Geometry.cone(r, h * 0.38, 5, lit(c, 1.25)), [0, h * 0.62, 0]); return g; }
@@ -4206,13 +4221,22 @@ class Fx {
     for (let i = 0; i < n; i++) this.smoke.emit({ position: [x + rr(-0.3, 0.3), 0.1, z + rr(-0.3, 0.3)], velocity: [rr(-0.6, 0.6), rr(0.2, 0.8), rr(-0.6, 0.6)], life: rr(0.4, 0.8), size: rr(2, 3), sizeEnd: 1, color, colorEnd: color.map((c) => c * 0.7), fadeIn: 0.15 });
   }
 
-  number(p, value, { color = [1, 1, 1], big = false, key = null } = {}) {
+  // 큰 숫자는 동시에 4개까지: 자리가 없으면 가장 약한 것을 작게 줄이고 들어간다
+  roomForBig(v) {
+    const L = this.numbers.filter((n) => n.big && !n.pin);
+    if (L.length < 4) return true;
+    const m = L.reduce((a, b) => (b.sum < a.sum ? b : a));
+    if (m.sum >= v) return false;
+    m.big = false; return true;
+  }
+  number(p, value, { color = [1, 1, 1], big = false, key = null, pin = false } = {}) {
     if (value < 0.5) return;
     // 같은 적을 연달아 때리면 숫자 하나에 더해 간다 (화면이 숫자로 덮이지 않게)
     const old = key && this.numbers.find((n) => n.key === key && n.t < 0.45);
-    if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.big = true; old.color = color; old.life = 0.9; } return; }
-    if (this.numbers.length > 24) this.numbers.shift();
-    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), sum: value, key, color, big, t: 0, life: big ? 0.9 : 0.6, vx: rr(-0.8, 0.8) });
+    if (old) { old.sum += value; old.text = String(Math.round(old.sum)); old.t = Math.min(old.t, 0.06); if (big) { old.color = color; old.life = 0.9; old.big = old.big || this.roomForBig(old.sum); } return; }
+    if (this.numbers.length > 18) this.numbers.shift();
+    const life = big ? 0.9 : 0.6; if (big && !pin) big = this.roomForBig(value);
+    this.numbers.push({ p: [p[0] + rr(-0.3, 0.3), p[1] + 0.6, p[2] + rr(-0.3, 0.3)], text: String(Math.round(value)), sum: value, key, color, big, pin, t: 0, life, vx: rr(-0.8, 0.8) });
   }
 
   update(dt, realDt) {
@@ -8631,12 +8655,19 @@ const ENEMY_MODELS = {
     add(glow, Geometry.cone(0.36, 0.8, 6, C), [0, 1.65, 0]); add(glow, Geometry.cone(0.36, 0.66, 6, [1, 0.6, 1]), [0, 1.65, 0], [Math.PI, 0, 0]); around(3, (x, z, a) => cbox(glow, 0.09, 0.5, 0.06, C, [x * 0.42, 0.62, z * 0.42], [0, a, 0]), 1);
     return { g, glow, limbs: [{ geo: make((q) => { add(q, ring(0.68, 0.08, 0.07, 14, [0.62, 0.4, 0.7])); around(4, (x, z, a) => cbox(q, 0.16, 0.14, 0.12, OCHRE, [x * 0.64, 0.03, z * 0.64], [0, a, 0])); }), kind: 'rotor', at: [{ p: [0, 1.3, 0] }, { p: [0, 1.9, 0], s: -1 }], rate: 1.5 }] };
   },
+  // 황금 수송선: 조종석이 달린 뼈대에 금빛 화물통 넷을 매달고 난다
   cargo() {
-    const [g, glow] = G2();
-    put(g, [[-0.64, 0.8, 1.0], [-0.52, 0.94, 1.14], [-0.02, 0.94, 1.14], [0.06, 0.8, 1.0]], YEL, [0, 0.36, 0]); for (const z of [-0.3, 0.3]) cbox(g, 1.0, 0.6, 0.1, GUN, [0, 0.05, z]); cbox(g, 0.3, 0.3, 0.05, CREAM, [0, 0.06, 0.58]);
-    for (const s of S2) for (const z of [-0.5, 0.5]) { seg(g, [s * 0.36, 0.4, z * 0.7], [s * 0.66, 0.46, z * 1.1], 0.07, 0.08, STEEL); add(g, ring(0.26, 0.035, 0.05, 10, OCHRE), [s * 0.66, 0.46, z * 1.1]); }
-    cbox(glow, 0.2, 0.06, 0.05, [1, 0.9, 0.3], [0, 0.06, 0.61]); cbox(glow, 0.06, 0.2, 0.05, [1, 0.9, 0.3], [0, 0.06, 0.61]); for (const s of S2) cbox(glow, 0.1, 0.07, 0.05, [1, 0.95, 0.6], [s * 0.34, -0.1, 0.58]);
-    return { g, glow, limbs: [{ geo: rotorGeo(0.22, 3, CREAM, 0.07), kind: 'rotor', at: S2.flatMap((s) => [-0.55, 0.55].map((z) => ({ p: [s * 0.66, 0.5, z] }))), rate: 32 }] };
+    const [g, glow] = G2(), GOLD = [1, 0.76, 0.2];
+    zloft(g, [[-0.72, 0.16, 0.14, 0.3], [-0.5, 0.3, 0.24, 0.4], [0.4, 0.34, 0.28, 0.4], [0.66, 0.44, 0.36, 0.5]], STEEL, [0, 0.4, 0]);                       // 등뼈
+    zloft(g, [[0.6, 0.5, 0.42, 0.5], [0.86, 0.46, 0.38, 0.6], [1.02, 0.24, 0.2, 0.6, -0.06]], CREAM, [0, 0.36, 0]); zloft(g, [[0.78, 0.4, 0.2, 0.5], [0.99, 0.2, 0.12, 0.5]], [0.2, 0.34, 0.5], [0, 0.48, 0]); // 조종석
+    for (const s of S2) for (const z of [-0.36, 0.26]) {
+      zcyl(g, 0.27, 0.5, GOLD, [s * 0.33, 0.06, z - 0.25], 8); for (const e of [-0.24, 0.16]) zcyl(g, 0.3, 0.08, OCHRE, [s * 0.33, 0.06, z + e], 8);      // 화물통 + 테
+      cbox(glow, 0.14, 0.05, 0.14, [1, 0.95, 0.55], [s * 0.36, 0.33, z], [0, 0.785, 0]);
+    }
+    fin(g, 0.36, 0.3, 0.06, GOLD, [0, 0.48, -0.6], [-0.3, 0, 0], 0.4); for (const s of S2) fin(g, 0.3, 0.22, 0.05, CREAM, [s * 0.06, 0.42, -0.62], [0, 0, -s * 1.3], 0.5);
+    for (const s of S2) for (const z of [-0.62, 0.62]) { seg(g, [s * 0.12, 0.44, z * 0.6], [s * 0.76, 0.52, z], 0.08, 0.1, STEEL); add(g, ring(0.3, 0.045, 0.1, 12, OCHRE), [s * 0.78, 0.48, z]); }
+    for (const s of S2) cbox(glow, 0.09, 0.06, 0.06, [1, 0.95, 0.6], [s * 0.12, 0.28, 1.0]);
+    return { g, glow, limbs: [{ geo: rotorGeo(0.25, 3, CREAM, 0.08), kind: 'rotor', at: S2.flatMap((s) => [-0.62, 0.62].map((z) => ({ p: [s * 0.78, 0.54, z] }))), rate: 32 }] };
   },
   // ---------- 중간 보스 ----------
   // 워든: 겹겹이 쌓은 포대 탑, 네 포신 고리가 돈다
@@ -11322,7 +11353,7 @@ class Player {
     this.invuln = 1.0; this.hitFlash = 0.18;
     const l = Math.hypot(dx, dz) || 1, kr = 1 - this.stats.knockResist;
     this.kick((dx / l) * 9 * kr, (dz / l) * 9 * kr);
-    fx.number([this.x, 2.4, this.z], d, { color: [1, 0.3, 0.3], big: true });
+    fx.number([this.x, 2.4, this.z], d, { color: [1, 0.3, 0.3], big: true, pin: true });
     g.sfx.play('hurt');
     fx.hitSpark([this.x, 1.3, this.z], [1, 0.4, 0.3], 8);
     // 내가 맞은 건 확실하게: 붉은 8갈래 섬광 + 충격 고리
@@ -16491,29 +16522,29 @@ function start() {
   const descOf = (T, id) => T.key === 'weapon' ? (id === 'missile' ? '어깨 자동 사격 + 주먹 3단 콤보' : WEAPONS[id].desc) : T.key === 'paint' ? '기체 색상' : T.table[id].desc;
   // 능력치 막대: 모든 조합의 최소~최대 기준
   const STAT_DEFS = [
-    ['내구', (s) => s.maxHp, (v) => v],
-    ['기동', (s) => s.speed, (v) => v.toFixed(1)],
-    ['장갑', (s) => s.armor, (v) => v],
-    ['화력', (s) => s.dmgMul, (v) => `×${v.toFixed(2)}`],
-    ['치명', (s) => s.crit, (v) => `${Math.round(v * 100)}%`],
-    ['대시', (s) => s.dashCharges + 1 / s.dashCd, (v, s) => `×${s.dashCharges}`],
+    ['내구', 'i_hp', (s) => s.maxHp, (v) => v],
+    ['기동', 'i_speed', (s) => s.speed, (v) => v.toFixed(1)],
+    ['장갑', 'i_shield', (s) => s.armor, (v) => v],
+    ['화력', 'i_dmg', (s) => s.dmgMul, (v) => `×${v.toFixed(2)}`],
+    ['치명', 'i_range', (s) => s.crit, (v) => `${Math.round(v * 100)}%`],
+    ['대시', 'i_dash', (s) => s.dashCharges + 1 / s.dashCd, (v, s) => `×${s.dashCharges}`],
   ];
   const range = STAT_DEFS.map(() => [Infinity, -Infinity]);
   for (const l of Object.keys(LEGS)) for (const f of Object.keys(FRAMES)) for (const h of Object.keys(HEADS)) {
     const st = computeStats({ legs: l, frame: f, head: h, modules: {} }, {});
-    STAT_DEFS.forEach(([, get], i) => { const v = get(st); range[i][0] = Math.min(range[i][0], v); range[i][1] = Math.max(range[i][1], v); });
+    STAT_DEFS.forEach(([, , get], i) => { const v = get(st); range[i][0] = Math.min(range[i][0], v); range[i][1] = Math.max(range[i][1], v); });
   }
   // 파일럿과 위협(취약 프레임)까지 반영한 출격 능력치
   const statsOf = (sel, pilot = game.meta.pilot) => applyStatMods(applyStatMods(computeStats({ legs: sel.legs, frame: sel.frame, head: sel.head, modules: {} }, {}), runMods(game.meta.threatSel, pilot).stats), archStatMods(sel.arch));
   function renderStats(preview, previewPilot = null) {
     const cur = statsOf(game.selection), pv = preview || previewPilot ? statsOf(preview || game.selection, previewPilot || game.meta.pilot) : null;
-    $('statline').innerHTML = STAT_DEFS.map(([name, get, fmtv], i) => {
+    $('statline').innerHTML = STAT_DEFS.map(([name, ic, get, fmtv], i) => {
       const [lo, hi] = range[i], k = (v) => Math.max(4, Math.min(100, 15 + 85 * ((v - lo) / (hi - lo || 1))));
       const v = get(cur), w = pv ? get(pv) : v;
       const cls = pv && w > v + 1e-6 ? 'up' : pv && w < v - 1e-6 ? 'down' : '';
       // 바뀌면: 겹치는 만큼은 평소 색, 늘거나 줄어드는 몫만 초록/빨강 칸으로
       const base = Math.min(k(v), k(w)), bar = cls ? `<em style="width:${base}%"></em><em class="d ${cls}" style="left:${base}%;width:${Math.max(3, Math.abs(k(w) - k(v)))}%"></em>` : `<em style="width:${k(w)}%"></em>`;
-      return `<div class="sbar${cls ? ' ch' : ''}"><span>${name}</span><i>${bar}</i><b class="${cls}">${fmtv(w, pv || cur)}${cls === 'up' ? '▲' : cls === 'down' ? '▼' : ''}</b></div>`;
+      return `<div class="sbar${cls ? ' ch' : ''}"><span>${icon(ic, 1)}${name}</span><i>${bar}</i><b class="${cls}">${fmtv(w, pv || cur)}${cls === 'up' ? '▲' : cls === 'down' ? '▼' : ''}</b></div>`;
     }).join('');
   }
   // ---- 부위 이름표: 기체 오른쪽에 세로로 늘어놓고 선으로 연결 ----
