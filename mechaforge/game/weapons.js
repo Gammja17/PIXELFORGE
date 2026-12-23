@@ -391,7 +391,7 @@ export class Shots {
   add(o) { if (this.list.length < 480) this.list.push({ pierce: 0, knock: 2, r: 0.25, life: 1, hit: null, src: this.game.dmgSrc, ...o }); }
 
   enemyShot(x, y, z, vx, vz, dmg, kind = 'shell') {
-    if (this.enemyList.length >= 290) return;
+    if (this.enemyList.length >= 290 || this.game.enemies.wreck || this.game.state === 'victoryWait') return; // 최종 보스가 쓰러진 뒤에는 아무도 쏘지 않는다
     this.enemyList.push({ x, y, z, vx, vz, dmg, kind, life: 4, t: 0 });
     this.game.sfx.play('eshot');
   }

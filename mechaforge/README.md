@@ -112,6 +112,6 @@
 
 ## 에셋 출처 / 라이선스
 게임 안 `크레딧` 버튼과 `assets/CREDITS.md`(효과음 파일별 원작자 표) 참고.
-- 효과음: Open Realms of Stars(https://github.com/tuomount/Open-Realms-of-Stars) 수록 원본을 잘라 씀. Michel Baradari, Lee Barkovich, Tim Mortimer, Little Robot Sound Factory, colmmullally, Erokia, Tuomo Untinen 등 **CC BY 3.0**(저작자 표시 의무), 기관총(mg1~3)은 Michael Klier **CC BY-SA 3.0**, 나머지 Bart, Joth, NenadSimic, BLACK LODGE GAMES, Rubberduck 등 CC0. 승리/패배 징글은 Kenney "Music Jingles"(CC0).
+- 효과음: Open Realms of Stars(https://github.com/tuomount/Open-Realms-of-Stars) 수록 원본을 잘라 씀. Michel Baradari, Lee Barkovich, Tim Mortimer, Little Robot Sound Factory, colmmullally, Erokia, Tuomo Untinen 등 **CC BY 3.0**(저작자 표시 의무), 기관총(mg1~3)은 직접 합성(`tools/make-mg.py`), 나머지 Bart, Joth, NenadSimic, BLACK LODGE GAMES, Rubberduck 등 CC0. 승리/패배 징글은 Kenney "Music Jingles"(CC0).
 - 음악: Juhani Junkala, "5 Chiptunes (Action)" (OpenGameArt, CC0)
 - 글꼴: Galmuri11 Bold (quiple, SIL OFL 1.1)

@@ -303,7 +303,7 @@ export class Enemies {
     g.ui.enemyIntro?.(V.id, true);
   }
 
-  // 타이탄이 처음 쓰러지면: 다리가 터져 나가고 비행 코어 MK-II 로 재기동 (체력 55% 로 다시)
+  // 최종 보스가 처음 쓰러지면: 다리가 터져 나가고 비행 코어 MK-II 로 재기동 (체력 55% 로 다시)
   rebirth(B) {
     const g = this.game, fx = g.fx;
     B.reborn = true; B.inv = true; B.hp = 1; B.state = 'reborn'; B.st = 0; B.kx = B.kz = 0; B.vy = 0; B.y = 0;
@@ -332,6 +332,55 @@ export class Enemies {
       B.inv = false; B.maxHp *= 0.55; B.hp = B.maxHp; B.state = 'walk'; B.st = 0; B.pattern = 0; B.flash = 0;
       g.ui.bossBar(1, B.V.mk2); g.ui.banner(`${B.V.mk2} 기동!`, true, 'boss'); g.sfx.play('overdrive');
     }
+  }
+
+  // ---- 최종 보스 격파: 탄막이 꺼지고 → 무릎 꿇고 곳곳이 터지다가 → 크게 폭발한다 ----
+  startWreck(B) {
+    const g = this.game, fx = g.fx, L = g.shots.enemyList;
+    // 남은 탄은 그 자리에서 흩어진다
+    L.forEach((s, i) => { if (i < 150) fx.shrapnel([s.x, s.y, s.z], 2, [[1, 1, 1], [1, 0.8, 0.4], [1, 0.4, 0.25]], { speed: [1, 4], up: [1, 3], life: [0.2, 0.45] }); });
+    L.length = 0; this.tracks = []; this.strikes = []; this.blasts = []; this.hazards.flush();
+    this.wreck = { B, t: 0, next: 0, y0: B.y || 0 };
+    fx.explosion(B.x, 1.8 + (B.y || 0), B.z, 1.8, { color: [1, 0.55, 0.3] });
+    g.sfx.play('bigboom'); fx.addTrauma(0.7); g.hitStop(0.18);
+  }
+  updateWreck(dt) {
+    const W = this.wreck, g = this.game, fx = g.fx;
+    if (!W) return;
+    const B = W.B, m = B.mech, END = 1.0, k = Math.min(1, W.t / END), S = B.V.scale;
+    W.t += dt; W.next -= dt;
+    // 떠 있던 기체는 떨어지고, 다리가 풀리며 앞으로 기운다. 끝으로 갈수록 떨림과 번쩍임이 빨라진다
+    B.y = W.y0 * Math.max(0, 1 - (W.t / 0.35) ** 2);
+    const q = 1 - (1 - k) ** 3, sh = 0.05 + k * 0.1;
+    animateMech(m, B.anim, { move: 0, dt, t: g.time, legs: B.legs || 'walker', aimRel: 0, crouch: 1.6 * q });
+    m.root.position = [B.x + (Math.random() - 0.5) * sh, B.y, B.z + (Math.random() - 0.5) * sh];
+    m.root.rotation = [0, B.yaw, 0.1 * q];
+    m.upper.rotation[0] = 0.42 * q; m.head.rotation[0] = 0.35 * q;
+    const f = Math.sin(W.t * W.t * 60) > 0.2;
+    for (const mesh of m.meshes) { mesh.material.emissive = f ? 0.35 + k * 0.5 : 0; mesh.material.color = f ? [2, 1.5 + k * 0.5, 1.2 + k * 0.8] : [0.7, 0.66, 0.66]; }
+    if (W.next <= 0) {
+      W.next = 0.13 - k * 0.07;
+      const P = [B.x + (Math.random() - 0.5) * 1.5 * S, B.y + (0.5 + Math.random() * 1.5) * S, B.z + (Math.random() - 0.5) * 1.5 * S];
+      fx.fireball(P, 0.8); fx.streaks(P, 5, [1, 0.7, 0.3], { speed: [8, 15], life: 0.25 }); fx.chunk(...P, m.paint.main, 7);
+      fx.light(P, [1, 0.6, 0.3], 4, 0.8, 0.12); fx.addTrauma(0.08); g.sfx.play('boom', { vol: 0.8 });
+    }
+    if (W.t < END) return;
+    // 대폭발: 섬광 → 겹겹이 퍼지는 불덩이와 충격파 → 장갑 조각과 연기
+    this.wreck = null;
+    g.scene.remove(m.root);
+    const C = [B.x, 1.1 * S, B.z], A = m.paint.acc || [1, 0.6, 0.3];
+    fx.explosion(B.x, 1, B.z, 3.4, { color: [1, 0.6, 0.25], debris: m.paint.main });
+    fx.starPx(C, 8, [1, 0.85, 0.45], 5, 0.35, 0.2); fx.starPx(C, 8, [1, 1, 0.9], 3, 0.25, 0.6);
+    fx.shrapnel(C, 90, [[1, 1, 0.85], [1, 0.8, 0.35], [1, 0.45, 0.15], [0.5, 0.2, 0.15]], { speed: [8, 24], size: [1, 3], up: [3, 13], life: [0.45, 1] });
+    fx.streaks(C, 26, [1, 0.75, 0.35], { speed: [14, 28], life: 0.4, up: 0.5 });
+    for (const [i, c] of [m.paint.main, m.paint.sub, m.paint.trim, A].entries()) for (let j = 0; j < 7; j++) { fx.chunk(B.x, 0.7 * S, B.z, c, 13); const d = fx.debris[fx.debris.length - 1]; d.s *= 1.5 + (i + j) % 3 * 0.7; d.v[1] += 3; }
+    for (let i = 0; i < 9; i++) fx.after(0.05 + i * 0.045, () => { const a = i * 2.4, r = 1 + i * 0.28; fx.fireball([B.x + Math.sin(a) * r, 0.8 + (i % 3) * 0.9, B.z + Math.cos(a) * r], 1.5 - i * 0.07); });
+    for (let i = 0; i < 3; i++) fx.after(i * 0.11, () => { fx.ring(B.x, 0.12 + i * 0.04, B.z, 6 + i * 3.5, i === 1 ? A : [1, 0.8, 0.45], 0.5); fx.shock(B.x, B.z, 5 + i * 3.5, i === 1 ? A : [1, 0.9, 0.6], 0.42); });
+    fx.after(0.32, () => { fx.explosion(B.x, 1.4, B.z, 2.2, { scorch: false }); g.sfx.play('bigboom', { pitch: 0.7 }); });
+    fx.scorchMark(B.x, B.z, 6); fx.light(C, [1, 0.75, 0.4], 14, 1.6, 0.6);
+    g.sfx.play('bigboom', { pitch: 0.8 }); fx.addTrauma(1); g.hitStop(0.16); g.slowMo(0.9);
+    g.ui.banner(`${B.V.short} 격파!`, false, 'trophy');
+    for (let i = 0; i < 30; i++) g.pickups.gem(B.x + (Math.random() - 0.5) * 5, B.z + (Math.random() - 0.5) * 5, 5);
   }
 
   // MK-II: 떠다니며 회전 레이저 우리, 미사일 비, 조여 오는 고리, 탄을 까는 돌진, 휘는 은하 나선
@@ -608,19 +657,10 @@ export class Enemies {
     g.onKill?.();
     if (g.dmgSrc && g.weapons.isManualId?.(g.dmgSrc)) g.weapons.overclock(); // 손으로 잡으면 자동 무기 재장전 당김
     if (e.boss) {
-      const B = e;
-      for (let i = 0; i < 6; i++) setTimeout(() => fx.explosion(B.x + (Math.random() - 0.5) * 3, 1 + Math.random() * 3, B.z + (Math.random() - 0.5) * 3, 1.6), i * 120);
-      fx.explosion(B.x, 2, B.z, 3.2, { color: [1, 0.55, 0.3] });
-      g.sfx.play('bigboom'); setTimeout(() => g.sfx.play('bigboom'), 300);
-      fx.addTrauma(1);
-      g.hitStop(0.2);
-      g.slowMo(1.4);
-      g.scene.remove(B.mech.root);
       this.boss = null;
       this.warn.visible = false;
       g.ui.bossBar(0);
-      g.ui.banner('타이탄 격파!', false, 'trophy');
-      for (let i = 0; i < 30; i++) g.pickups.gem(B.x + (Math.random() - 0.5) * 5, B.z + (Math.random() - 0.5) * 5, 5);
+      this.startWreck(e);
       return;
     }
     const T = e.T;
@@ -754,6 +794,7 @@ export class Enemies {
   update(dt) {
     const g = this.game, p = g.player, fx = g.fx, depth = Math.max(0, g.rooms.depth);
     if ((g.frame & 15) === 0 || !this.k.ok) this.k = { ...g.rooms.scale(), ok: true };
+    this.updateWreck(dt);
     this.updatePending(dt);
     this.grid.clear();
     for (const e of this.list) this.grid.insert(e);
@@ -1003,6 +1044,7 @@ export class Enemies {
     this.list = []; this.pending = []; this.blasts = []; this.guardian = null; this.mids = []; this.tracks = []; this.strikes = [];
     this.hazards.flush();
     if (this.boss) { this.game.scene.remove(this.boss.mech.root); this.boss = null; }
+    if (this.wreck) { this.game.scene.remove(this.wreck.B.mech.root); this.wreck = null; }
     this.warn.visible = false;
     this.render(0);
   }

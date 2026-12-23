@@ -18,7 +18,7 @@ import { LEGS, FRAMES, HEADS } from './parts.js';
 import { Flow } from './world.js';
 import { WEAPONS } from './weapons.js';
 
-export const PLAYTEST = true; // 결과 화면의 '테스트 기록 복사' 버튼. 정식 출시 때 false 로
+export const PLAYTEST = false; // 결과 화면의 '테스트 기록 복사' 버튼 (플레이테스트 때만 true)
 export const SURVEY_URL = ''; // 플레이테스트 설문 주소. 비어 있으면 결과 화면에 설문 버튼을 숨긴다
 const KEEP_RUNS = 50, KEEP_ERRORS = 30;
 const BENCH_SEC = 30;

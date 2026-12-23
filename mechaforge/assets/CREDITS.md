@@ -5,12 +5,12 @@
 
 # 효과음
 
-효과음 45개는 오픈소스 게임 Open Realms of Stars(https://github.com/tuomount/Open-Realms-of-Stars)의
+효과음 42개는 오픈소스 게임 Open Realms of Stars(https://github.com/tuomount/Open-Realms-of-Stars)의
 `src/main/resources/resources/sounds/*.wav` 원본을 `tools/make-sfx.py` 로 잘라(구간, 피치, 음량 조절) mp3 로 만든 것이고,
-승리/패배 징글 2개는 Kenney 에셋이에요. 원작자와 라이선스는 그 레포의 AUTHORS.md "Sounds by" 절을 기준으로 했고,
+승리/패배 징글 2개는 Kenney 에셋, 기관총 소리 3개(mg1~3)는 `tools/make-mg.py` 로 직접 합성한 소리예요. 원작자와 라이선스는 그 레포의 AUTHORS.md "Sounds by" 절을 기준으로 했고,
 어느 원본 파일이 어느 항목인지는 그 레포의 `SoundPlayer.java` 주석과 파일을 추가한 커밋으로 확인했어요 (2026-10-29 확인).
 
-CC BY 3.0 / CC BY-SA 3.0 효과음은 우리가 잘라 낸 변형본이에요 (원본에서 구간 자르기, 피치, 페이드, 음량).
+CC BY 3.0 효과음은 우리가 잘라 낸 변형본이에요 (원본에서 구간 자르기, 피치, 페이드, 음량).
 
 ## CC BY 3.0 (저작자 표시 의무) — https://creativecommons.org/licenses/by/3.0/
 
@@ -32,15 +32,6 @@ CC BY 3.0 / CC BY-SA 3.0 효과음은 우리가 잘라 낸 변형본이에요 (�
 | Tuomo Untinen | spike ("Bite, tentacle and spike sounds") | hit2 |
 | Tuomo Untinen | scanner ("Scanner overload sound") | tune |
 | Tuomo Untinen | gravity_ripper ("Gravity Ripper sound") | overdrive |
-
-## CC BY-SA 3.0 (저작자 표시 + 동일 조건 변경 허락) — https://creativecommons.org/licenses/by-sa/3.0/
-
-| 원작자 | 원본 (ORoS 항목) | 게임 효과음 |
-|---|---|---|
-| Michael Klier, "Futuristic Weapons / Assault Rifle" | machinegun | mg1, mg2, mg3 |
-
-주의: 이 셋은 CC BY-SA 라서 잘라 낸 효과음(mg1~3) 자체도 CC BY-SA 3.0 으로만 다시 배포할 수 있어요.
-게임 전체가 BY-SA 가 되는 건 아니지만(효과음을 묶어 넣은 것), 출시 전에 CC0/CC BY 기관총 소리로 바꾸는 게 깔끔해요.
 
 ## CC0 (퍼블릭 도메인) — https://creativecommons.org/publicdomain/zero/1.0/
 

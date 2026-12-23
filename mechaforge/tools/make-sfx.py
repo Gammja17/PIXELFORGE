@@ -1,11 +1,11 @@
-# Open Realms of Stars 사운드(CC BY 3.0 / CC BY-SA 3.0 / CC0, 파일별 원작자는 assets/CREDITS.md)를 잘라서 assets/sfx/*.mp3 로 만든다
+# Open Realms of Stars 사운드(CC BY 3.0 / CC0, 파일별 원작자는 assets/CREDITS.md)를 잘라서 assets/sfx/*.mp3 로 만든다
 #  사용: python3 tools/make-sfx.py <원본 sounds 폴더>
 import subprocess, sys, os
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sfx')
 # 이름: (원본, 시작초, 길이초, 피치배율)
 CUT = {
-  'mg1': ('machinegun', 0.03, 0.14, 1), 'mg2': ('machinegun', 0.30, 0.14, 1), 'mg3': ('machinegun', 0.62, 0.14, 1),
+  # mg1~3 은 make-mg.py 로 직접 합성한다
   'shotgun': ('plasma_cannon', 0, 0.55, 1), 'shotgun2': ('ion_cannon', 0, 0.5, 1),
   'missile': ('missile', 0, 0.7, 1),
   'beam': ('beam', 0, 0.9, 1), 'beam2': ('railgun', 0, 0.5, 1),

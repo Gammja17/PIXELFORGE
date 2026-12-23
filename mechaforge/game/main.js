@@ -385,9 +385,9 @@ export class Game {
   victory() {
     this.state = 'victoryWait';
     this.sfx.play('win'); this.sfx.music('ending');
-    this.slowMo(1.4);
+    this.slowMo(0.7);
     this.saveBest(true);
-    setTimeout(() => { this.state = 'victory'; this.ui.result(this.resultData(true)); }, 1600);
+    setTimeout(() => { this.state = 'victory'; this.ui.result(this.resultData(true)); }, 3400); // 보스가 터지는 연출(enemies.updateWreck)이 끝난 뒤
   }
   saveBest(win) {
     const d = this.rooms.depth;
@@ -451,6 +451,7 @@ export class Game {
 
     if (simDt > 0) {
       if (this.state === 'play') { this.updateCombo(simDt); this.time += simDt; p.update(simDt, input, ctl); this.archUpdate(simDt); this.weapons.update(simDt, ctl); this.rooms.update(simDt); }
+      if (this.state === 'victoryWait') { p.animate(simDt, 0); this.weapons.updateSmears(simDt); } // 휘두르던 자세를 풀고 선다
       this.enemies.update(simDt);
       this.shots.update(simDt);
       this.pickups.update(simDt);

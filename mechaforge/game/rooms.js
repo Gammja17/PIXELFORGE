@@ -61,7 +61,7 @@ export const REWARDS = {
   cargo:    { name: '황금 수송선', icon: 'cargo', desc: '경험치 + 정비 포인트' },
   guardian: { name: '구역 수호자', icon: 'boss', desc: '중간 보스 + 부품' },
   workshop: { name: '정비 드론 기지', icon: 'workshop', desc: '부품 강화, 분해, 수리' },
-  boss:     { name: '타이탄', icon: 'boss', desc: '최종 보스' },
+  boss:     { name: '최종 보스', icon: 'boss', desc: '최종 보스' },
   start:    { name: '출격', icon: 'part', desc: '' },
 };
 // 특수 방: 일반 전투 방(깊이 2부터)에 가끔 붙는다. 버티면 정비 포인트 +1

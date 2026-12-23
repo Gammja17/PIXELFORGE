@@ -15,7 +15,7 @@ export const THREATS = {
   nokit:   { name: '보급 차단', max: 1, pts: 2, icon: 't_nokit', desc: () => '수리 키트가 떨어지지 않고, 모든 수리량 -40%' },
   long:    { name: '장기전', max: 2, pts: 1, icon: 't_clock', desc: (n) => `전투 시간 +${n * 25}%` },
   fragile: { name: '취약 프레임', max: 2, pts: 1, icon: 'repair', desc: (n) => `내 최대 체력 -${n * 20}%` },
-  titan:   { name: '각성 거신', max: 2, pts: 1, icon: 'elite', desc: (n) => `수호자와 타이탄 체력 +${n * 40}%` },
+  titan:   { name: '각성 거신', max: 2, pts: 1, icon: 'elite', desc: (n) => `수호자와 최종 보스 체력 +${n * 40}%` },
 };
 export const THREAT_MAX = Object.values(THREATS).reduce((s, T) => s + T.max * T.pts, 0);
 export const threatScore = (sel = {}) => Object.entries(THREATS).reduce((s, [id, T]) => s + Math.min(T.max, sel[id] || 0) * T.pts, 0);
@@ -52,7 +52,7 @@ export function runMods(threatSel = {}, pilotId = 'rookie') {
 //  reward: pilot / paint (업적 전용) 또는 격납고 부품(이미 샀으면 가격만큼 고철 환급) 또는 고철
 // icon = 목표 그림 ('부위:부품' 이면 그 부품 썸네일), goal = 칸에 쓰는 짧은 목표, desc = 골랐을 때 보이는 설명
 export const ACHIEVEMENTS = [
-  { id: 'firstwin', icon: 'boss', goal: '타이탄 격파', name: '타이탄 격파', desc: '처음으로 타이탄 쓰러뜨리기 (위협 등급 해금)', test: (r) => r.win, reward: { kind: 'pilot', id: 'ace' } },
+  { id: 'firstwin', icon: 'boss', goal: '최종 보스 격파', name: '첫 승리', desc: '처음으로 최종 보스 쓰러뜨리기 (위협 등급 해금)', test: (r) => r.win, reward: { kind: 'pilot', id: 'ace' } },
   { id: 'deep5', icon: 'i_door', goal: '방 5개', name: '전선 돌파', desc: '한 번에 방 5개 돌파', test: (r) => r.rooms >= 5, reward: { kind: 'legs', id: 'hover' } },
   { id: 'mid5', icon: 'elite', goal: '중간 보스 5', name: '중간 보스 사냥꾼', desc: '한 런에서 중간 보스 5기 격파', test: (r) => r.mids >= 5, reward: { kind: 'pilot', id: 'berserker' } },
   { id: 'combo300', icon: 'i_dmg', goal: '300 연속', name: '연쇄 반응', desc: '300 연속 처치', test: (r) => r.combo >= 300, reward: { kind: 'head', id: 'skull' } },

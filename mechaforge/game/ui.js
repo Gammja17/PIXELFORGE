@@ -695,7 +695,7 @@ function start() {
       if (T.pilot) { const P = PILOTS[id]; const t = `${P.perk}${P.flaw ? `, ${P.flaw}` : ''}`; desc(`${P.role} ${P.name}`, t, [...(M.isUnlocked('pilot', id) ? [] : lockText('pilot', id)), ...(P.flaw ? chipify(t) : [['i_ok', '균형형']])]); return; }
       if (T.threat) {
         const best = M.bestThreat >= 0 ? `최고 격파 ${M.bestThreat}점` : '아직 격파 기록 없음';
-        if (!M.threatOpen) { desc('위협 등급', '타이탄을 한 번 격파하면 열려요. 적을 강하게 만들수록 고철 보상이 늘어나요.', [['lock', '타이탄 1회 격파', 'bad'], ['i_gear', '고철 증가']]); return; }
+        if (!M.threatOpen) { desc('위협 등급', '최종 보스를 한 번 격파하면 열려요. 적을 강하게 만들수록 고철 보상이 늘어나요.', [['lock', '최종 보스 1회 격파', 'bad'], ['i_gear', '고철 증가']]); return; }
         if (!id) { desc(`위협 ${M.threat}점`, `누를 때마다 단계가 올라가요. ${best}`, [['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`], ['trophy', best]]); return; }
         const H = THREATS[id], lv = M.threatRank(id);
         desc(`${H.name} ${lv}/${H.max}`, best, [[H.icon, H.desc(Math.max(1, lv)), 'bad'], ['i_warn', `위협 +${H.pts}`], ['i_gear', `×${threatScrapMul(M.threat).toFixed(1)}`]]);
@@ -741,7 +741,7 @@ function start() {
         b.setAttribute('aria-pressed', String(lv > 0));
         b.innerHTML = `<img class="px-img" alt="" src="${pixURL(H.icon, 4)}"><span class="rlv">${pips(H.max, lv)}</span><b>${H.name}</b><span class="chip${lv ? ' on' : ''}">${M.threatOpen ? (lv ? `+${lv * H.pts}점` : '끔') : LOCK_SVG}</span>`;
         b.addEventListener('click', () => {
-          if (!M.threatOpen) { showDesc(id); ui.toast('타이탄을 한 번 격파하면 열려요'); return; }
+          if (!M.threatOpen) { showDesc(id); ui.toast('최종 보스를 한 번 격파하면 열려요'); return; }
           M.cycleThreat(id); game.sfx.play('clank'); renderHangar(); showDesc(id);
         });
         b.addEventListener('pointerenter', () => showDesc(id));
