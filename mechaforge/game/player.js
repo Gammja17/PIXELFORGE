@@ -67,6 +67,7 @@ export class Player {
   }
 
   reset(loadout) {
+    this.sw = { t: 0, rel: 0, spin: 0, k: 1, dir: 1, fin: false, fist: false, slot: 'armR', body: 0, twist: 0, arm: 0, hand: 0, step: 0, crouch: 0, hop: 0, tilt: 0, dip: 0, reach: 0, lift: 0, arms: null }; // 베기 자세 (swingPose)
     Object.assign(this, { x: 0, z: 0, vx: 0, vz: 0, ex: 0, ez: 0, yaw: Math.PI * 0.25, aimYaw: Math.PI * 0.25, aimGoal: Math.PI * 0.25, aimHold: 0, moveYaw: Math.PI * 0.25, moveMag: 0, attackSlow: 0 });
     this.loadout = loadout;
     this.ups = this.game.meta ? this.game.meta.ups() : {};
@@ -427,19 +428,67 @@ export class Player {
     this.updateGhosts(dt);
   }
 
+  // 하체 방향: 허리는 정해진 각도까지만 돌고, 그보다 옆이나 뒤를 보면 다리까지 따라 돈다 (포탑은 끝까지 돈다)
+  //  움직임과 사격 방향(yaw, aimYaw)은 그대로 두고 보이는 몸만 정한다. waist = 하체 기준 상체 각도
+  bodyYaw(dt, moveK) {
+    const anim = LEGS[this.loadout.legs]?.anim || 'walk';
+    if (this.game.state === 'hangar') { this.waist = 0; return this.face = this.yaw; }
+    const lim = FRAMES[this.loadout.frame]?.hatch ? 9 : anim === 'walk' ? 0.8 : anim === 'roll' || anim === 'wheel' ? 1.1 : 0.3;
+    let goal = this.yaw;
+    if (this.dashT <= 0) {
+      const d = Math.abs(angDiff(this.aimYaw, this.yaw));
+      this.backing = lim < 9 && moveK > 0.15 && d > (this.backing ? 1.5 : 1.9);   // 뒤를 보며 물러날 때는 뒷걸음
+      if (this.backing) goal += Math.PI;
+      const r = angDiff(this.aimYaw, goal);
+      if (Math.abs(r) > lim) goal = this.aimYaw - Math.sign(r) * lim;
+    }
+    this.face = dampAngle(this.face ?? this.yaw, goal, this.sw?.t > 0 ? 26 : 15, dt);
+    const r = angDiff(this.aimYaw, this.face), m = lim + 0.3;
+    this.waist = Math.max(-m, Math.min(m, r));
+    return this.face;
+  }
+
+  // 베기 자세. weapons.js animSwing 이 매 프레임 칼 각도(rel: 몸 정면 기준)와 회전량(spin)을 넣어 주면
+  //  골반 → 허리 → 어깨 → 손목으로 나눠 싣는다. 끝나면 잠깐 멈췄다(잔심) 부드럽게 돌아온다
+  setSwing(q) { Object.assign(this.sw, q, { t: 0.13 }); }
+  swingPose(dt) {
+    const S = this.sw;
+    S.t -= dt;
+    const on = S.t > 0, to = (key, v, r) => { S[key] += (v - S[key]) * (1 - Math.exp(-r * dt)); };
+    const lim = (v, a) => Math.max(-a, Math.min(a, v)), bell = on ? Math.sin(Math.PI * Math.min(1, S.k)) : 0;
+    const walk = (LEGS[this.loadout.legs]?.anim || 'walk') === 'walk', rel = on ? S.rel : 0, r = on ? 60 : 9;
+    if (!on || !S.fin) S.spin = angDiff(S.spin, 0) * Math.exp(-14 * dt);
+    to('body', lim(rel * 0.18, 0.35), r); to('twist', lim(rel * 0.3, 0.6), r); to('arm', lim(rel * 0.34, 0.75), r);
+    // 손목은 나머지 각도를 채운다 (칼끝이 궤적과 맞게)
+    if (on && !S.fist) S.hand = lim(rel - S.body - S.twist - S.arm, 1.3); else to('hand', 0, 9);
+    to('step', on && walk ? (S.fin ? 0 : -S.dir * 0.9) : 0, on ? 22 : 7);
+    to('crouch', on && walk ? (S.fin ? 0.15 : 0.4) : 0, on ? 22 : 7);
+    S.hop = S.fin && walk ? bell : 0;
+    to('tilt', on ? S.dir * (S.fin ? 0.2 * bell : -0.1) : 0, on ? 24 : 9);
+    to('dip', on ? 0.16 : 0, on ? 24 : 9);
+    to('reach', on ? (S.fist ? 0.55 : 0.34) : 0, on ? 34 : 9);
+    // 1타는 위에서 아래로, 2타는 아래에서 위로 올려 벤다
+    to('lift', on ? 0.3 - (S.fin ? 0 : lim(rel, 1.5) * 0.14) : 0, on ? 34 : 9);
+    const other = S.slot === 'armL' ? 'armR' : 'armL', free = !this.loadout.modules.shield && !this.mech.slotInfo[other];
+    S.arms = Math.abs(S.arm) + S.reach + S.lift < 0.004 ? null : { [S.slot]: { yaw: S.arm, reach: S.reach, lift: S.lift }, [other]: free ? { yaw: -S.arm * 0.7, reach: -S.reach * 0.5, lift: S.lift * 0.25 } : null };
+    return S;
+  }
+
   animate(dt, moveK) {
     const m = this.mech, g = this.game;
     if (g.state !== 'hangar') this.size += (this.sizeGoal - this.size) * Math.min(1, dt * 3); else this.size = 1;
     this.place();
-    const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    const S = this.swingPose(dt), body = this.bodyYaw(dt, moveK) + S.body + S.spin;
+    m.root.rotation[1] = body;
+    const c = Math.cos(body), s = Math.sin(body);
     const fwd = (this.vx * s + this.vz * c) / 10, side = (this.vx * c - this.vz * s) / 10;
-    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.aimYaw - this.yaw, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0), crouch: this.mk?.snipe || 0, back: fwd < -0.05 ? -1 : 1 });
+    animateMech(m, this.anim, { move: moveK, dt, t: g.time, legs: this.loadout.legs, aimRel: this.waist + S.twist, dir: angDiff(this.yaw, body), step: S.step, arms: S.arms, lean: [fwd * 0.25, side * 0.25], tuck: Math.max(this.mk?.fly || 0, this.dashT > 0 ? 0.7 : 0, S.hop), crouch: Math.max(this.mk?.snipe || 0, S.crouch) });
     animateWeapons(m, g.time, dt, (slot) => { const w = g.weapons.list.find((q) => q.slot === slot); return w && w.fireT !== undefined ? g.time - w.fireT : 9; });
     // 대시: 앞으로 확 숙였다가 복귀 / 사격 반동: 상체가 뒤로 젖혀짐
     this.dashLean = Math.max(0, (this.dashLean || 0) - dt * 4);
     this.recoil = Math.max(0, (this.recoil || 0) - dt * 5);
-    m.body.rotation[0] += this.dashLean * 0.55;
-    m.upper.rotation[0] = -this.recoil * 0.5;
+    m.body.rotation[0] += this.dashLean * 0.55 + S.hop * 0.25; m.body.rotation[2] += S.tilt; m.body.position[1] += S.hop * 0.42;
+    m.upper.rotation[0] = -this.recoil * 0.5 + S.dip;
     m.upper.position[1] = this.upperY;
     m.upper.position[2] = -this.recoil * 0.12;
     this.applyModePose?.(dt);
@@ -448,6 +497,7 @@ export class Player {
       const si = m.slotInfo[w.slot];
       if (!si) continue;
       if (w.id !== 'saber') si.inner.position[2] = -(w.kick || 0) * 0.5;
+      if (w.id === 'saber' || w.id === 'rod') si.inner.rotation[1] = w.slot === S.slot ? S.hand : 0;
       // 어깨/등/허리 포는 목표 쪽으로 돌았다가 쉴 때 천천히 앞으로 돌아온다. 머리 쪽으로 돌 때는 살짝 들어 올려 넘긴다
       if (SWIVEL.has(w.id) && !w.slot.startsWith('arm')) {
         const busy = g.time - (w.trackT ?? -9) < 0.6, goal = busy ? angDiff(w.trackYaw, this.aimYaw) : 0;

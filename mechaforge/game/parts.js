@@ -393,7 +393,8 @@ export function partPreview(kind, id, paint = 'rx') {
 /**
  * 메카 애니메이션 (플레이어/보스 공용)
  * st: 기체별 상태 { phase, k, ... }
- * o: { move(0~1), dt, t, legs, aimRel, lean:[앞, 옆], tuck(다리 접기 0~1), crouch(자세 낮추기 0~1), back(뒷걸음이면 -1) }
+ * o: { move(0~1), dt, t, legs, aimRel, lean:[앞, 옆], tuck(다리 접기 0~1), crouch(자세 낮추기 0~1), dir(몸 기준 이동 방향, 라디안),
+ *      step(앞뒤로 벌려 딛기 -1~1), arms:{ armR: { yaw(어깨 돌림), reach(뻗기), lift(들기) } } }
  *  걷기: 발이 땅을 짚는 동안 몸 밑에서 뒤로 밀리고, 떼면 호를 그리며 앞으로 간다. 무릎은 ik2 가 푼다
  */
 export function animateMech(m, st, o) {
@@ -406,7 +407,7 @@ export function animateMech(m, st, o) {
   // 가속도: 속도가 바뀌는 순간 몸이 뒤로 눌렸다 돌아온다 (용수철)
   const jerk = (o.move - (st.pm ?? o.move)) / Math.max(o.dt, 1e-3); st.pm = o.move;
   st.sv = (st.sv || 0) + (-(st.sx || 0) * 160 - (st.sv || 0) * 14 + lim(jerk, 12) * 1.6) * Math.min(o.dt, 0.033); st.sx = lim((st.sx || 0) + st.sv * Math.min(o.dt, 0.033), 0.3);
-  const k = st.k, F = o.tuck || 0, C = o.crouch || 0;
+  const k = st.k, F = o.tuck || 0, C = o.crouch || 0, mz = Math.cos(o.dir || 0), mx = Math.sin(o.dir || 0) * 0.65, W = o.step || 0;
   m.body.rotation[0] = m.body.rotation[2] = 0;
   let swing = 0, bodyY = 0;
   if (L.anim === 'walk') {
@@ -416,15 +417,15 @@ export function animateMech(m, st, o) {
     const off = two ? [0, 0.5] : n.length === 4 ? [0, 0.5, 0.5, 0] : [0, 0.5, 0.5, 0, 0, 0.5];
     swing = Math.sin(st.phase);
     // 두 발이 엇갈리는 순간 몸이 가장 높고, 발을 딛는 순간 내려앉는다
-    bodyY = -Math.cos(st.phase * 2) * L.bob * k - L.bob * 0.6 * k + (1 - k) * Math.sin(o.t * 2.2) * 0.012 - C * 0.16;
+    bodyY = -Math.cos(st.phase * 2) * L.bob * k - L.bob * 0.6 * k + (1 - k) * Math.sin(o.t * 2.2) * 0.012 - C * 0.16 - Math.abs(W) * 0.07;
     n.forEach((l, i) => {
       const r = l.rig;
       const c = (((u + off[i]) % 1) + 1) % 1, D = two ? 0.52 : 0.6;
       let z, up = 0, toe = 0;
       if (c < D) z = 1 - (c / D) * 2;                                         // 딛는 동안: 앞 → 뒤
       else { const q = (c - D) / (1 - D), e = q * q * (3 - 2 * q); z = -1 + e * 2; up = Math.sin(q * Math.PI); toe = Math.sin(q * Math.PI * 1.15 + 0.2) * (1 - q * 0.6); }
-      const amp = r.stride * k * (o.back || 1);
-      let tx = r.rest[0] + (two ? r.side * (0.03 + C * 0.16) : r.rest[0] * C * 0.15), ty = r.rest[1] + up * r.lift * k - bodyY, tz = r.rest[2] + z * amp + (two ? C * r.side * -0.2 : 0);
+      const amp = r.stride * k * mz, side = z * r.stride * k * mx;   // 발은 몸이 보는 쪽이 아니라 실제로 가는 쪽으로 딛는다 (게걸음, 뒷걸음)
+      let tx = r.rest[0] + (two ? r.side * (0.03 + C * 0.16) : r.rest[0] * C * 0.15) + side, ty = r.rest[1] + up * r.lift * k - bodyY, tz = r.rest[2] + z * amp + (two ? C * r.side * -0.2 + W * r.side * 0.34 : 0);
       if (F > 0) { const g = two ? [r.side * 0.04, -0.5 - r.side * 0.05, -0.5] : [r.rest[0] * 0.75, -0.22, r.rest[2] * 0.8 - 0.16]; tx += (g[0] - tx) * F; ty += (g[1] - ty) * F; tz += (g[2] - tz) * F; toe += F * 0.9; }
       if (r.radial) {
         l.rotation = [0, Math.atan2(tx, tz), 0];
@@ -439,7 +440,7 @@ export function animateMech(m, st, o) {
     m.body.position[1] = bodyY;
     if (two) { m.body.rotation[2] = swing * 0.035 * k; m.body.rotation[0] = st.lx * 0.5 - st.sx * 0.5; if (m.hips) { m.hips.rotation[1] = -swing * 0.16 * k; m.hips.rotation[2] = -swing * 0.05 * k; } }
   } else if (L.anim === 'roll') {
-    st.roll = (st.roll || 0) + o.dt * k * 5 * (o.back || 1);
+    st.roll = (st.roll || 0) + o.dt * k * 5 * (mz < 0 ? -1 : 1);
     if (m.cleats.length) m.cleats[0].position[2] = (((st.roll % m.cleats[1]) + m.cleats[1]) % m.cleats[1]) - m.cleats[1] / 2;
     m.body.position[1] = Math.sin(o.t * 34) * 0.012 * k + Math.sin(o.t * 26) * 0.004;
     m.body.rotation[0] = -st.sx * 0.5;                                          // 출발하면 코가 들리고 서면 숙는다
@@ -468,9 +469,10 @@ export function animateMech(m, st, o) {
   // 팔: 걸을 때 반대쪽 다리와 엇갈려 흔들리고, 무기 반동(inner 의 -Z 밀림)을 팔꿈치가 받아낸다
   for (const a of m.arms) {
     const S = m.slotNodes[a.slot], si = m.slotInfo[a.slot], armed = !!si, sw = swing * a.side * k;
-    const py = a.home[1] + (1 - k) * Math.sin(o.t * 2.2 + a.side) * 0.012 + Math.abs(sw) * (armed ? 0.02 : 0.07) + F * 0.04;
-    const pz = a.home[2] + sw * (armed ? 0.08 : 0.32) - st.sx * 0.3 - F * 0.1;
-    S.position[1] = py; S.position[2] = pz; S.rotation[0] = armed ? -sw * 0.05 : -sw * 0.8 + 0.1;
+    const py = a.home[1] + (1 - k) * Math.sin(o.t * 2.2 + a.side) * 0.012 + Math.abs(sw) * (armed ? 0.02 : 0.07) + F * 0.04 + (o.arms?.[a.slot]?.lift || 0);
+    const q = o.arms?.[a.slot], yw = q?.yaw || 0;
+    const pz = a.home[2] + (q?.reach || 0) + sw * (armed ? 0.08 : 0.32) - st.sx * 0.3 - F * 0.1;
+    S.position[0] = a.home[0] + Math.sin(yw) * pz; S.position[1] = py; S.position[2] = Math.cos(yw) * pz; S.rotation[1] = a.node.rotation[1] = yw; S.rotation[0] = armed ? -sw * 0.05 : -sw * 0.8 + 0.1;
     const kick = si ? si.inner.position[2] : 0;
     const [x, y] = ik2(py + 0.02 - a.y, pz - 0.04 + kick * 0.8, a.L1, a.L2, -1);
     a.up.rotation[0] = x; a.fore.rotation[0] = y; a.node.rotation[2] = a.side * 0.05;

@@ -894,7 +894,7 @@ export class WeaponSystem {
     });
     if (blade && w && fin && !L.wave) for (let j = -1; j <= 1; j++) { const a = yaw + j * 0.3; g.shots.add({ x: p.x + Math.sin(a), y: 1, z: p.z + Math.cos(a), vx: Math.sin(a) * 18, vz: Math.cos(a) * 18, dmg: D * 0.5, life: 0.5, pierce: 99, r: 0.8, color: [1, 0.4, 0.9], scale: [0.9, 0.12, 0.25], knock: 6, quiet: true }); }
     if (L.wave) for (let j = -2; j <= 2; j++) { const a = yaw + j * 0.28; g.shots.add({ x: p.x + Math.sin(a), y: 1, z: p.z + Math.cos(a), vx: Math.sin(a) * 18, vz: Math.cos(a) * 18, dmg: D * 0.6, life: 0.55, pierce: 99, r: 0.8, color: [1, 0.5, 0.95], scale: [0.9, 0.12, 0.25], knock: 6, quiet: true }); }
-    const sw = { swing: 0, swingYaw: yaw, swingArc: arc, swingR: radius, dir: k === 2 ? -1 : 1, slot: w ? w.slot : 'armR', fist: !w, fin };
+    const sw = { swing: 0, swingYaw: yaw, swingArc: arc, swingR: radius, dir: k === 2 ? -1 : 1, slot: w ? w.slot : 'armR', fist: !w, fin, T: 0 };
     if (w) Object.assign(w, sw); else this.fistSwing = sw;
     g.sfx.play('swing', { pitch: fin ? 0.85 : 1 });
     if (n) { g.hitStop(fin ? 0.07 : 0.035, true); fx.addTrauma(fin ? 0.18 : 0.04); g.sfx.play('hit', { pitch: fin ? 0.8 : 1 }); }
@@ -1334,33 +1334,34 @@ export class WeaponSystem {
     }
   }
 
-  // 베기 연출: 팔을 휘두르고 호를 따라 발광 점을 뿌린다
+  // 베기 연출: 칼 각도를 정해 궤적을 그리고, 몸 자세는 player.swingPose 에 맡긴다
+  //  1, 2타와 채찍 = 좌우로 베기, 3타와 특수 = 몸 전체가 한 바퀴 도는 회전 베기
   animSwing(w, dt) {
     const g = this.game, p = g.player, fx = g.fx;
-    const T = w.T || (w.fin ? 0.2 : 0.14);
+    const turn = w.fin, T = (turn ? 0.4 : w.T || 0.14) / Math.max(1, p.stats.rateMul || 1);
     const k0 = w.swing / T;
     w.swing += dt;
     const k1 = Math.min(1, w.swing / T);
     const si = p.mech.slotInfo[w.slot];
-    if (k0 >= 1) { if (si) { const b = si.base || (w.evo ? 1.45 : 1); si.inner.rotation[1] = 0; si.inner.scale = [b, b, b]; } w.swing = undefined; if (w.smear) { w.smear.own = null; w.smear = null; } if (w.fist) this.fistSwing = null; return; }
+    if (k0 >= 1) { if (si) { const b = si.base || (w.evo ? 1.45 : 1); si.inner.scale = [b, b, b]; } w.swing = undefined; if (w.smear) { w.smear.own = null; w.smear = null; } if (w.fist) this.fistSwing = null; return; }
     // 처음엔 빠르게, 끝에서 감속 (휘두르는 손맛)
     const ease = (k) => 1 - Math.pow(1 - k, 3);
-    const a0 = w.swingYaw - (w.swingArc / 2) * w.dir;
-    const aNow = a0 + w.swingArc * w.dir * ease(k1);
-    const moved = Math.abs(ease(k1) - ease(Math.max(0, k0))) * w.swingArc;
+    // 회전 베기: 칼을 뒤로 뺀 채 몸이 먼저 돌고 칼이 따라와 앞지른다
+    const lag = (k) => 0.3 * Math.sin(Math.PI * k) - 1.15 * (1 - k) * (1 - k), circ = (k) => 6.283 * (1 - Math.pow(1 - k, 2.2));
+    const base = turn && w.T ? w.swingYaw - Math.PI : w.swingYaw, half = w.swingArc / 2;
+    const at = turn ? (k) => circ(k) + lag(k) : (k) => w.swingArc * ease(k) - half;
+    const aNow = base + w.dir * at(k1), moved = Math.abs(at(k1) - at(Math.max(0, k0)));
+    const seen = !turn || w.swingArc > 5 || Math.abs(wrapA(aNow - base)) < half + 0.25;   // 실제로 베는 범위에서만 궤적이 보인다
+    p.setSwing({ rel: w.dir * (turn ? lag(k1) : Math.max(-1.9, Math.min(1.9, at(k1)))), spin: turn ? w.dir * circ(k1) : p.sw.spin, k: k1, dir: w.dir, fin: !!turn, fist: !!w.fist, slot: w.fist && w.dir < 0 ? 'armL' : w.slot });
     // 칼날 궤적: 현재 칼끝까지의 꼬리 (최대 1.7rad)
-    const span = Math.min(w.swingArc * ease(k1), w.fist ? 1.1 : 1.7) + 0.05;
+    const span = Math.min(at(k1) - at(0), w.fist ? 1.1 : 1.7) + 0.05;
     const col = w.col || (w.fist ? [1, 0.6, 0.2] : w.evo ? [0.85, 0.75, 1] : [0.45, 0.68, 1]);
     const sz = p.size || 1;
-    if (moved > 0.01 || k0 <= 0) this.smear(p.x, 1.05 * sz, p.z, aNow, w.swingR * (w.fist ? 0.85 : 1), span, w.dir, col, w.thick || (w.fin ? 0.3 : 0.24), w.fin ? 0.14 : 0.1, w);
+    if (seen && (moved > (turn ? 0.06 : 0.01) || k0 <= 0)) this.smear(p.x, 1.05 * sz, p.z, aNow, w.swingR * (w.fist ? 0.85 : 1), span, w.dir, col, w.thick || (w.fin ? 0.3 : 0.24), w.fin ? 0.14 : 0.1, w);
     // 칼끝 불꽃 몇 개
-    if (!w.fist && Math.random() < 0.7) fx.sparks.emit({ position: [p.x + Math.sin(aNow) * w.swingR, 1.05 * sz, p.z + Math.cos(aNow) * w.swingR], velocity: [Math.sin(aNow + w.dir * 1.57) * 4, 1.5, Math.cos(aNow + w.dir * 1.57) * 4], life: 0.2, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 0.5 });
-    // 상체가 칼을 따라 비틀림
-    p.aimYaw = aNow; p.aimGoal = aNow; p.aimHold = 0.12;
-    if (si && !w.fist) {
-      si.inner.rotation[1] = aNow - p.mech.upper.rotation[1] - p.yaw;
-      const b = si.base || (w.evo ? 1.45 : 1); si.inner.scale = [b, b, w.id === 'saber' ? b * 1.6 : b];
-    }
+    if (!w.fist && seen && moved > 0.03 && Math.random() < 0.7) fx.sparks.emit({ position: [p.x + Math.sin(aNow) * w.swingR, 1.05 * sz, p.z + Math.cos(aNow) * w.swingR], velocity: [Math.sin(aNow + w.dir * 1.57) * 4, 1.5, Math.cos(aNow + w.dir * 1.57) * 4], life: 0.2, size: 2, sizeEnd: 1, color: [1, 1, 1], colorEnd: col, emissive: 1, gravity: 0.5 });
+    p.aimGoal = base; p.aimHold = 0.12;
+    if (si && !w.fist) { const b = si.base || (w.evo ? 1.45 : 1); si.inner.scale = [b, b, w.id === 'saber' ? b * 1.6 : b]; }
   }
 
   // 자동 무기가 노릴 적: 가우스는 가장 튼튼한 적, 박격포는 가장 몰린 곳, 나머지는 가장 가까운 적
