@@ -551,10 +551,16 @@ export class Game {
   drawEnemyBars(ctx, px) {
     const dpr = this.engine.dpr, u = Math.max(1, Math.round(dpr)), fs = 12 * Math.max(1, Math.round(px / 2)), now = this.time;
     ctx.font = `${fs}px Galmuri, sans-serif`; ctx.textBaseline = 'bottom'; ctx.textAlign = 'center';
-    for (const e of this.enemies.list) {
-      if (e.dead || e.under || e.guard || e.T.mine || e.T.inert) continue;
-      const hurt = e.hp < e.maxHp && now - (e.hitT || -9) < 4;
-      if (!e.elite && (e.T.swarm || !hurt)) continue;
+    // 정예가 아닌 적은 방금 맞은 가까운 6기만 (떼로 몰려오는 종류는 빼고)
+    const kin = this.enemies.kin || {}, P = this.player, near = [];
+    const show = this.enemies.list.filter((e) => {
+      if (e.dead || e.under || e.guard || e.T.mine || e.T.inert) return false;
+      if (e.elite) return true;
+      if (!e.T.swarm && kin[e.type] < 7 && e.hp < e.maxHp && now - (e.hitT || -9) < 2) near.push(e);
+      return false;
+    });
+    const D = (e) => (e.x - P.x) ** 2 + (e.z - P.z) ** 2;
+    for (const e of [...near.sort((a, b) => D(a) - D(b)).slice(0, 6), ...show]) {
       const s = this.project([e.x, (e.y || 0) + e.r * 2.3 + 0.5, e.z]);
       if (!s) continue;
       const W = Math.round((28 + Math.min(48, e.r * 30)) * dpr), H = Math.round((e.elite ? 7 : 5) * dpr), x0 = Math.round(s[0] - W / 2), y0 = Math.round(s[1]);

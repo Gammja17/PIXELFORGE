@@ -3962,6 +3962,20 @@ class Fx {
 
   // 폭발: size 0.5(작은 드론) ~ 3(보스). 흰 핵 → 불덩이 점 뭉치 → 파편 점 → 바닥 고리 → 연기 점
   explosion(x, y, z, size = 1, { color = [1, 0.6, 0.2], debris = [0.3, 0.3, 0.34], ring = true, scorch = true } = {}) {
+    // 같은 자리에서 연달아 터지면 불덩이가 겹쳐 적을 가린다: 겹칠수록 작게, 4번째부터는 번쩍임과 파편만
+    const now = this.clock || 0, B = (this.booms ||= []);
+    while (B.length && now - B[0][2] > 0.26) B.shift();
+    let n = 0; for (const b of B) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < 5) n++;
+    B.push([x, z, now]);
+    if (n && size < 1.8) {
+      if (n >= 3) {
+        const Q = [x, y + 0.2, z];
+        this.pxr.emit({ position: Q, velocity: [0, 0, 0], life: 0.05, size: 4, sizeEnd: 2, ramp: [[1, 1, 0.85]], emissive: 0.4, hard: true });
+        this.shrapnel(Q, 4, [[1, 1, 0.8], color], { speed: [6, 12], life: [0.2, 0.4], up: [2, 6] });
+        return;
+      }
+      size *= n === 1 ? 0.75 : 0.55; if (n === 2) ring = false;
+    }
     const P = [x, y + 0.2, z], ramp = isFire(color) ? FIRE : [...rampOf(color), [0.3, 0.24, 0.3]];
     this.pxr.emit({ position: P, velocity: [0, 0, 0], life: 0.05, size: Math.round(4 + size * 2), sizeEnd: 3, ramp: [[1, 1, 0.85]], emissive: 0.4, hard: true });
     this.fireball(P, size, ramp);
@@ -4035,6 +4049,7 @@ class Fx {
 
   update(dt, realDt) {
     const sdt = dt;
+    this.clock = (this.clock || 0) + sdt;
     if (this.timers?.length) { const due = []; this.timers = this.timers.filter((q) => ((q.t -= sdt) > 0 ? true : (due.push(q.fn), false))); for (const f of due) f(); }
     this.updateFlashes(sdt); this.fadeMarks(sdt);
     // 점광원 감쇠
@@ -10132,9 +10147,12 @@ class Enemies {
     for (const id in this.meshes) counts[id] = 0;
     let na = 0, nb = 0, nm = 0, nt = 0, nd = 0, nl = 0;
     const p = this.game.player, RED = [1, 0.18, 0.25], blink = 0.6 + 0.4 * Math.sin(time * 22);
+    // 같은 적이 떼로 몰려오면 고리와 체력 막대가 겹겹이 쌓여 지저분하다: 7기부터는 공격하려는 놈만 고리를 단다
+    const kin = (this.kin = {});
+    for (const e of this.list) if (!e.dead && !e.elite) kin[e.type] = (kin[e.type] || 0) + 1;
     for (const e of this.list) {
       // 발밑 고리: 적이 어디 있는지, 얼마나 큰지 한눈에
-      if (!e.under && (e.vis ?? 1) > 0.3 && nm < this.marker.capacity && !e.guard && (!e.T.swarm || e.elite)) {
+      if (!e.under && (e.vis ?? 1) > 0.3 && nm < this.marker.capacity && !e.guard && (e.elite || (!e.T.swarm && (kin[e.type] < 7 || e.charging || e.state === 'wind' || e.state === 'fuse')))) {
         const r = e.r * 1.25 + 0.12;
         this.marker.setAt(nm++, m4.fromTRS([e.x, 0.05, e.z], [0, 0, 0], [r, 1, r]), e.elite ? [1, 0.8, 0.2] : [0.75, 0.16, 0.2], 1);
       }
@@ -15439,10 +15457,16 @@ class Game {
   drawEnemyBars(ctx, px) {
     const dpr = this.engine.dpr, u = Math.max(1, Math.round(dpr)), fs = 12 * Math.max(1, Math.round(px / 2)), now = this.time;
     ctx.font = `${fs}px Galmuri, sans-serif`; ctx.textBaseline = 'bottom'; ctx.textAlign = 'center';
-    for (const e of this.enemies.list) {
-      if (e.dead || e.under || e.guard || e.T.mine || e.T.inert) continue;
-      const hurt = e.hp < e.maxHp && now - (e.hitT || -9) < 4;
-      if (!e.elite && (e.T.swarm || !hurt)) continue;
+    // 정예가 아닌 적은 방금 맞은 가까운 6기만 (떼로 몰려오는 종류는 빼고)
+    const kin = this.enemies.kin || {}, P = this.player, near = [];
+    const show = this.enemies.list.filter((e) => {
+      if (e.dead || e.under || e.guard || e.T.mine || e.T.inert) return false;
+      if (e.elite) return true;
+      if (!e.T.swarm && kin[e.type] < 7 && e.hp < e.maxHp && now - (e.hitT || -9) < 2) near.push(e);
+      return false;
+    });
+    const D = (e) => (e.x - P.x) ** 2 + (e.z - P.z) ** 2;
+    for (const e of [...near.sort((a, b) => D(a) - D(b)).slice(0, 6), ...show]) {
       const s = this.project([e.x, (e.y || 0) + e.r * 2.3 + 0.5, e.z]);
       if (!s) continue;
       const W = Math.round((28 + Math.min(48, e.r * 30)) * dpr), H = Math.round((e.elite ? 7 : 5) * dpr), x0 = Math.round(s[0] - W / 2), y0 = Math.round(s[1]);

@@ -207,6 +207,20 @@ export class Fx {
 
   // 폭발: size 0.5(작은 드론) ~ 3(보스). 흰 핵 → 불덩이 점 뭉치 → 파편 점 → 바닥 고리 → 연기 점
   explosion(x, y, z, size = 1, { color = [1, 0.6, 0.2], debris = [0.3, 0.3, 0.34], ring = true, scorch = true } = {}) {
+    // 같은 자리에서 연달아 터지면 불덩이가 겹쳐 적을 가린다: 겹칠수록 작게, 4번째부터는 번쩍임과 파편만
+    const now = this.clock || 0, B = (this.booms ||= []);
+    while (B.length && now - B[0][2] > 0.26) B.shift();
+    let n = 0; for (const b of B) if ((b[0] - x) ** 2 + (b[1] - z) ** 2 < 5) n++;
+    B.push([x, z, now]);
+    if (n && size < 1.8) {
+      if (n >= 3) {
+        const Q = [x, y + 0.2, z];
+        this.pxr.emit({ position: Q, velocity: [0, 0, 0], life: 0.05, size: 4, sizeEnd: 2, ramp: [[1, 1, 0.85]], emissive: 0.4, hard: true });
+        this.shrapnel(Q, 4, [[1, 1, 0.8], color], { speed: [6, 12], life: [0.2, 0.4], up: [2, 6] });
+        return;
+      }
+      size *= n === 1 ? 0.75 : 0.55; if (n === 2) ring = false;
+    }
     const P = [x, y + 0.2, z], ramp = isFire(color) ? FIRE : [...rampOf(color), [0.3, 0.24, 0.3]];
     this.pxr.emit({ position: P, velocity: [0, 0, 0], life: 0.05, size: Math.round(4 + size * 2), sizeEnd: 3, ramp: [[1, 1, 0.85]], emissive: 0.4, hard: true });
     this.fireball(P, size, ramp);
@@ -280,6 +294,7 @@ export class Fx {
 
   update(dt, realDt) {
     const sdt = dt;
+    this.clock = (this.clock || 0) + sdt;
     if (this.timers?.length) { const due = []; this.timers = this.timers.filter((q) => ((q.t -= sdt) > 0 ? true : (due.push(q.fn), false))); for (const f of due) f(); }
     this.updateFlashes(sdt); this.fadeMarks(sdt);
     // 점광원 감쇠

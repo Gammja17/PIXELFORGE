@@ -930,9 +930,12 @@ export class Enemies {
     for (const id in this.meshes) counts[id] = 0;
     let na = 0, nb = 0, nm = 0, nt = 0, nd = 0, nl = 0;
     const p = this.game.player, RED = [1, 0.18, 0.25], blink = 0.6 + 0.4 * Math.sin(time * 22);
+    // 같은 적이 떼로 몰려오면 고리와 체력 막대가 겹겹이 쌓여 지저분하다: 7기부터는 공격하려는 놈만 고리를 단다
+    const kin = (this.kin = {});
+    for (const e of this.list) if (!e.dead && !e.elite) kin[e.type] = (kin[e.type] || 0) + 1;
     for (const e of this.list) {
       // 발밑 고리: 적이 어디 있는지, 얼마나 큰지 한눈에
-      if (!e.under && (e.vis ?? 1) > 0.3 && nm < this.marker.capacity && !e.guard && (!e.T.swarm || e.elite)) {
+      if (!e.under && (e.vis ?? 1) > 0.3 && nm < this.marker.capacity && !e.guard && (e.elite || (!e.T.swarm && (kin[e.type] < 7 || e.charging || e.state === 'wind' || e.state === 'fuse')))) {
         const r = e.r * 1.25 + 0.12;
         this.marker.setAt(nm++, m4.fromTRS([e.x, 0.05, e.z], [0, 0, 0], [r, 1, r]), e.elite ? [1, 0.8, 0.2] : [0.75, 0.16, 0.2], 1);
       }
