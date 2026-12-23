@@ -5342,6 +5342,22 @@ const EVO_ADD = {
   drill(g, gl, ex, C) {
     for (const s of S2) { const b = new Geometry(); for (let i = 0; i < 4; i++) zloft(b, [[0, 0.17 - i * 0.04, 0.17 - i * 0.04, 0.4], [0.1, 0.13 - i * 0.035, 0.13 - i * 0.035, 0.4]], i % 2 ? GREY : GOLD, [0, 0, i * 0.1], [0, 0, i * 0.5]); ex(b, null, { pos: [s * 0.27, 0.18, 0.2], spin: 'z', idle: -1.4, fire: -26, slide: -0.2 }); zloft(g, [[-0.2, 0.14, 0.16], [-0.05, 0.22, 0.24], [0.2, 0.2, 0.2]], INK, [s * 0.27, 0.18, 0]); cbox(gl, 0.05, 0.05, 0.2, C, [s * 0.37, 0.2, 0.04]); }
   },
+  // 공성포: 위아래 쌍열 장포신 + 포방패 + 뒤로 뻗은 고정 발톱
+  cannon(g, gl, ex, C) {
+    const b = new Geometry(), f = new Geometry();
+    zcyl(b, 0.105, 0.95, INK, [0, 0, 0], 8); for (const z of [0.2, 0.42, 0.64]) zcyl(b, 0.14, 0.07, GOLD, [0, 0, z], 8);
+    zloft(b, [[0, 0.22, 0.2], [0.07, 0.36, 0.28], [0.2, 0.36, 0.28], [0.28, 0.24, 0.22]], INK, [0, 0, 0.88]);
+    for (const s of S2) cbox(f, 0.03, 0.12, 0.12, C, [s * 0.18, 0, 1.02]);
+    zcyl(f, 0.085, 0.04, HOT, [0, 0, 1.15], 8);
+    ex(b, f, { pos: [0, 0.52, 0.2], slide: 0.4 });
+    for (const s of S2) {
+      zloft(g, [[0, 0.34, 0.5, 0.25], [0.07, 0.3, 0.44, 0.25]], GOLD, [s * 0.36, 0.38, 0.3], [0, s * 0.35, 0]);
+      zloft(g, [[0.07, 0.24, 0.36, 0.25], [0.11, 0.18, 0.28, 0.25]], INK, [s * 0.36, 0.38, 0.3], [0, s * 0.35, 0]);
+      cbox(gl, 0.04, 0.2, 0.03, C, [s * 0.4, 0.38, 0.43]);
+      claw(g, 0.5, 0.13, GOLD, [s * 0.24, 0.16, -0.3], [0.5, Math.PI - s * 0.5, 0]);
+    }
+    zcyl(g, 0.15, 0.3, INK, [0, 0.52, -0.3], 8); zcyl(gl, 0.1, 0.32, C, [0, 0.52, -0.31], 8);
+  },
   // 네온 핀볼: 총열 위 탄창 고리와 별 장식
   ricochet(g, gl, ex, C) {
     const b = new Geometry(), f = new Geometry(); zring(b, 0.27, 0.05, 0.08, 12, GOLD, [0, 0, 0]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; add(f, Geometry.icosphere(0.055, 0, i % 2 ? C : [1, 0.5, 0.9]), [Math.cos(a) * 0.25, Math.sin(a) * 0.25, -0.04]); }
@@ -5624,7 +5640,7 @@ function buildMech(loadout) {
     const inner = n.add(new Node('weapon'));
     if (w.slot.startsWith('sh') && w.id !== 'missile') inner.position = [0, 0.16, 0];
     // 무기는 기체보다 눈에 띄게 크게 (팔 1.15, 어깨/등/허리 1.3, 진화하면 더)
-    const base = (w.evo ? (w.id === 'missile' ? 1.05 : 1.25) : 1) * (w.slot.startsWith('arm') ? 1.15 : 1.3);
+    const base = (w.evo ? (w.id === 'missile' || w.id === 'cannon' ? 1 : 1.25) : 1) * (w.slot.startsWith('arm') ? 1.15 : 1.3);
     inner.scale = [base, base, base];
     mk(inner, model.geo, 0, 'w:' + w.slot);
     const blade = model.glow ? mk(inner, model.glow, 0.9, 'w:' + w.slot) : null;
@@ -6132,6 +6148,7 @@ const EVOLUTIONS = {
   harpoon: { need: 'booster', name: '포경 함대', tag: 'WHALER', desc: '작살 5발이 부채꼴로 꿰어 끌어온다.', stats: { dmg: 98, cd: 1.2, count: 5, reach: 15 } },
   frost:   { need: 'antenna', name: '절대영도', tag: 'ZERO', desc: '방을 얼리는 눈보라 포탄 4발.', stats: { dmg: 60, cd: 1.5, count: 4, aoe: 3.8, dur: 2.6 } },
   drill:   { need: 'armor', name: '지각 분쇄기', tag: 'CORE', desc: '거대한 드릴 4기가 방을 헤집는다.', stats: { dmg: 19, cd: 2.0, count: 4, size: 2, dur: 4 } },
+  cannon:  { need: 'shield', name: '공성포', tag: 'SIEGE', desc: '거대한 포탄이 터진 자리에서 폭발이 앞으로 행진한다.', stats: { dmg: 125, cd: 1.2, aoe: 3.3, march: 4 } },
   ricochet: { need: 'reactor', name: '무한 도탄', tag: 'PINBALL', desc: '탄 4발이 12번씩 튕겨 다닌다.', stats: { dmg: 21, cd: 0.45, count: 4, bounce: 12 } },
 };
 const lvOf = (w) => (w.evo ? EVOLUTIONS[w.id].stats : WEAPONS[w.id].levels[w.level - 1]);
@@ -6491,6 +6508,16 @@ class Shots {
     g.sfx.play('boom', { vol: 0.8 });
     if (n) g.fx.number([s.x, 0.6, s.z], s.dmg, { color: s.crit ? [1, 0.85, 0.2] : [1, 0.75, 0.5], big: s.crit });
     g.fx.explosion(s.x, 0.6, s.z, 0.75 * (s.aoe / 2), { scorch: true });
+    // 공성포: 날아가던 쪽으로 폭발이 한 걸음씩 나아간다
+    if (s.march) {
+      const v = Math.hypot(s.vx, s.vz) || 1, nx = s.vx / v, nz = s.vz / v, R = g.rooms, step = s.aoe * 0.72;
+      for (let k = 1; k <= s.march; k++) {
+        const x = s.x + nx * step * k, z = s.z + nz * step * k;
+        if (Math.abs(x) > R.hx || Math.abs(z) > R.hz) break;
+        g.enemies.blast(x, z, s.aoe * 0.75, s.dmg * 0.6, false, k * 0.11);
+        g.fx.ring(x, 0.1, z, s.aoe * 0.6, [1, 0.6, 0.25], k * 0.11 + 0.1);
+      }
+    }
   }
 
   // 얼음 폭발: 바닥에 서리 고리 + 솟는 얼음 조각, 맞은 적은 얼어붙는다
@@ -6586,6 +6613,8 @@ const ARCS = {
 const slotArc = () => 'any';
 // 방향 규칙이 안 맞는 무기 (제자리 범위, 흩뿌리기, 몰린 곳 자동 조준): 어디에 달든 자동
 const ARC_FREE = new Set(['stomp', 'mine', 'gravity', 'saw', 'turret', 'funnel']);
+// 어깨/등/허리에 달렸을 때 목표 쪽으로 포신을 돌리는 무기
+const SWIVEL = new Set(['cannon', 'gauss', 'harpoon', 'frost', 'laser', 'shotgun', 'mg', 'ricochet', 'flamer', 'disc', 'cluster', 'drill']);
 // 쏘기 직전 모으는 동작이 있는 무기 (초): 예고 → 발사 → 사라짐 순서가 보이게
 const CHARGE = { gauss: 0.4, cannon: 0.25, cluster: 0.3, tesla: 0.3, missile: 0.2, gravity: 0.35, frost: 0.3, harpoon: 0.2 };
 
@@ -6739,6 +6768,7 @@ class WeaponSystem {
     const W = WEAPONS[w.id], L = lvOf(w);
     const mz = p.mech.muzzle(w.slot);
     const dir = [Math.sin(yaw), 0, Math.cos(yaw)];
+    w.trackYaw = yaw; w.trackT = g.time;
     w.fireT = g.time; // 발사 표시: 기체 무기 발광 + 무기 슬롯 HUD 번쩍
     const crit = () => Math.random() < st.crit;
     const D = L.dmg * st.dmgMul * mul;
@@ -6780,8 +6810,9 @@ class WeaponSystem {
       g.sfx.play('missile');
     } else if (w.id === 'cannon') {
       const c = crit();
-      g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: dir[0] * 19, vz: dir[2] * 19, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 0.85 * st.rangeMul, r: 0.35, color: [1, 0.55, 0.2], shape: 'slug', scale: [0.24, 0.24, 0.62], knock: 8 });
-      fx.flash(mz, yaw, 'blast', [1, 0.6, 0.2], 1.9, 0.1); fx.shock(mz[0] + dir[0] * 0.4, mz[2] + dir[2] * 0.4, 1.3, [0.8, 0.7, 0.6], 0.2);
+      g.shots.add({ x: mz[0], y: mz[1], z: mz[2], vx: dir[0] * 19, vz: dir[2] * 19, dmg: c ? D * 2 : D, crit: c, aoe: L.aoe * st.areaMul * (art ? 1.4 : 1), life: 0.85 * st.rangeMul, r: 0.35, color: [1, 0.55, 0.2], shape: 'slug', scale: w.evo ? [0.42, 0.42, 1] : [0.24, 0.24, 0.62], knock: 8, march: L.march });
+      if (w.evo) { fx.addTrauma(0.12); p.recoil = Math.max(p.recoil || 0, 0.6); }
+      fx.flash(mz, yaw, 'blast', [1, 0.6, 0.2], w.evo ? 2.8 : 1.9, 0.1); fx.shock(mz[0] + dir[0] * 0.4, mz[2] + dir[2] * 0.4, 1.3, [0.8, 0.7, 0.6], 0.2);
       fx.light(mz, [1, 0.6, 0.25], 4, 1.2, 0.1);
       for (let k = 0; k < 5; k++) fx.smoke.emit({ position: mz, velocity: [dir[0] * 2 + rr(-0.6, 0.6), rr(0.3, 1.2), dir[2] * 2 + rr(-0.6, 0.6)], life: 0.7, size: 3, sizeEnd: 5, color: [0.55, 0.52, 0.5], colorEnd: [0.3, 0.3, 0.32] });
       p.kick(-dir[0] * 2.5, -dir[2] * 2.5); w.kick = 0.6;
@@ -7192,6 +7223,22 @@ class WeaponSystem {
     }
   }
 
+  // 자동 무기가 노릴 적: 가우스는 가장 튼튼한 적, 박격포는 가장 몰린 곳, 나머지는 가장 가까운 적
+  pickTarget(w, R, A, arcId, face) {
+    const p = this.game.player, en = this.game.enemies;
+    let best = null, score = -1e9;
+    en.each(p.x, p.z, R, (e) => {
+      if (e.dead || e.spawnT < 0.2 || e.under || e.T.mine) return;
+      const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
+      if (A.half < Math.PI) { const da = Math.abs(wrapA(Math.atan2(dx, dz) - face)); if (arcId === 'rear' ? Math.PI - da > A.half : da > A.half) return; }
+      let s = -d;
+      if (w.id === 'gauss') s = e.hp;
+      else if (w.id === 'cluster') { let c = 0; en.each(e.x, e.z, 2.5, () => c++); s = c * 10 - d; }
+      if (s > score) { score = s; best = e; }
+    });
+    return best;
+  }
+
   // ---------- 자동 무기 (어깨/등) ----------
   auto(dt) {
     const g = this.game, p = g.player, en = g.enemies;
@@ -7203,6 +7250,11 @@ class WeaponSystem {
         for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, b = rr(-1, 1), r = 0.9 - k * 0.4; g.fx.pxr.emit({ position: [mz[0] + Math.cos(a) * r, mz[1] + b * r * 0.6, mz[2] + Math.sin(a) * r], velocity: [-Math.cos(a) * r / 0.12, -b * r * 0.6 / 0.12, -Math.sin(a) * r / 0.12], life: 0.12, size: 2, sizeEnd: 1, ramp: [c, [1, 1, 1]], emissive: 0.8, hard: true }); }
         if (k > 0.6) g.fx.pxr.emit({ position: [...mz], velocity: [0, 0, 0], life: 0.04, size: Math.round(2 + k * 3), sizeEnd: 2, ramp: [[1, 1, 1], c], emissive: 0.8, hard: true });
       }
+      // 쏘기 조금 전부터 포신이 목표 쪽으로 돈다 (모양만. 도는 건 player.js animate)
+      if (SWIVEL.has(w.id) && w.cd > 0 && w.cd < 0.4 && !isManual(w) && (g.frame + this.list.indexOf(w)) % 4 === 0) {
+        const t = this.pickTarget(w, W.range * p.stats.rangeMul, ARCS.any, 'any', 0);
+        if (t) { w.trackYaw = Math.atan2(t.x - p.x, t.z - p.z); w.trackT = g.time; }
+      }
       if (isManual(w) || w.id === 'funnel' || W.passive || w.cd > 0) continue;
       const mz = p.mech.muzzle(w.slot);
       const target = en.nearest(p.x, p.z, W.range * p.stats.rangeMul);
@@ -7211,16 +7263,7 @@ class WeaponSystem {
       // 장착 위치의 사격 방향 안에서 대상 고르기 (가우스는 가장 튼튼한 적, 박격포는 가장 몰린 곳)
       const arcId = ARC_FREE.has(w.id) ? 'any' : slotArc(w.slot), A = ARCS[arcId];
       const R = W.range * p.stats.rangeMul * A.rangeMul, face = p.yaw;
-      let best = null, score = -1e9;
-      en.each(p.x, p.z, R, (e) => {
-        if (e.dead || e.spawnT < 0.2 || e.under || e.T.mine) return;
-        const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
-        if (A.half < Math.PI) { const da = Math.abs(wrapA(Math.atan2(dx, dz) - face)); if (arcId === 'rear' ? Math.PI - da > A.half : da > A.half) return; }
-        let s = -d;
-        if (w.id === 'gauss') s = e.hp;
-        else if (w.id === 'cluster') { let c = 0; en.each(e.x, e.z, 2.5, () => c++); s = c * 10 - d; }
-        if (s > score) { score = s; best = e; }
-      });
+      const best = this.pickTarget(w, R, A, arcId, face);
       if (!best) continue;
       // 팔 무기를 어깨에 달면 85% 위력, 방향이 좁을수록 피해 보너스
       this.autoTarget = best;
@@ -7344,7 +7387,7 @@ class WeaponSystem {
   }
 }
 
-return { WEAPONS, MAX_LEVEL, EVOLUTIONS, lvOf, weaponName, Shots, ARCS, slotArc, ARC_FREE, WeaponSystem };
+return { WEAPONS, MAX_LEVEL, EVOLUTIONS, lvOf, weaponName, Shots, ARCS, slotArc, ARC_FREE, SWIVEL, WeaponSystem };
 })();
 
 __m["game/bestiary.js"] = (() => {
@@ -10977,7 +11020,7 @@ __m["game/player.js"] = (() => {
 const { angDiff } = __m["game/angle.js"];
 const { Mesh, Material, Geometry, dampAngle } = __m["engine/index.js"];
 const { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } = __m["game/parts.js"];
-const { WEAPONS, lvOf } = __m["game/weapons.js"];
+const { WEAPONS, SWIVEL, lvOf } = __m["game/weapons.js"];
 
 // 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
 // fx(n): n 단계가 한 번에 오를 때의 효과 [아이콘, 값]
@@ -11421,6 +11464,16 @@ class Player {
       const si = m.slotInfo[w.slot];
       if (!si) continue;
       if (w.id !== 'saber') si.inner.position[2] = -(w.kick || 0) * 0.5;
+      // 어깨/등/허리 포는 목표 쪽으로 돌았다가 쉴 때 천천히 앞으로 돌아온다. 머리 쪽으로 돌 때는 살짝 들어 올려 넘긴다
+      if (SWIVEL.has(w.id) && !w.slot.startsWith('arm')) {
+        const busy = g.time - (w.trackT ?? -9) < 0.6, goal = busy ? angDiff(w.trackYaw, this.aimYaw) : 0;
+        w.sw = dampAngle(w.sw || 0, goal, busy ? 18 : 4, dt);
+        const rel = w.sw = angDiff(w.sw, 0), sd = w.slot.endsWith('L') ? -1 : w.slot.endsWith('R') ? 1 : 0;
+        si.y0 ??= si.inner.position[1];
+        si.inner.rotation[1] = rel;
+        si.inner.position[1] = si.y0 + (sd ? Math.max(0, -sd * Math.sin(rel)) * 0.24 : 0);
+        const k = -(w.kick || 0) * 0.5; si.inner.position[0] = Math.sin(rel) * k; si.inner.position[2] = Math.cos(rel) * k; // 반동도 포신 방향으로
+      }
       // 쏜 순간: 그 무기의 발광 부분이 번쩍 + 살짝 커졌다 돌아온다 (어느 무기가 쐈는지 기체에서 보이게)
       const ft = g.time - (w.fireT ?? -9), fl = ft < 0.1;
       if (si.blade && w.id !== 'saber') si.blade.material.color = fl ? [2.2, 2.2, 2.2] : [1, 1, 1];
@@ -11488,7 +11541,7 @@ function chipify(text) {
 
 // 무기: 레벨 표의 항목 → 아이콘. pct: 비율로, 아니면 개수로
 const KEYS = [
-  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
+  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['march', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
   ['chains', 'i_pierce'], ['bounce', 'i_pierce'], ['pierce', 'i_pierce'], ['burn', 'i_bomb', 1], ['aoe', 'i_area', 1], ['radius', 'i_area', 1], ['width', 'i_area', 1], ['size', 'i_area', 1], ['cone', 'i_area', 1],
   ['reach', 'i_range', 1], ['len', 'i_range', 1], ['arc', 'i_area', 1], ['dur', 'i_clock', 1], ['spin', 'i_rate', 1],
 ];
@@ -11514,7 +11567,7 @@ const SHORT = {
 };
 const EVO_SHORT = {
   mg: '총열 4개, 관통', shotgun: '산탄마다 폭발', missile: '10발 일제 사격', laser: '빔 3줄', saber: '참격파가 날아감', funnel: '비트 8기', flamer: '푸른 불길', rod: '감전 채찍', saw: '톱날 8개', tesla: '번개 두 줄기',
-  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 3개',
+  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 4기', cannon: '폭발이 앞으로 행진',
 };
 
 return { chipify, weaponChips, SHORT, EVO_SHORT };

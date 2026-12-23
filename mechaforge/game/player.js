@@ -3,7 +3,7 @@
 import { angDiff } from './angle.js';
 import { Mesh, Material, Geometry, dampAngle } from '../engine/index.js';
 import { LEGS, FRAMES, HEADS, buildMech, animateMech, animateWeapons } from './parts.js';
-import { WEAPONS, lvOf } from './weapons.js';
+import { WEAPONS, SWIVEL, lvOf } from './weapons.js';
 
 // 스탯 업그레이드 (외형 변화 없음 → 드론 튜닝 연출)
 // fx(n): n 단계가 한 번에 오를 때의 효과 [아이콘, 값]
@@ -447,6 +447,16 @@ export class Player {
       const si = m.slotInfo[w.slot];
       if (!si) continue;
       if (w.id !== 'saber') si.inner.position[2] = -(w.kick || 0) * 0.5;
+      // 어깨/등/허리 포는 목표 쪽으로 돌았다가 쉴 때 천천히 앞으로 돌아온다. 머리 쪽으로 돌 때는 살짝 들어 올려 넘긴다
+      if (SWIVEL.has(w.id) && !w.slot.startsWith('arm')) {
+        const busy = g.time - (w.trackT ?? -9) < 0.6, goal = busy ? angDiff(w.trackYaw, this.aimYaw) : 0;
+        w.sw = dampAngle(w.sw || 0, goal, busy ? 18 : 4, dt);
+        const rel = w.sw = angDiff(w.sw, 0), sd = w.slot.endsWith('L') ? -1 : w.slot.endsWith('R') ? 1 : 0;
+        si.y0 ??= si.inner.position[1];
+        si.inner.rotation[1] = rel;
+        si.inner.position[1] = si.y0 + (sd ? Math.max(0, -sd * Math.sin(rel)) * 0.24 : 0);
+        const k = -(w.kick || 0) * 0.5; si.inner.position[0] = Math.sin(rel) * k; si.inner.position[2] = Math.cos(rel) * k; // 반동도 포신 방향으로
+      }
       // 쏜 순간: 그 무기의 발광 부분이 번쩍 + 살짝 커졌다 돌아온다 (어느 무기가 쐈는지 기체에서 보이게)
       const ft = g.time - (w.fireT ?? -9), fl = ft < 0.1;
       if (si.blade && w.id !== 'saber') si.blade.material.color = fl ? [2.2, 2.2, 2.2] : [1, 1, 1];

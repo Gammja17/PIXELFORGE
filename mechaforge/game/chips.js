@@ -24,7 +24,7 @@ export function chipify(text) {
 
 // 무기: 레벨 표의 항목 → 아이콘. pct: 비율로, 아니면 개수로
 const KEYS = [
-  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
+  ['dmg', 'i_dmg', 1], ['cd', 'i_rate', 2], ['pellets', 'i_count'], ['count', 'i_count'], ['bits', 'i_count'], ['blades', 'i_count'], ['march', 'i_count'], ['beams', 'i_count'], ['shells', 'i_count'], ['bomblets', 'i_bomb'], ['waves', 'i_count'],
   ['chains', 'i_pierce'], ['bounce', 'i_pierce'], ['pierce', 'i_pierce'], ['burn', 'i_bomb', 1], ['aoe', 'i_area', 1], ['radius', 'i_area', 1], ['width', 'i_area', 1], ['size', 'i_area', 1], ['cone', 'i_area', 1],
   ['reach', 'i_range', 1], ['len', 'i_range', 1], ['arc', 'i_area', 1], ['dur', 'i_clock', 1], ['spin', 'i_rate', 1],
 ];
@@ -50,5 +50,5 @@ export const SHORT = {
 };
 export const EVO_SHORT = {
   mg: '총열 4개, 관통', shotgun: '산탄마다 폭발', missile: '10발 일제 사격', laser: '빔 3줄', saber: '참격파가 날아감', funnel: '비트 8기', flamer: '푸른 불길', rod: '감전 채찍', saw: '톱날 8개', tesla: '번개 두 줄기',
-  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 3개',
+  mine: '연쇄 폭발', disc: '원반 4개', stomp: '충격파 3겹', gravity: '블랙홀', gauss: '굵은 탄 3발', turret: '빔 4줄', cluster: '방을 뒤덮는 포격', ricochet: '끝없이 튕김', harpoon: '작살 5발', frost: '눈보라', drill: '드릴 4기', cannon: '폭발이 앞으로 행진',
 };
