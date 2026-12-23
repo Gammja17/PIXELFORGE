@@ -1,0 +1,9 @@
+{
+  "appId": "com.potatoism.MechaScrap",
+  "appName": "메카스크랩",
+  "webDir": "www",
+  "backgroundColor": "#1b1d2a",
+  "loggingBehavior": "debug",
+  "android": { "minWebViewVersion": 80 },
+  "plugins": { "SystemBars": { "hidden": true, "insetsHandling": "css" } }
+}
