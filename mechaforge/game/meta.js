@@ -175,7 +175,7 @@ export function saveSummary(meta) {
 export function parseSave(text) {
   let s;
   try { s = JSON.parse(String(text).trim()); } catch { throw new Error('JSON 형식이 아니에요. 내보낸 글 전체를 그대로 붙여 넣어 주세요.'); }
-  if (!s || typeof s !== 'object' || s.game !== 'mechaforge') throw new Error('고철거신 저장 데이터가 아니에요.');
+  if (!s || typeof s !== 'object' || s.game !== 'mechaforge') throw new Error('메카스크랩 저장 데이터가 아니에요.');
   if (!Number.isInteger(s.format) || s.format < 1) throw new Error('저장 형식 버전(format)이 없거나 잘못됐어요.');
   if (s.format > SAVE_FORMAT) throw new Error(`더 새 버전 게임에서 만든 저장이에요 (형식 ${s.format}). 게임을 새로 고친 뒤 다시 해 보세요.`);
   if (!s.keys || typeof s.keys !== 'object' || Array.isArray(s.keys)) throw new Error('저장 내용(keys)이 없어요.');

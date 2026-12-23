@@ -866,7 +866,7 @@ function start() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(exportSave(), null, 1)], { type: 'application/json' }));
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    a.download = `scraptitan-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+    a.download = `mechascrap-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     saveMsg('저장 파일을 내려받았어요. 잘 보관해 두세요.', 'ok');
@@ -891,7 +891,7 @@ function start() {
   $('loadinput').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    if (f.size > 4e6) { saveMsg('파일이 너무 커요. 고철거신 저장 파일이 맞는지 확인하세요.', 'bad'); return; }
+    if (f.size > 4e6) { saveMsg('파일이 너무 커요. 메카스크랩 저장 파일이 맞는지 확인하세요.', 'bad'); return; }
     offerSave(await f.text());
   });
   $('saveno').addEventListener('click', () => { pendingSave = null; $('saveconfirm').hidden = true; saveMsg('가져오기를 취소했어요.'); });
@@ -1011,16 +1011,38 @@ function start() {
   $('errreload').addEventListener('click', () => location.reload());
 
   // ---- 터치 버튼 (누르고 있으면 계속 공격) ----
-  const hold = (el, down, up) => {
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); el.classList.add('on'); down(); });
-    const end = () => { el.classList.remove('on'); up?.(); };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  //  엄지를 떼지 않고 옆 단추로 밀어도 눌리고, 단추를 살짝 빗나간 터치(SLOP 안)는 가장 가까운 단추로 친다
+  const SLOP = 18, B = game.btn;
+  const PAD = {
+    atkbtn: [() => { B.attack = true; B.attackPressed = true; }, () => { B.attack = false; }],
+    spbtn: [() => { B.special = true; }], dashbtn: [() => { B.dash = true; }], odbtn: [() => { B.overdrive = true; }], modebtn: [() => { B.mode = true; }],
   };
-  hold($('atkbtn'), () => { game.btn.attack = true; game.btn.attackPressed = true; }, () => { game.btn.attack = false; });
-  hold($('spbtn'), () => { game.btn.special = true; });
-  hold($('dashbtn'), () => { game.btn.dash = true; });
-  hold($('odbtn'), () => { game.btn.overdrive = true; });
-  hold($('modebtn'), () => { game.btn.mode = true; });
+  const held = new Map(); // 손가락 → 누르고 있는 단추
+  const press = (id, key) => { release(id); held.set(id, key); $(key).classList.add('on'); PAD[key][0](); };
+  const release = (id) => { const key = held.get(id); if (!key) return; held.delete(id); if ([...held.values()].includes(key)) return; $(key).classList.remove('on'); PAD[key][1]?.(); };
+  const nearPad = (x, y, slop) => {
+    let best = null, d0 = slop;
+    for (const key in PAD) {
+      const el = $(key); if (el.hidden) continue;
+      const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
+      const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2;
+      if (d < d0) { d0 = d; best = key; }
+    }
+    return best;
+  };
+  const slide = (e) => { const cur = held.get(e.pointerId); if (!cur) return; const to = nearPad(e.clientX, e.clientY, 0); if (to && to !== cur) press(e.pointerId, to); };
+  const lift = (e) => release(e.pointerId);
+  for (const key in PAD) {
+    const el = $(key);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); press(e.pointerId, key); });
+    el.addEventListener('pointermove', slide);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, lift);
+    el.addEventListener('contextmenu', (e) => e.preventDefault()); // 오래 눌러도 메뉴가 안 뜨게
+  }
+  $('view').addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || game.state !== 'play' || game.attract || engine.input.stick.id === e.pointerId) return; const key = nearPad(e.clientX, e.clientY, SLOP); if (key) press(e.pointerId, key); });
+  $('view').addEventListener('pointermove', slide);
+  for (const t of ['pointerup', 'pointercancel']) $('view').addEventListener(t, lift);
+  addEventListener('blur', () => { for (const id of [...held.keys()]) release(id); });
 
   // ---- 마우스: 커서 방향 조준, 왼쪽 버튼 공격, 오른쪽 버튼 특수기 ----
   const canvas = $('view');

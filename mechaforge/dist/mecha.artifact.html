@@ -1,4 +1,4 @@
-<title>고철거신</title>
+<title>메카스크랩</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
   /* ==== 프라모델 조립 설명서 ====
@@ -50,6 +50,7 @@
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .btns .btn { flex: 1 1 130px; }
   .btns .sndbtn { flex: 0 0 48px; padding: 0; }
+  .ui-touch .mini { width: 44px !important; height: 44px !important; }
   .mini { width: 34px; height: 34px; display: grid; place-items: center; background: var(--sheet); border: 2px solid var(--ink); }
   .mini:hover { background: #fff; }
   .icb img { width: 24px; height: 24px; }
@@ -89,6 +90,7 @@
   #side { display: flex; gap: 12px; align-items: center; }
   #side .num { display: flex; align-items: center; gap: 4px; font-size: 12px; } #side .num img { width: 24px; height: 24px; } #side .num b { min-width: 12px; }
   #pausebtn { width: 34px; height: 34px; pointer-events: auto; display: grid; place-items: center; background: var(--sheet); border: 3px solid var(--ink); color: var(--ink); }
+  .ui-touch #pausebtn { width: 44px; height: 44px; } .ui-touch.ui-tiny #side { margin-left: auto; }
   .ui-short #roompath, .ui-tiny #roompath { display: none; }
   #boss { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--sat) + 22px); width: min(400px, calc(38vw / var(--uiz))); display: grid; gap: 2px; }
   #bossname { text-align: center; }
@@ -410,7 +412,7 @@
   @media (prefers-reduced-motion: reduce) { .card, #banner, #odline.full, #odbtn, #lowhp.on, .lvpips i.up { animation: none; } #lowhp.on { opacity: .6; } }
 </style>
 
-<canvas id="view" tabindex="0" aria-label="고철거신 전투 화면"></canvas>
+<canvas id="view" tabindex="0" aria-label="메카스크랩 전투 화면"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="doors" aria-hidden="true"></div>
 <div id="callouts" hidden><svg id="calllines" aria-hidden="true"></svg><span id="turnhint" title="드래그해서 돌려 보기"></span></div>
@@ -470,7 +472,7 @@
 
 <section id="title" hidden>
   <div class="col">
-    <h1 class="wordmark" aria-label="고철거신"><b>고철<u>거신</u></b></h1>
+    <h1 class="wordmark" aria-label="메카스크랩"><b>메카<u>스크랩</u></b></h1>
     <p id="pitch">적의 부품을 뜯어 내 로봇에 다는 액션 로그라이크</p>
     <div class="btns"><button type="button" class="btn primary" id="tstart">출격</button><button type="button" class="btn" id="tnew" hidden>새 판</button><button type="button" class="btn" id="tbuild">조립</button><button type="button" class="btn sndbtn" id="sndtitle">소리</button></div>
   </div>
@@ -484,7 +486,7 @@
   <div id="hangtools"><button type="button" class="mini sndbtn" id="sndhangar">소리 켜짐</button><button type="button" class="mini sndbtn" id="sethangar">설정</button><button type="button" class="mini sndbtn" id="savehangar">저장 관리</button><button type="button" class="mini sndbtn" id="credhangar">크레딧</button></div>
   <div class="modal">
     <div class="hhead">
-      <h1>고철<u>거신</u></h1>
+      <h1>메카<u>스크랩</u></h1>
       <span id="scrapline" class="px">고철 0</span>
     </div>
     <div id="tabs" role="tablist" aria-label="부위"></div>
@@ -576,7 +578,7 @@
       <div>
         <h3>엔진 / 제작</h3>
         <ul>
-          <li>고철거신 — PixelForge 엔진(자체 WebGL 엔진), 게임 코드, 코드로 그린 도트 그래픽은 직접 만들었어요.</li>
+          <li>메카스크랩 — PixelForge 엔진(자체 WebGL 엔진), 게임 코드, 코드로 그린 도트 그래픽은 직접 만들었어요.</li>
         </ul>
       </div>
     </div>
@@ -2308,7 +2310,7 @@ class Input {
     this.justPressed = new Set();
     this.rotate = 0;
     this.zoom = 1;
-    this.stick = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0, radius: 56 };
+    this.stick = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0, dead: 6, full: 38, reach: 42 }; // dead 안은 떨림으로 보고 무시, full 부터 최고 속도, reach 를 넘으면 중심이 손가락을 따라온다
     this.pointers = new Map();
     this.pinchDist = 0;
     this.taps = []; // 드래그 없이 짧게 누른 위치 (캔버스 기준 CSS 픽셀)
@@ -2322,7 +2324,7 @@ class Input {
       if (k === 'Space' || k === 'Tab' || k.startsWith('Arrow')) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(keyName(e)));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.releaseAll(); });
 
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom *= Math.exp(e.deltaY * 0.0012); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2348,11 +2350,11 @@ class Input {
       p.x = e.clientX; p.y = e.clientY;
       if (p.role === 'stick') {
         const rect = el.getBoundingClientRect();
-        let sx = (e.clientX - rect.left - this.stick.ox) / this.stick.radius;
-        let sy = -(e.clientY - rect.top - this.stick.oy) / this.stick.radius;
-        const l = Math.hypot(sx, sy);
-        if (l > 1) { sx /= l; sy /= l; }
-        this.stick.x = sx; this.stick.y = sy;
+        const S = this.stick, x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const dx = x - S.ox, dy = y - S.oy, l = Math.hypot(dx, dy);
+        if (l > S.reach) { S.ox = x - (dx / l) * S.reach; S.oy = y - (dy / l) * S.reach; }   // 끌려오는 중심: 멀리 밀었어도 되돌리면 바로 반대로 간다
+        const k = l < S.dead ? 0 : Math.min(1, (l - S.dead) / (S.full - S.dead)) / l;
+        S.x = dx * k; S.y = -dy * k;
       } else if (this._rotatePointers().length >= 2) {
         const d = this._pinch();
         if (this.pinchDist > 0 && d > 0) this.zoom *= this.pinchDist / d;
@@ -2373,6 +2375,8 @@ class Input {
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
   }
+  // 앱을 바꾸거나 창이 멈추면 손가락을 뗀 것으로 친다 (돌아왔을 때 혼자 걷지 않게)
+  releaseAll() { this.pointers.clear(); Object.assign(this.stick, { active: false, id: null, x: 0, y: 0 }); this._updatePinch(); }
   _rotatePointers() { return [...this.pointers.values()].filter((p) => p.role === 'rotate'); }
   _pinch() { const r = this._rotatePointers(); return r.length >= 2 ? Math.hypot(r[0].x - r[1].x, r[0].y - r[1].y) : 0; }
   _updatePinch() { this.pinchDist = this._pinch(); }
@@ -14235,7 +14239,7 @@ function saveSummary(meta) {
 function parseSave(text) {
   let s;
   try { s = JSON.parse(String(text).trim()); } catch { throw new Error('JSON 형식이 아니에요. 내보낸 글 전체를 그대로 붙여 넣어 주세요.'); }
-  if (!s || typeof s !== 'object' || s.game !== 'mechaforge') throw new Error('고철거신 저장 데이터가 아니에요.');
+  if (!s || typeof s !== 'object' || s.game !== 'mechaforge') throw new Error('메카스크랩 저장 데이터가 아니에요.');
   if (!Number.isInteger(s.format) || s.format < 1) throw new Error('저장 형식 버전(format)이 없거나 잘못됐어요.');
   if (s.format > SAVE_FORMAT) throw new Error(`더 새 버전 게임에서 만든 저장이에요 (형식 ${s.format}). 게임을 새로 고친 뒤 다시 해 보세요.`);
   if (!s.keys || typeof s.keys !== 'object' || Array.isArray(s.keys)) throw new Error('저장 내용(keys)이 없어요.');
@@ -14927,7 +14931,7 @@ function installTelemetry(game, store) {
     const runs = db.runs, fin = runs.filter((r) => r.result && !r.mode), cnt = (k) => fin.filter((r) => r.result === k).length;
     const fpsAll = fin.map((r) => r.fps).filter(Boolean);
     return {
-      game: '고철거신', v: 1, tester: db.id, since: db.since, at: new Date().toISOString(), page: location.host + location.pathname,
+      game: '메카스크랩', v: 1, tester: db.id, since: db.since, at: new Date().toISOString(), page: location.host + location.pathname,
       ua: navigator.userAgent, screen: `${screen.width}x${screen.height}@${r1(devicePixelRatio || 1)}`, view: `${innerWidth}x${innerHeight}`, touch: !!g.touch,
       runs: db.total, wins: cnt('win'), deaths: cnt('death'), quits: cnt('quit'), secondRun: db.total >= 2,
       tutorial: db.tutorial || null, firstLevelUpSec: db.firstLv ?? null,
@@ -16986,7 +16990,7 @@ function start() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(exportSave(), null, 1)], { type: 'application/json' }));
     const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    a.download = `scraptitan-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+    a.download = `mechascrap-save-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     saveMsg('저장 파일을 내려받았어요. 잘 보관해 두세요.', 'ok');
@@ -17011,7 +17015,7 @@ function start() {
   $('loadinput').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    if (f.size > 4e6) { saveMsg('파일이 너무 커요. 고철거신 저장 파일이 맞는지 확인하세요.', 'bad'); return; }
+    if (f.size > 4e6) { saveMsg('파일이 너무 커요. 메카스크랩 저장 파일이 맞는지 확인하세요.', 'bad'); return; }
     offerSave(await f.text());
   });
   $('saveno').addEventListener('click', () => { pendingSave = null; $('saveconfirm').hidden = true; saveMsg('가져오기를 취소했어요.'); });
@@ -17131,16 +17135,38 @@ function start() {
   $('errreload').addEventListener('click', () => location.reload());
 
   // ---- 터치 버튼 (누르고 있으면 계속 공격) ----
-  const hold = (el, down, up) => {
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); el.classList.add('on'); down(); });
-    const end = () => { el.classList.remove('on'); up?.(); };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  //  엄지를 떼지 않고 옆 단추로 밀어도 눌리고, 단추를 살짝 빗나간 터치(SLOP 안)는 가장 가까운 단추로 친다
+  const SLOP = 18, B = game.btn;
+  const PAD = {
+    atkbtn: [() => { B.attack = true; B.attackPressed = true; }, () => { B.attack = false; }],
+    spbtn: [() => { B.special = true; }], dashbtn: [() => { B.dash = true; }], odbtn: [() => { B.overdrive = true; }], modebtn: [() => { B.mode = true; }],
   };
-  hold($('atkbtn'), () => { game.btn.attack = true; game.btn.attackPressed = true; }, () => { game.btn.attack = false; });
-  hold($('spbtn'), () => { game.btn.special = true; });
-  hold($('dashbtn'), () => { game.btn.dash = true; });
-  hold($('odbtn'), () => { game.btn.overdrive = true; });
-  hold($('modebtn'), () => { game.btn.mode = true; });
+  const held = new Map(); // 손가락 → 누르고 있는 단추
+  const press = (id, key) => { release(id); held.set(id, key); $(key).classList.add('on'); PAD[key][0](); };
+  const release = (id) => { const key = held.get(id); if (!key) return; held.delete(id); if ([...held.values()].includes(key)) return; $(key).classList.remove('on'); PAD[key][1]?.(); };
+  const nearPad = (x, y, slop) => {
+    let best = null, d0 = slop;
+    for (const key in PAD) {
+      const el = $(key); if (el.hidden) continue;
+      const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
+      const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2;
+      if (d < d0) { d0 = d; best = key; }
+    }
+    return best;
+  };
+  const slide = (e) => { const cur = held.get(e.pointerId); if (!cur) return; const to = nearPad(e.clientX, e.clientY, 0); if (to && to !== cur) press(e.pointerId, to); };
+  const lift = (e) => release(e.pointerId);
+  for (const key in PAD) {
+    const el = $(key);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); press(e.pointerId, key); });
+    el.addEventListener('pointermove', slide);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, lift);
+    el.addEventListener('contextmenu', (e) => e.preventDefault()); // 오래 눌러도 메뉴가 안 뜨게
+  }
+  $('view').addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || game.state !== 'play' || game.attract || engine.input.stick.id === e.pointerId) return; const key = nearPad(e.clientX, e.clientY, SLOP); if (key) press(e.pointerId, key); });
+  $('view').addEventListener('pointermove', slide);
+  for (const t of ['pointerup', 'pointercancel']) $('view').addEventListener(t, lift);
+  addEventListener('blur', () => { for (const id of [...held.keys()]) release(id); });
 
   // ---- 마우스: 커서 방향 조준, 왼쪽 버튼 공격, 오른쪽 버튼 특수기 ----
   const canvas = $('view');

@@ -16,7 +16,7 @@ export class Input {
     this.justPressed = new Set();
     this.rotate = 0;
     this.zoom = 1;
-    this.stick = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0, radius: 56 };
+    this.stick = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0, dead: 6, full: 38, reach: 42 }; // dead 안은 떨림으로 보고 무시, full 부터 최고 속도, reach 를 넘으면 중심이 손가락을 따라온다
     this.pointers = new Map();
     this.pinchDist = 0;
     this.taps = []; // 드래그 없이 짧게 누른 위치 (캔버스 기준 CSS 픽셀)
@@ -30,7 +30,7 @@ export class Input {
       if (k === 'Space' || k === 'Tab' || k.startsWith('Arrow')) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.keys.delete(keyName(e)));
-    addEventListener('blur', () => this.keys.clear());
+    addEventListener('blur', () => { this.keys.clear(); this.releaseAll(); });
 
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom *= Math.exp(e.deltaY * 0.0012); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -56,11 +56,11 @@ export class Input {
       p.x = e.clientX; p.y = e.clientY;
       if (p.role === 'stick') {
         const rect = el.getBoundingClientRect();
-        let sx = (e.clientX - rect.left - this.stick.ox) / this.stick.radius;
-        let sy = -(e.clientY - rect.top - this.stick.oy) / this.stick.radius;
-        const l = Math.hypot(sx, sy);
-        if (l > 1) { sx /= l; sy /= l; }
-        this.stick.x = sx; this.stick.y = sy;
+        const S = this.stick, x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const dx = x - S.ox, dy = y - S.oy, l = Math.hypot(dx, dy);
+        if (l > S.reach) { S.ox = x - (dx / l) * S.reach; S.oy = y - (dy / l) * S.reach; }   // 끌려오는 중심: 멀리 밀었어도 되돌리면 바로 반대로 간다
+        const k = l < S.dead ? 0 : Math.min(1, (l - S.dead) / (S.full - S.dead)) / l;
+        S.x = dx * k; S.y = -dy * k;
       } else if (this._rotatePointers().length >= 2) {
         const d = this._pinch();
         if (this.pinchDist > 0 && d > 0) this.zoom *= this.pinchDist / d;
@@ -81,6 +81,8 @@ export class Input {
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
   }
+  // 앱을 바꾸거나 창이 멈추면 손가락을 뗀 것으로 친다 (돌아왔을 때 혼자 걷지 않게)
+  releaseAll() { this.pointers.clear(); Object.assign(this.stick, { active: false, id: null, x: 0, y: 0 }); this._updatePinch(); }
   _rotatePointers() { return [...this.pointers.values()].filter((p) => p.role === 'rotate'); }
   _pinch() { const r = this._rotatePointers(); return r.length >= 2 ? Math.hypot(r[0].x - r[1].x, r[0].y - r[1].y) : 0; }
   _updatePinch() { this.pinchDist = this._pinch(); }
