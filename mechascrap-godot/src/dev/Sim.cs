@@ -43,6 +43,7 @@ public static class Sim
             if (tr != null) File.WriteAllLines(root + $"build/sim/cs/{name}.trace", traceOut);
             break; // 정적 상태가 남으므로 한 번에 하나만
         }
+        if (last != null) { last.thumbs.dispose(); last.engine.renderer.dispose(); } // 끝낼 때 그래픽 자원 돌려주기
         return last;
     }
 

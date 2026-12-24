@@ -3,7 +3,8 @@
 bin/
 obj/
 android/build/
-build/
+build/*
+!build/.gdignore
 *.apk
 *.aab
 *.keystore

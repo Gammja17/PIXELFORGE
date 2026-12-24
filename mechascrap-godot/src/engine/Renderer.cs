@@ -278,7 +278,7 @@ public class Renderer
             if (!m.multi.IsValid)
             {
                 m.multi = RS.MultimeshCreate(); RS.MultimeshAllocateData(m.multi, m.capacity, RS.MultimeshTransformFormat.Transform3D, true, false);
-                RS.MultimeshSetMesh(m.multi, m.geometry.upload()); RS.MultimeshSetCustomAabb(m.multi, HUGE); m.dirty = true; m.sent = -1;
+                RS.MultimeshSetMesh(m.multi, m.geometry.upload()); geos.Add(m.geometry); RS.MultimeshSetCustomAabb(m.multi, HUGE); m.dirty = true; m.sent = -1;
             }
             if (m.dirty) { RS.MultimeshSetBuffer(m.multi, m.buf); m.dirty = false; }
             if (m.sent != m.count) { m.sent = m.count; RS.MultimeshSetVisibleInstances(m.multi, m.count); }
