@@ -20,7 +20,7 @@ export async function init(sc) {
   await import('/game/ui.js'); await document.fonts.load('12px Galmuri'); await document.fonts.ready;
   g = window.game; if (!g) throw new Error('game 없음');
   real = g.engine.renderer.render.bind(g.engine.renderer);
-  g.engine.renderer.render = (...a) => { const [scene, cam, cw, ch, scale] = a; last = a; cam.update(M.ceil(cw / scale) + 2, M.ceil(ch / scale) + 2, ch / scale); scene.updateWorld(); };
+  g.engine.renderer.render = (...a) => { const [scene, cam, cw, ch, scale] = a; if (SHOT && scene !== g.engine.scene) return real(...a); last = a; cam.update(M.ceil(cw / scale) + 2, M.ceil(ch / scale) + 2, ch / scale); scene.updateWorld(); };
   g.sfx.play = g.sfx.music = g.sfx.loop = () => {};
   // 그림 주소 → 이름. 같은 그림을 쓰는 이름이 여럿이면 모두 (cmp.py 가 하나라도 맞으면 같다고 본다)
   const names = new Set(); for (const f of (await (await fetch('/files')).json())) for (const m of (await (await fetch('/game/' + f)).text()).matchAll(/[A-Za-z_][A-Za-z0-9_]*/g)) if (m[0].length < 16 && !(m[0] in {})) names.add(m[0]);
@@ -66,6 +66,13 @@ export async function step([k, a, b, c, d, e, f]) {
     case 'clear': g.debug.clear(); break;
     case 'goto': R.depth = a; g.nextRoom(b, 'E', c, d); break;
     case 'boss': g.debug.boss(); break;
+    case 'close': g.closeStation(); break;
+    case 'force': R.force = a; break;
+    case 'bossis': R.bossKind = a; break;
+    case 'mid': g.enemies.spawnMid(a, p.x + 5, p.z - 4); break;
+    case 'guard': g.enemies.spawnGuardian(a); break;
+    case 'spawn': g.debug.spawn(a, b); break;
+    case 'strip': g.weapons.list.length = 0; break;
     case 'victory': g.victory(); break;
     case 'over': god = false; if (g.state === 'levelup') g.pick(0); g.state = 'play'; g.gameOver(); break;
     case 'ui': g.ui[a](b, c, d, e); break;

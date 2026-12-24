@@ -38,7 +38,7 @@ public partial class Main : Control
             case "play": AddChild(new Play(this, rest[0])); return false; // 평소처럼 켜고 입력을 넣는다
             case "golden": Golden.run(rest); GetTree().Quit(); return true;
             case "enginetest": AddChild(new EngineTest()); return true;
-            case "uidump": UiDump.run(this, () => { buildLayers(); return (world, overlay()); }, rest); GetTree().Quit(); return true;
+            case "uidump": UiDump.run(this, () => { buildLayers(); return (world, overlay()); }, rest); return true;
             case "uitest": AddChild(new UiTest(rest)); return true;
             case "uiinput": AddChild(new UiInputTest(rest)); return true;
             case "sim": buildLayers(); try { Sim.run(world, overlay(), rest); } catch (Exception e) { GD.Print("sim ERR ", e); } GetTree().Quit(); return true;

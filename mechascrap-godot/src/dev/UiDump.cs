@@ -9,7 +9,7 @@ public static class UiDump
     const double DT = 1 / 60.0;
     class Rng : Random { public uint s = 777; public int calls; public override double NextDouble() { s = unchecked(s * 1664525u + 1013904223u); calls++; return s / 4294967296.0; } }
 
-    public static void run(Godot.Node parent, Func<(Godot.Control world, Overlay overlay)> layers, string[] args)
+    public static async void run(Godot.Node parent, Func<(Godot.Control world, Overlay overlay)> layers, string[] args)
     {
         var root = Godot.ProjectSettings.GlobalizePath("res://");
         Directory.CreateDirectory(root + "build/uidump/cs");
@@ -85,6 +85,13 @@ public static class UiDump
                 case "clear": g.debug.clear(); break;
                 case "goto": R.depth = (int)N(1); g.nextRoom(S(2), "E", S(3), S(4)); break;
                 case "boss": g.debug.boss(); break;
+                case "close": g.closeStation(); break;
+                case "force": R.force = new RoomForce { special = JSON.obj(at(1))["special"] as string }; break;
+                case "bossis": R.bossKind = S(1); break;
+                case "mid": g.enemies.spawnMid(S(1), p.x + 5, p.z - 4); break;
+                case "guard": g.enemies.spawnGuardian(S(1)); break;
+                case "spawn": g.debug.spawn(S(1), (int)N(2)); break;
+                case "strip": g.weapons.list.Clear(); break;
                 case "victory": g.victory(); break;
                 case "over": god = false; if (g.state == "levelup") g.pick(0); g.state = "play"; g.gameOver(); break;
                 case "ui":
@@ -99,8 +106,11 @@ public static class UiDump
             }
             settle();
         }
-        foreach (var q in JSON.arr(sc["steps"])) { var st = (List<object>)q; try { step(st); } catch (Exception e) { Godot.GD.Print($"uidump ERR {JSON.stringify(st)}: {e}"); } }
+        // 화면을 찍을 때는 게임 화면 판(ColorRect)이 한 번 그려지도록 진짜 프레임을 넘긴다
+        async System.Threading.Tasks.Task real2() { if (SHOT) { g.engine.resize(); for (int i = 0; i < 3; i++) await parent.ToSignal(parent.GetTree(), Godot.SceneTree.SignalName.ProcessFrame); } }
+        await real2();
+        foreach (var q in JSON.arr(sc["steps"])) { if (((List<object>)q)[0] is "dump") await real2(); var st = (List<object>)q; try { step(st); } catch (Exception e) { Godot.GD.Print($"uidump ERR {JSON.stringify(st)}: {e}"); } }
         if (!SHOT) File.WriteAllText(root + $"build/uidump/cs/{args[0]}.json", JSON.stringify(outp));
-        Godot.GD.Print($"cs {args[0]} {outp.Count}");
+        Godot.GD.Print($"cs {args[0]} {outp.Count}"); parent.GetTree().Quit();
     }
 }
