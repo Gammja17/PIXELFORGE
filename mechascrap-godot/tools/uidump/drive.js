@@ -4,6 +4,16 @@ let s = 777, calls = 0;
 Math.random = () => { s = (imul(s, 1664525) + 1013904223) >>> 0; calls++; return s / 4294967296; };
 for (const k of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'cbrt', 'exp', 'log', 'log2', 'log10', 'pow']) { const f = M[k]; Math[k] = (a, b) => fr(f(a, b)); }
 Math.hypot = (a, b = 0, c = 0) => fr(M.sqrt(a * a + b * b + c * c));
+// sort(() => Math.random() - 0.5) 는 정렬 방법에 따라 난수를 뽑는 횟수가 다르다. 크롬 159 부터 짧은 배열의 방법이 바뀌었으므로, C# 쪽이 옮긴 예전 V8 방법(이어진 구간 + 이진 삽입)으로 맞춘다
+const sort0 = Array.prototype.sort;
+Array.prototype.sort = function (cmp) {
+  const a = this, n = a.length; if (!cmp || n > 32) return sort0.call(a, cmp); if (n < 2) return a;
+  let run = 2; const desc = cmp(a[1], a[0]) < 0;
+  for (let i = 2; i < n; i++) { if (cmp(a[i], a[i - 1]) < 0 !== desc) break; run++; }
+  if (desc) for (let i = 0, j = run - 1; i < j; i++, j--) [a[i], a[j]] = [a[j], a[i]];
+  for (let q = run; q < n; q++) { let l = 0, r = q; const v = a[q]; while (l < r) { const m = l + ((r - l) >> 1); if (cmp(v, a[m]) < 0) r = m; else l = m + 1; } for (let k = q; k > l; k--) a[k] = a[k - 1]; a[l] = v; }
+  return a;
+};
 let vt = 10000, tid = 0; const timers = [];
 performance.now = () => vt;
 window.setTimeout = (fn, ms = 0) => { timers.push({ id: ++tid, at: vt + (+ms || 0), fn, every: 0 }); return tid; };
