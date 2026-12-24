@@ -107,7 +107,7 @@ public partial class Element
     internal void PaintDirty() { var q = Painter; if (q == null) return; q.needDraw = true; Dom.document?.drawDirty.Add(q); }
     void PaintSize() => Dom.document.moved = true;
     void Moved() => Dom.document.moved = true;
-    void ScrollDirty() { Dom.document.moved = true; Dom.root?.Scrolled(this); }
+    internal void ScrollDirty() { Dom.document.moved = true; Dom.root?.Scrolled(this); }
     void XfDirty() { Dom.document.moved = true; }
 
     internal bool WantFx => cs.hasXf || cs.opacity != 1 || cs.clipPath != null;

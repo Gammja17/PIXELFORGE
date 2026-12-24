@@ -25,19 +25,25 @@ public partial class UiTest : Godot.Node
         vp = new SubViewport { Size = new Vector2I((int)System.Math.Round(w * dpr), (int)System.Math.Round(h * dpr)), RenderTargetUpdateMode = SubViewport.UpdateMode.Always, CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest }; AddChild(vp);
         vp.AddChild(new ColorRect { Color = new Color("#35506a"), Size = vp.Size });
         Engine.forceTouch = coarse; ulong t0 = Time.GetTicksUsec(); ui = new UiRoot(Read("res://assets/ui/page.html")); ui.fix(vp.Size.X, vp.Size.Y, dpr); ui.clock = 1000; vp.AddChild(ui); ulong t1 = Time.GetTicksUsec();
-        Setup((Godot.Collections.Array)scenes[sn], w, h, coarse); ulong t2 = Time.GetTicksUsec(); document.Flush(); ulong t3 = Time.GetTicksUsec();
+        if (OS.GetEnvironment("RESIZE") != "") { ui.fix(1000, 500, 1); Setup((Godot.Collections.Array)scenes[sn], w, h, coarse); Sizes(1000, 500, coarse); document.Flush(); document.Paint(ui.GetCanvasItem()); ui.fix(vp.Size.X, vp.Size.Y, dpr); Sizes(w, h, coarse); } /* RESIZE=1: 다른 크기로 만들었다가 바꾼다 */ else Setup((Godot.Collections.Array)scenes[sn], w, h, coarse); ulong t2 = Time.GetTicksUsec(); document.Flush(); ulong t3 = Time.GetTicksUsec();
         document.time = 0; foreach (var e in document.moving) if (e.anims != null) foreach (var a in e.anims) a.start = at > 0 ? 1000 - at / 1000.0 : double.IsInfinity(a.d.iter) ? 1000 - a.d.delay : -1000; document.Tick(1000); document.Flush();
         foreach (var q in (Godot.Collections.Array)scenes[sn]) { var o = (Godot.Collections.Array)q; if ((string)o[0] == "scroll") E((string)o[1]).scrollTop = (double)o[2]; }
         var b = new System.Text.StringBuilder(); Walk(document.body, 0, b); using (var f = FileAccess.Open($"{dir}/out/{cur}.txt", FileAccess.ModeFlags.Write)) f.StoreString(b.ToString());
+        b.Clear(); foreach (var e in document.body.querySelectorAll("*")) if (e.closest("svg") == null && e.tagName.ToUpperInvariant() is not ("STYLE" or "SCRIPT" or "META" or "TITLE" or "LINK") && e.getClientRects().Count > 0) { string N(Element z) => z == null ? "null" : z.tagName.ToLowerInvariant() + (z.id != "" ? "#" + z.id : ""); b.Append($"{N(e)}.{e.className} | {N(e.offsetParent)} | {str(e.offsetLeft)} | {str(e.offsetTop)} | {str(e.offsetWidth)} | {str(e.offsetHeight)} | {str(e.clientWidth)} | {str(e.clientHeight)} | {str(e.scrollHeight)}\n"); }
+        using (var f = FileAccess.Open($"{dir}/out/{cur}.off", FileAccess.ModeFlags.Write)) f.StoreString(b.ToString());
         Element.laidCount = 0; ulong t4 = Time.GetTicksUsec(); document.documentElement.MarkLayout(); document.Flush(); if (si == 1 || only.Length > 0) GD.Print($"{cur}: 읽기 {(t1 - t0) / 1000.0:0.0}ms, 꾸미기 {(t2 - t1) / 1000.0:0.0}, 계산 {(t3 - t2) / 1000.0:0.0}, 다시 {(Time.GetTicksUsec() - t4) / 1000.0:0.00} ({Element.laidCount})");
         wait = 4;
     }
     static Element E(string q) => q == "body" ? document.body : q[0] is '#' or '.' ? document.querySelector(q) : document.getElementById(q);
-    internal static void Setup(Godot.Collections.Array ops, double w, double h, bool coarse)
+    static double Sizes(double w, double h, bool coarse)
     {
         double s = Math.min(w / 800, h / 450), uiz = System.Math.Floor(Math.min(1.8, s <= 1 ? 1 : 1 + (s - 1) * 0.55) * 10 + 0.5) / 10, lw = w / uiz, lh = h / uiz; var r = document.documentElement; var cl = r.classList;
         r.style.setProperty("--uiz", uiz); r.style.setProperty("--hz", Math.max(1, System.Math.Floor(uiz * 0.8 * 10 + 0.5) / 10));
-        cl.toggle("ui-short", lh <= 520); cl.toggle("ui-vshort", lh <= 410); cl.toggle("ui-narrow", lw <= 760); cl.toggle("ui-tiny", lw <= 520); cl.toggle("ui-portrait", h > w); cl.toggle("ui-touch", coarse);
+        cl.toggle("ui-short", lh <= 520); cl.toggle("ui-vshort", lh <= 410); cl.toggle("ui-narrow", lw <= 760); cl.toggle("ui-tiny", lw <= 520); cl.toggle("ui-portrait", h > w); cl.toggle("ui-touch", coarse); return uiz;
+    }
+    internal static void Setup(Godot.Collections.Array ops, double w, double h, bool coarse)
+    {
+        double uiz = Sizes(w, h, coarse);
         foreach (var q in ops)
         {
             var o = (Godot.Collections.Array)q; string op = (string)o[0], id = (string)o[1], a = o.Count > 2 ? o[2].AsString() : "", b = o.Count > 3 ? o[3].AsString() : ""; string X(string z) => z.Replace("UIZ", str(uiz));

@@ -33,6 +33,7 @@ public partial class Play : Godot.Node
                 case "key": { var k = OS.FindKeycodeFromString(s[1]); Godot.Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = true }); wait = s.Length > 2 ? N(2) : 0.05; q.reput(["keyup", s[1]]); break; }
                 case "keyup": { var k = OS.FindKeycodeFromString(s[1]); Godot.Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = false }); break; }
                 case "shot": DirAccess.MakeDirRecursiveAbsolute("res://build/play"); GetViewport().GetTexture().GetImage().SavePng($"res://build/play/{s[1]}.png"); GD.Print("shot ", s[1], " ", g?.state, " ", frames); break;
+                case "value": Dom.document.querySelector(s[1]).value = string.Join(" ", s[2..]); break;
                 case "hangar": g.toHangar(); break;
                 case "start": g.startRun(null); break;
                 case "goto": g.rooms.depth = (int)N(1); g.nextRoom(s[2], "E", s.Length > 3 ? s[3] : null, s.Length > 4 ? s[4] : null); break;

@@ -376,10 +376,11 @@ public partial class Element : EventTarget
     public double offsetHeight => Off(() => lh);
     public double offsetTop => Off(() => OffsetIn(false));
     public double offsetLeft => Off(() => OffsetIn(true));
-    public Element offsetParent { get { Dom.document.Flush(); return Rendered && cs.position != Pos.Fixed && this != Dom.document.body ? OffsetParent() : null; } }
-    public double clientWidth => Off(() => lw - bl - br - sbw);
-    public double clientHeight => Off(() => lh - bt - bb);
-    public double scrollHeight => Off(() => System.Math.Max(scrollH, lh - bt - bb));
+    public Element offsetParent { get { Dom.document.Flush(); return Rendered && this != Dom.document.body ? OffsetParent() : null; } }
+    bool Inl => cs.display == Disp.Inline && !Replaced; // 글 사이 요소의 client* 는 0
+    public double clientWidth => Off(() => Inl ? 0 : lw - bl - br - sbw);
+    public double clientHeight => Off(() => Inl ? 0 : lh - bt - bb);
+    public double scrollHeight => Off(() => Inl ? 0 : System.Math.Max(scrollH, lh - bt - bb));
     public double scrollTop { get { Dom.document.Flush(); return Rendered ? scrollY / Z : 0; } set { Dom.document.Flush(); if (Rendered) ScrollTo(value * Z); } }
     /// scrollIntoView({ block: 'nearest' })
     public void scrollIntoView() { Dom.document.Flush(); if (Rendered) IntoView(); }

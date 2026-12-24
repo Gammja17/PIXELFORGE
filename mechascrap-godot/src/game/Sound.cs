@@ -120,6 +120,9 @@ public class Sound
     }
     static AudioStream load(string path) => ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
 
+    /// 게임을 버리고 다시 만들 때 (저장 불러오기): 매 프레임 갈고리와 재생기를 치운다
+    public void dispose() { if (root == null) return; if (Godot.Engine.GetMainLoop() is SceneTree tree) tree.ProcessFrame -= tick; root.QueueFree(); root = null; }
+
     void tick()
     {
         ulong t = Time.GetTicksUsec(); double dt = Math.min(0.25, (t - lastTick) / 1e6); lastTick = t;

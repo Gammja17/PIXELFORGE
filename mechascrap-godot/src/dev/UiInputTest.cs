@@ -44,9 +44,13 @@ public partial class UiInputTest(string[] a) : Godot.Node
             case 8: { var t = E("savetext"); Is("글 상자 값", t.value, "붙여 넣은 글"); t.value = "바꿈"; Is("코드로 바꿈", ui.GetChild<TextEdit>(0).Text, "바꿈"); E("savebox").hidden = true; wait = 3; break; }
             case 9: { Is("숨기면 포커스 잃음", document.activeElement, document.body); int n = 0; var d = document.createElement("div"); d.style.cssText = "position:fixed;left:0;top:0;width:20px;height:20px;background:red;animation:cpop .1s 1"; d.addEventListener("animationend", (e) => { n++; d.remove(); }); document.body.append(d); d.dataset["n"] = "1"; log.Clear(); wait = 30; break; }
             case 10: { Is("animationend", document.querySelector("[data-n]"), null); ui.fix(800, 360, 1); Check("크기", "resize:window"); Is("innerWidth", innerWidth, 800.0); break; }
-            case 11: { E("title").hidden = true; E("title").innerHTML = "<button id=hb>x</button>"; Is("숨은 단추는 포커스 못 받음", (E("hb").offsetParent, document.activeElement), ((Element)null, document.body)); int n = 0; addEventListener("zz", () => n++); reset(); ui = null; dispatchEvent(new DomEvent("zz")); Is("reset 뒤 이벤트 없음", n, 0); Start(true); break; }
-            case 12: { E("hangar").hidden = true; E("title").hidden = false; var p = Mid(E("tstart")); int n = 0; E("tstart").onclick = (_) => n++; T(0, p, true); T(0, p, false); Is("reset 뒤 다시 만든 화면", n, 1); break; }
-            case 13: GD.Print(bad == 0 ? "모두 통과" : $"실패 {bad}"); GetTree().Quit(); break;
+            case 11:
+            {
+                ui.fix(1280, 720, 1); E("title").hidden = true; E("credits").hidden = false; document.Flush(); var s = E("credits").querySelectorAll("*").Find((q) => q.cs.scrollY && q.MaxScroll > 1); s.scrollTop = 120; ui.fix(900, 600, 1); var r = E("credits").firstElementChild.getBoundingClientRect(); Is("크기를 바꾸면 다시 배치", Math.abs(r.left + r.width / 2 - 450) < 1, true); Is("스크롤 자리는 그대로", s.scrollTop, 120.0); E("credits").hidden = true; log.Clear(); break;
+            }
+            case 12: { E("title").hidden = true; E("title").innerHTML = "<button id=hb>x</button>"; Is("숨은 단추는 포커스 못 받음", (E("hb").offsetParent, document.activeElement), ((Element)null, document.body)); int n = 0; addEventListener("zz", () => n++); reset(); ui = null; dispatchEvent(new DomEvent("zz")); Is("reset 뒤 이벤트 없음", n, 0); Start(true); break; }
+            case 13: { E("hangar").hidden = true; E("title").hidden = false; var p = Mid(E("tstart")); int n = 0; E("tstart").onclick = (_) => n++; T(0, p, true); T(0, p, false); Is("reset 뒤 다시 만든 화면", n, 1); break; }
+            case 14: GD.Print(bad == 0 ? "모두 통과" : $"실패 {bad}"); GetTree().Quit(); break;
         }
     }
 }

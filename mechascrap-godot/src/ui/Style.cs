@@ -487,7 +487,7 @@ public partial class Document
     internal bool styleWork = true, treeDirty = true, hasDirty; internal readonly HashSet<Element> moving = []; internal double time;
     readonly Dictionary<Pseudo, bool> hasLast = []; bool flushing;
     /// 화면 크기나 배율이 바뀌었을 때
-    internal void Resized() { foreach (var q in documentElement.kids) { } Css.Remedia(this); documentElement.subMatch = documentElement.styleDirty = true; styleWork = true; ForceAll(documentElement); }
+    internal void Resized() { Css.Remedia(this); layoutWork = rootDirty = moved = true; documentElement.subMatch = documentElement.styleDirty = true; styleWork = true; ForceAll(documentElement); }
     static void ForceAll(Element e) { e.styleDirty = true; e.kidStyle = true; e.layoutDirty = true; foreach (var q in e.kids) ForceAll(q); }
     /// 밀린 스타일과 배치를 계산한다
     public void Flush()

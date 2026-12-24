@@ -82,7 +82,7 @@ public partial class Element
                 if (cs.scrollY && !cs.noScrollbar && !Dom.document.coarse && natural + PadH > sh + 0.5) { sbw = Dom.document.Scrollbar(); double n2 = Content(iw - sbw, sh - PadH); if (!def) { double a = ClampH(n2 + PadH, cbH); if (a > sh + 0.01) { sh = a; n2 = Content(iw - sbw, sh - PadH); } } natural = n2; }
                 lh = sh; scrollH = natural + pt + pb;
                 if (tag == "button" && !cs.isFlex && !cs.isGrid && natural < sh - PadH - 0.01) Shift((sh - PadH - natural) / 2);
-                if (cs.scrollY) { double m = Math.max(0, scrollH - (lh - bt - bb)); if (scrollY > m) { scrollY = m; ScrollDirty(); } }
+                if (scrollY > 0) Dom.document.clamp.Add(this); // 재는 도중의 높이로 자르지 않게 배치가 다 끝난 뒤에
             }
         }
         if (nm < 3) { int o = nm++ * 6; mk[o] = cbW; mk[o + 1] = cbH; mk[o + 2] = w; mk[o + 3] = h; mk[o + 4] = lh; mk[o + 5] = baseY; }
@@ -526,8 +526,18 @@ public partial class Element
         if (double.IsNaN(lw)) return default; if (plain) return new DomRect(x / d, y / d, lw / d, lh / d);
         var r = ScreenXf() * new Rect2(0, 0, (float)lw, (float)lh); return new DomRect(r.Position.X / d, r.Position.Y / d, r.Size.X / d, r.Size.Y / d);
     }
-    Element OffsetParent() { for (var q = parent; q != null; q = q.parent) if (q.cs.position != Pos.Static || q == Dom.document.body || q.cs.hasXf) return q; return null; }
-    double OffsetIn(bool x) { var o = OffsetParent(); double v = 0; for (var q = this; q != null && q != o; q = q.lp) { v += x ? q.lx : q.ly; } return o == null ? v : v - (x ? o.bl : o.bt); }
+    /// 크롬과 같은 규칙: 확대율(zoom)이 바뀌는 곳에서도 멈춘다. fixed 는 보통 null 이지만 자기에게 zoom 이 걸려 있으면 부모가 나온다 (#boss, #hud …)
+    Element OffsetParent()
+    {
+        bool fix = cs.position == Pos.Fixed;
+        for (var q = parent; q != null; q = q.parent) if (q.cs.hasXf || q.cs.zoom != cs.zoom || !fix && (q.cs.position != Pos.Static || q == Dom.document.body)) return q;
+        return null;
+    }
+    double OffsetIn(bool x)
+    {
+        static double At(Element e, bool x) { double v = 0; for (var q = e; q != null; q = q.lp) v += x ? q.lx : q.ly; return v; }
+        var o = OffsetParent(); return At(this, x) - (o == null ? 0 : At(o, x) + (x ? o.bl : o.bt));
+    }
     internal double MaxScroll => Math.max(0, scrollH - (lh - bt - bb));
     internal void ScrollTo(double y) { y = System.Math.Clamp(y, 0, MaxScroll); if (!cs.scrollY && !cs.clip || y == scrollY) return; scrollY = y; ScrollDirty(); }
     void IntoView()
@@ -549,7 +559,7 @@ public partial class Element
 
 public partial class Document
 {
-    internal bool layoutWork = true, rootDirty = true, paintTree = true; internal readonly HashSet<Element> absDirty = []; internal readonly List<Element> absAll = [];
+    internal bool layoutWork = true, rootDirty = true, paintTree = true; internal readonly HashSet<Element> absDirty = []; internal readonly List<Element> absAll = []; internal readonly HashSet<Element> clamp = [];
     /// 고전 스크롤 막대 (thin) 의 두께
     internal double Scrollbar() => Math.round(10 * dpr);
     internal void LayoutAll()
@@ -564,5 +574,6 @@ public partial class Document
         if (!layoutWork) return; layoutWork = false; double w = Math.round(vw * dpr), h = Math.round(vh * dpr);
         if (rootDirty) { rootDirty = false; root.RootLay(w, h); }
         if (absDirty.Count > 0) { var l = absDirty.Where((q) => q.Rendered && q.lp != null).OrderBy((q) => q.depth).ToArray(); absDirty.Clear(); foreach (var q in l) if (q.layoutDirty) q.LayAbs(); }
+        if (clamp.Count > 0) { foreach (var q in clamp) if (q.Rendered && q.scrollY > q.MaxScroll) { q.scrollY = q.MaxScroll; q.ScrollDirty(); } clamp.Clear(); }
     }
 }

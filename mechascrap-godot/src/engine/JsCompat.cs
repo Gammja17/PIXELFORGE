@@ -129,6 +129,7 @@ public static class Js
     /// 실제 시간 기준 (게임이 멈춰 있어도 흐른다). 게임 시간 기준은 fx.after
     public static int setTimeout(Action fn, double ms = 0) { if (virt) { vq.Add(new Timer { id = ++timerId, at = vNow + Math.max(0, ms), fn = fn }); return timerId; } return realTimeout(fn, ms); }
     public static int realTimeout(Action fn, double ms = 0) { timers.Add(new Timer { id = ++timerId, at = now() + ms, fn = fn }); return timerId; }
+    public static void clearTimers() { timers.Clear(); vq.Clear(); }
     public static int setInterval(Action fn, double ms) { timers.Add(new Timer { id = ++timerId, at = now() + ms, fn = fn, every = ms }); return timerId; }
     public static void clearTimeout(int id) { timers.RemoveAll((t) => t.id == id); vq.RemoveAll((t) => t.id == id); }
     public static void clearInterval(int id) => clearTimeout(id);

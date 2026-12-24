@@ -60,6 +60,8 @@ public partial class UiRoot : Node2D
     {
         if (Dom.root != this) return;
         if (engine != null) SetSize(engine.canvas.width, engine.canvas.height, engine.dpr, true); else if (!fixedSize) { var s = GetViewportRect().Size; SetSize((int)s.X, (int)s.Y, AutoDpr(), true); }
+        // 웹: 캔버스가 포커스를 잃어도 글 상자로 옮겨 갔을 뿐이면 창의 blur 가 아니다. 어디로 갔는지는 다음 프레임에야 알 수 있다
+        if (webBlur) { webBlur = false; if (JavaScriptBridge.Eval("document.hasFocus()?1:0", true).AsInt32() == 0) { blurred = true; Lost(); Win("blur"); } }
         Dom.Microtasks(); Scrolling(dt); document.Tick(clock ?? now / 1000); Dom.Microtasks(); document.Flush();
         if (document.focused is { } f && (!f.Rendered || f.cs.hiddenVis || f.disabled)) { document.focused = null; f.InvalidateState(); FocusChanged(f, null); } // 보이지 않게 된 요소는 포커스를 잃는다
         if (mouse.inside && (document.moved || document.paintTree) && now - hoverT > 80 && mouse.cap == null) { hoverT = now; Over(mouse, HitTest(mouse.x, mouse.y)); }
@@ -71,8 +73,8 @@ public partial class UiRoot : Node2D
         if (Dom.root != this || document == null) return;
         switch ((long)what)
         {
-            case NotificationApplicationFocusOut: case NotificationWMWindowFocusOut: if (blurred || web && JavaScriptBridge.Eval("document.hasFocus()&&document.activeElement===window.__mfta?1:0", true).AsInt32() == 1) break; blurred = true; Lost(); Win("blur"); break;
-            case NotificationApplicationFocusIn: case NotificationWMWindowFocusIn: if (!blurred) break; blurred = false; Win("focus"); break;
+            case NotificationApplicationFocusOut: case NotificationWMWindowFocusOut: if (blurred) break; if (web) { webBlur = true; break; } blurred = true; Lost(); Win("blur"); break;
+            case NotificationApplicationFocusIn: case NotificationWMWindowFocusIn: webBlur = false; if (!blurred) break; blurred = false; Win("focus"); break;
             case NotificationApplicationPaused: Hide(true); break;
             case NotificationApplicationResumed: Hide(false); break;
             case NotificationWMMouseExit: MouseOut(); break;
@@ -80,7 +82,7 @@ public partial class UiRoot : Node2D
             case NotificationPredelete: if (tipItem.IsValid) RenderingServer.FreeRid(tipItem); break;
         }
     }
-    bool blurred; static void Win(string t) { Dom.window.dispatchEvent(new DomEvent(t) { isTrusted = true, bubbles = false }); Dom.Microtasks(); }
+    bool blurred, webBlur; static void Win(string t) { Dom.window.dispatchEvent(new DomEvent(t) { isTrusted = true, bubbles = false }); Dom.Microtasks(); }
     void Hide(bool v) { if (document.hidden == v) return; document.hidden = v; document.dispatchEvent(new DomEvent("visibilitychange") { isTrusted = true }); if (v) Lost(); Win(v ? "pagehide" : "pageshow"); }
     void Lost() { foreach (var p in ptrs.Values.ToArray()) if (p.down) Cancel(p); space = null; }
 
@@ -242,7 +244,8 @@ public partial class UiRoot : Node2D
             case InputEventMouseButton b:
             {
                 Get(mouse.id, false); double x = b.Position.X / d, y = b.Position.Y / d; mouse.inside = true;
-                if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown) { if (b.Pressed) Wheel(x, y, (b.ButtonIndex == MouseButton.WheelUp ? -100 : 100) * (b.Factor > 0 ? b.Factor : 1)); return HitTest(x, y).id != "view"; }
+                // 웹의 Factor 는 브라우저 deltaY x 0.03 (고도 display_server_web.cpp). 브라우저 값으로 되돌린다
+                if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown) { if (b.Pressed) Wheel(x, y, (b.ButtonIndex == MouseButton.WheelUp ? -1 : 1) * (web && b.Factor > 0 ? b.Factor / 0.03 : b.Factor > 0 ? b.Factor * 100 : 100)); return HitTest(x, y).id != "view"; }
                 int n = b.ButtonIndex switch { MouseButton.Left => 0, MouseButton.Middle => 1, MouseButton.Right => 2, _ => -1 }; if (n < 0) return false; if (b.Pressed) { Down(mouse, x, y, n); return Ui(mouse); }
                 bool r = Ui(mouse); Up(mouse, x, y, n); return r;
             }

@@ -38,6 +38,8 @@ public partial class Main : Control
             case "play": AddChild(new Play(this, rest[0])); return false; // 평소처럼 켜고 입력을 넣는다
             case "golden": Golden.run(rest); GetTree().Quit(); return true;
             case "enginetest": AddChild(new EngineTest()); return true;
+            case "uibench": AddChild(new UiBench(rest)); return true;
+            case "uictx": AddChild(new UiCtxTest(rest)); return true;
             case "uidump": UiDump.run(this, () => { buildLayers(); return (world, overlay()); }, rest); return true;
             case "uitest": AddChild(new UiTest(rest)); return true;
             case "uiinput": AddChild(new UiInputTest(rest)); return true;
@@ -62,6 +64,7 @@ public partial class Main : Control
         {
             root = new UiRoot(FileAccess.GetFileAsString("res://assets/ui/page.html")); AddChild(root);
             ui = new Ui(world, overlay());                     // 타이틀 띄우기, 패드, blur/숨김 때 멈추기까지 여기서 한다
+            if (!OS.HasFeature("web")) ui.reload = () => Callable.From(restart).CallDeferred(); // 웹은 페이지를 다시 연다
             game = ui.game;                                    // 못 만들었으면 null (오류 창이 떠 있다)
             if (game != null) root.attach(game.engine);
             return;
@@ -135,10 +138,19 @@ public partial class Main : Control
         catch (Exception e) { report(e); }
     }
 
+    /// location.reload() 자리: 게임과 화면을 버리고 저장을 새로 읽어 처음부터 만든다
+    void restart()
+    {
+        dispose(); Dom.reset(); clearTimers(); root = null; ui = null;
+        foreach (var n in new Godot.Node[] { world, fxNode }) { RemoveChild(n); n.QueueFree(); }
+        buildLayers();
+        try { boot(noui: false); } catch (Exception e) { fail(e); }
+    }
+
     void dispose()
     {
         var g = game; game = null; if (g == null) return;
-        g.thumbs.dispose();
+        g.sfx.dispose(); g.thumbs.dispose();
         g.engine.renderer.dispose();
     }
 }

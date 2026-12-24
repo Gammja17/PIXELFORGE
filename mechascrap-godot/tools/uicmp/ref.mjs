@@ -54,6 +54,7 @@ for (const [vn, w, h, dpr, coarse] of views) {
       walk(document.body, 0);
       return o.join('\n') + '\n';
     }, { ops: scenes[sn], tex, coarse, AT });
+    fs.writeFileSync(`${out}/${vn}.${sn}${AT ? '@' + AT : ''}.off`, await p.evaluate(() => { const n = (e) => !e ? 'null' : e.tagName.toLowerCase() + (e.id ? '#' + e.id : ''); return [...document.body.querySelectorAll('*')].filter((e) => !e.closest('svg') && !['STYLE','SCRIPT','META','TITLE','LINK'].includes(e.tagName) && e.getClientRects().length).map((e) => [n(e) + '.' + e.className, n(e.offsetParent), e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight, e.clientWidth, e.clientHeight, e.scrollHeight].join(' | ')).join('\n'); }));
     await p.screenshot({ path: `${out}/${vn}.${sn}${AT ? '@' + AT : ''}.png`, scale: 'device' }); fs.writeFileSync(`${out}/${vn}.${sn}${AT ? '@' + AT : ''}.txt`, dump);
     await p.close();
   }
