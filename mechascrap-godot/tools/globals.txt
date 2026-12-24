@@ -1,0 +1,250 @@
+[shader_globals]
+
+g_sun_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_sun_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_sky_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_ground_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_fog_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_fog={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+g_view_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_light_x={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_light_y={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_light_z={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_time={
+"type": "float",
+"value": 0.0
+}
+g_clouds={
+"type": "float",
+"value": 0.0
+}
+g_point_count={
+"type": "int",
+"value": 0
+}
+g_part_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_part_px={
+"type": "float",
+"value": 0.0
+}
+g_pp0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_sun_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_sun_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_sky_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_ground_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_fog_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_fog={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+t_view_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_light_x={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_light_y={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_light_z={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_time={
+"type": "float",
+"value": 0.0
+}
+t_clouds={
+"type": "float",
+"value": 0.0
+}
+t_point_count={
+"type": "int",
+"value": 0
+}
+t_part_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_part_px={
+"type": "float",
+"value": 0.0
+}
+t_pp0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

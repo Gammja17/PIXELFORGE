@@ -1,0 +1,296 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="메카스크랩"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
+boot_splash/bg_color=Color(0.0784, 0.0902, 0.1686, 1)
+boot_splash/show_image=false
+config/icon="res://icon.png"
+
+[audio]
+
+general/default_playback_type.web=0
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=6
+
+[dotnet]
+
+project/assembly_name="MechaScrap"
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+driver/depth_prepass/enable=false
+environment/defaults/default_clear_color=Color(0.0784, 0.0902, 0.1686, 1)
+
+[shader_globals]
+
+g_sun_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_sun_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_sky_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_ground_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_fog_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_fog={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+g_view_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_light_x={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_light_y={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_light_z={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_time={
+"type": "float",
+"value": 0.0
+}
+g_clouds={
+"type": "float",
+"value": 0.0
+}
+g_point_count={
+"type": "int",
+"value": 0
+}
+g_part_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_part_px={
+"type": "float",
+"value": 0.0
+}
+g_pp0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pp7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_pc7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_sun_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_sun_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_sky_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_ground_amb={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_fog_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_fog={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+t_view_dir={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_light_x={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_light_y={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_light_z={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_time={
+"type": "float",
+"value": 0.0
+}
+t_clouds={
+"type": "float",
+"value": 0.0
+}
+t_point_count={
+"type": "int",
+"value": 0
+}
+t_part_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+t_part_px={
+"type": "float",
+"value": 0.0
+}
+t_pp0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pp7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+t_pc7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

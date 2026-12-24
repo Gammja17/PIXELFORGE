@@ -1,0 +1,11 @@
+.godot/
+.mono/
+bin/
+obj/
+android/build/
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.csproj.user
