@@ -1,0 +1,11 @@
+import { load, geo, num, write } from './lib.mjs';
+const S = await load('game/shapes.js'), { Geometry, noise2, fbm3, rng } = await load('engine/index.js');
+const o = {}, G = (k, fn) => { const g = new Geometry(); const r = fn(g); o[k] = geo(r ?? g); }, C = [0.5, 0.6, 0.7];
+G('box', () => S.box(1, 2, 0.7, C)); G('tiny', () => S.box(1, 0.05, 0.7, C)); G('cbox', (g) => { S.cbox(g, 1, 0.5, 0.3, C, [1, 2, 3], [0.3, 0.2, 0.1]); });
+G('zloft', (g) => { S.zloft(g, [[0, 1, 1], [1, 0.5, 0.6, 0.1, 0.2, 0.3]], C, [1, 0, 0], [0, 1, 0], { bands: [[1, 0, 0]] }); });
+G('seg', (g) => { S.pipe(g, [[0, 0, 0], [1, 2, 3], [2, 2, 2]], 0.1, C); }); G('fin', (g) => { S.fin(g, 1, 0.4, 0.1, C, [0, 1, 0], [1, 0, 0]); });
+G('vent', (g) => { S.vent(g, 1, 0.5, [0, 1, 0]); }); G('slab', () => S.slab([[0, 0], [1, 0], [1, 1], [0, 1]], 0.1, C)); G('ring', () => S.ring(1, 0.2, 0.3, 8, C));
+G('plate', (g) => { S.plate(g, [[0, 0], [1, 0], [1, 1], [0.2, 1.2]], 0.2, C, [0, 1, 0], [0, 0.2, 0], { rim: [1, 0, 0] }); }); G('both', (g) => { S.both(g, (q) => S.cbox(q, 0.2, 0.3, 0.4, C, [1, 0, 0])); });
+G('nozzle', (g) => { S.nozzle(g, 0.3, 0.5, [0, 1, 0]); }); G('ico', () => Geometry.icosphere(0.5, 2, C, { jitter: 0.3, seed: 9, squashY: 0.7 })); G('grid', () => Geometry.grid(4, 4, 6, 6, (x, z) => noise2(x, z)));
+o.ik2 = S.ik2(-0.8, 0.2, 0.5, 0.6, -1).map(num).join(' '); o.fbm3 = num(fbm3(1.3, 2.7, -3.1)); const R = rng(42); o.rng = [R(), R(), R.range(2, 5)].map(num).join(' ');
+write('shapes', o);

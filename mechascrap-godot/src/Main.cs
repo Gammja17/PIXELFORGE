@@ -6,6 +6,8 @@ public partial class Main : Control
     Engine engine; int n; Node rig;
     public override void _Ready()
     {
+        var args = OS.GetCmdlineUserArgs();
+        if (args.Length > 0 && args[0] == "golden") { Golden.run(args[1..]); GetTree().Quit(); return; }
         engine = new Engine(this, lines: 360);
         var sc = engine.scene; var cam = engine.camera;
         cam.pitch = 0.78; cam.viewHeight = 9; sc.fog.near = 70; sc.fog.far = 105; sc.fog.color = sc.skyColor = [0.07, 0.07, 0.1];
@@ -27,7 +29,7 @@ public partial class Main : Control
     }
     public override void _Process(double dt)
     {
-        runTimers(); engine.step(0);
+        if (engine == null) return; runTimers(); engine.step(0);
         if (++n == 20) { GetViewport().GetTexture().GetImage().SavePng("user://t.png"); GD.Print(OS.GetUserDataDir(), " dc ", RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)); engine.renderer.dump("user://"); GetTree().Quit(); }
     }
 }

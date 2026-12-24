@@ -41,6 +41,7 @@ public class Node(string name = "")
     public bool visible = true;
     public M4 world = m4.identity();
     public M4? matrix;               // 지정하면 position/rotation/scale 대신 이 로컬 행렬을 사용
+    public string partKey;           // 'w:슬롯', 'm:모듈' (parts.js)
     public double? previewYaw;       // 아이콘 렌더 방향 (icons.js)
 
     public T add<T>(T n) where T : Node { n.parent?.remove(n); n.parent = this; children.Add(n); return n; }
