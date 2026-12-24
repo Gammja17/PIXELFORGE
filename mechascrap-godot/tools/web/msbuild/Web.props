@@ -1,0 +1,53 @@
+<Project>
+  <!-- 웹 내보내기용: export_web.sh 가 복사본 csproj 맨 위에 끼워 넣는다 -->
+  <Import Sdk="Microsoft.NET.Sdk.WebAssembly" Project="Sdk.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <EnableDynamicLoading>false</EnableDynamicLoading>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);LIBGODOT_ENABLED</DefineConstants>
+    <SelfContained>true</SelfContained>
+    <UseMonoRuntime>true</UseMonoRuntime>
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmEnableThreads>false</WasmEnableThreads>
+    <WasmEnableSIMD>true</WasmEnableSIMD>
+    <WasmEnableExceptionHandling>true</WasmEnableExceptionHandling>
+    <WasmBundlerFriendlyBootConfig>false</WasmBundlerFriendlyBootConfig>
+    <WasmInitialHeapSize>67108864</WasmInitialHeapSize>
+    <EmccStackSize>5120KB</EmccStackSize>
+    <EmccEnvironment>web,worker</EmccEnvironment>
+    <RunAOTCompilation>$(WebAot)</RunAOTCompilation>
+    <WasmStripILAfterAOT>$(WebAot)</WasmStripILAfterAOT>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <InvariantTimezone>true</InvariantTimezone>
+    <EventSourceSupport>false</EventSourceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <WasmNativeDebugSymbols>$(WebSymbols)</WasmNativeDebugSymbols>
+    <WasmNativeStrip Condition="'$(WebSymbols)' == 'true'">false</WasmNativeStrip>
+    <WasmNativeStrip Condition="'$(WebSymbols)' != 'true'">true</WasmNativeStrip>
+    <!-- 웹 SDK 는 Debug/Release 만 알아서 ExportRelease 에는 최적화 값을 직접 준다 -->
+    <EmccCompileOptimizationFlag>-Oz</EmccCompileOptimizationFlag>
+    <WasmBitcodeCompileOptimizationFlag>-O2</WasmBitcodeCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag Condition="'$(EmccLinkOptimizationFlag)' == ''">-O2</EmccLinkOptimizationFlag>
+    <CompressionEnabled>false</CompressionEnabled>
+    <StaticWebAssetsFingerprintContent>false</StaticWebAssetsFingerprintContent>
+    <StaticWebAssetFingerprintingEnabled>false</StaticWebAssetFingerprintingEnabled>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+  </PropertyGroup>
+  <ItemGroup>
+    <GodotLd Include="-sGROWABLE_ARRAYBUFFERS=0" />
+    <GodotLd Include="-sMAX_WEBGL_VERSION=2" />
+    <GodotLd Include="-sOFFSCREEN_FRAMEBUFFER=1" />
+    <GodotLd Include="-sGL_ENABLE_GET_PROC_ADDRESS=0" />
+    <GodotLd Include="-sGL_WORKAROUND_SAFARI_GETCONTEXT_BUG=0" />
+    <GodotLd Include="-sALLOW_MEMORY_GROWTH=1" />
+    <GodotLd Include="-Wl,-u,_emscripten_run_callback_on_thread" />
+    <GodotLd Include="-lidbfs.js" />
+  </ItemGroup>
+</Project>

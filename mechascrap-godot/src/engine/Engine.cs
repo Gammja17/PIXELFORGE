@@ -20,13 +20,14 @@ public class Engine
     public Action<double> onUpdate;
     public double dpr = 1;                // 기기 배율 (CSS 픽셀 1칸 = 디바이스 픽셀 몇 칸). 최대 3
 
+    public readonly Rid rootViewport;
     readonly ColorRect view; readonly ShaderMaterial up;
 
     /** root: 게임 화면을 붙일 노드 */
     public Engine(Godot.Control root, double lines = 0, double pixelScale = 0, bool stick = true)
     {
         this.lines = lines; this.pixelScale = pixelScale;
-        renderer = new Renderer(root.GetViewport().GetViewportRid());
+        rootViewport = root.GetViewport().GetViewportRid(); renderer = new Renderer(rootViewport);
         input = new Input(this, stick);
         up = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/upscale.gdshader") };
         view = new ColorRect { Material = up, MouseFilter = Godot.Control.MouseFilterEnum.Ignore, Name = "View" };

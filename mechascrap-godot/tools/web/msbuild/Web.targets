@@ -1,0 +1,19 @@
+<Project>
+  <Import Sdk="Microsoft.NET.Sdk.WebAssembly" Project="Sdk.targets" />
+  <ItemGroup>
+    <_MonoComponent Include="marshal-ilgen" />
+    <TrimmerRootAssembly Include="GodotSharp" />
+    <TrimmerRootAssembly Include="$(TargetName)" />
+    <EmccExportedFunction Include="_malloc;_free" />
+    <EmccExportedRuntimeMethod Include="cwrap;HEAP8;HEAPU8;HEAP16;HEAPU16;HEAP32;HEAPU32;HEAP64;HEAPU64;HEAPF32;HEAPF64" />
+    <_GodotJsLib Include="$(WebEngineDir)/libs/*.js" />
+    <_GodotJsPost Include="$(WebEngineDir)/post/*.js" />
+    <GodotLd Include="@(_GodotJsLib->'--js-library &quot;%(FullPath)&quot;')" />
+    <GodotLd Include="@(_GodotJsPost->'--post-js &quot;%(FullPath)&quot;')" />
+    <DirectPInvoke Include="libgodot" />
+    <NativeLibrary Include="$(WebEngineDir)/libgodot.a" />
+  </ItemGroup>
+  <PropertyGroup>
+    <EmccExtraLDFlags>@(GodotLd->'%(Identity)', ' ') $(EmccExtraLDFlags)</EmccExtraLDFlags>
+  </PropertyGroup>
+</Project>
