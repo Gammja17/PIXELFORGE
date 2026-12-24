@@ -88,7 +88,7 @@ public static class Prologue
             foreach (var e in en.list) { if (e.dead) continue; double dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d == 0) d = 1; if (d < bd) { bd = d; best = e; } sx += dx / (d * d + 4); sz += dz / (d * d + 4); }
             double a = Math.atan2(sx - p.x * 0.05, sz - p.z * 0.05) + Math.sin(g.time * 0.9) * 0.8;
             g.botAxis = best != null ? new() { x = Math.sin(a), z = Math.cos(a) } : new() { x = 0, z = 0 };
-            g.btn.attack = bd < 7; if (g.frame % 10 == 0) g.btn.attackPressed = true;
+            g.btn.attack = bd < 7; if (g.frame != 0 && g.frame % 10 == 0) g.btn.attackPressed = true; // 원본은 첫 프레임에 g.frame 이 없다
             if ((dashT -= dt) <= 0 && bd < 9) { dashT = 1.9; g.btn.dash = true; }
             if (g.weapons.specialT <= 0 && bd < 4 && g.time > 3) g.btn.special = true;
             p.hp = p.stats.maxHp;

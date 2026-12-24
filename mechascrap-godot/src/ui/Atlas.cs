@@ -84,16 +84,42 @@ public static class ImageUrl
     public static Image Decode(string url)
     {
         int c = url.IndexOf(','); if (c < 0) return null; var head = url[..c]; var im = new Image();
-        if (head.Contains("svg")) { var s = head.Contains("base64") ? System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(url[(c + 1)..])) : Uri.UnescapeDataString(url[(c + 1)..]); return im.LoadSvgFromString(s) == Error.Ok ? im : null; }
+        if (head.Contains("svg")) { var s = head.Contains("base64") ? System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(url[(c + 1)..])) : Uri.UnescapeDataString(url[(c + 1)..]); return MiniSvg.Draw(s); }
         var b = Convert.FromBase64String(url[(c + 1)..]);
         return (head.Contains("png") ? im.LoadPngFromBuffer(b) : head.Contains("webp") ? im.LoadWebpFromBuffer(b) : im.LoadJpgFromBuffer(b)) == Error.Ok ? im : null;
+    }
+}
+
+/// 원본에 나오는 작은 SVG (rect, circle, 곧은 path, fill / stroke) 를 계단 있게 (crispEdges) 칠한다. 웹용 엔진에는 SVG 모듈이 없다
+static class MiniSvg
+{
+    public static Image Draw(string svg)
+    {
+        var root = HtmlParser.Parse(svg).Find((q) => q.tag == "svg"); if (root == null) return null; double N(Element e, string k, double d = 0) => double.TryParse(e.getAttribute(k), out double v) ? v : d;
+        var vb = (root.getAttribute("viewbox") ?? "").Split([' ', ','], StringSplitOptions.RemoveEmptyEntries); double vx = 0, vy = 0, vw, vh; if (vb.Length == 4) { vx = double.Parse(vb[0]); vy = double.Parse(vb[1]); vw = double.Parse(vb[2]); vh = double.Parse(vb[3]); } else { vw = N(root, "width", 1); vh = N(root, "height", 1); }
+        int w = (int)N(root, "width", vw), h = (int)N(root, "height", vh); if (w < 1 || h < 1 || w > 512 || h > 512) return null; var px = new byte[w * h * 4];
+        foreach (var e in root.querySelectorAll("*"))
+        {
+            if (e.tag == "g") continue; string fs = e.getAttribute("fill") ?? e.parent.getAttribute("fill") ?? "#000", ss = e.getAttribute("stroke") ?? "none"; double lw = N(e, "stroke-width", 1) / 2; List<List<Vector2>> ps = null; double cx = 0, cy = 0, r = 0; bool circle = e.tag == "circle";
+            if (circle) { cx = N(e, "cx"); cy = N(e, "cy"); r = N(e, "r"); } else if (e.tag == "rect") { float x = (float)N(e, "x"), y = (float)N(e, "y"), b = x + (float)N(e, "width"), d = y + (float)N(e, "height"); ps = [[new(x, y), new(b, y), new(b, d), new(x, d), new(x, y)]]; } else if (e.tag == "path") ps = FontSet.Lines(e.getAttribute("d") ?? ""); else { Dom.Warn("svg <" + e.tag + ">"); continue; }
+            void Fill(string col, Func<Vector2, bool> on) { if (col == "none") return; var c = Css.Color(col); for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) if (on(new Vector2((float)(vx + (i + 0.5) * vw / w), (float)(vy + (j + 0.5) * vh / h)))) { int o = (j * w + i) * 4; px[o] = (byte)c.R8; px[o + 1] = (byte)c.G8; px[o + 2] = (byte)c.B8; px[o + 3] = (byte)c.A8; } }
+            Fill(fs, (p) =>
+            {
+                if (circle) return Math.hypot(p.X - cx, p.Y - cy) <= r; int n = 0; foreach (var l in ps) for (int i = 0; i < l.Count; i++) { var a = l[i]; var b = l[(i + 1) % l.Count]; if (a.Y <= p.Y == b.Y <= p.Y) continue; if (a.X + (p.Y - a.Y) / (b.Y - a.Y) * (b.X - a.X) > p.X) n += b.Y > a.Y ? 1 : -1; } return n != 0;
+            });
+            Fill(ss, (p) =>
+            {
+                if (circle) return Math.abs(Math.hypot(p.X - cx, p.Y - cy) - r) <= lw; foreach (var l in ps) for (int i = 0; i + 1 < l.Count; i++) { var d = l[i + 1] - l[i]; float len = d.Length(); if (len == 0) continue; d /= len; var q = p - l[i]; float t = q.Dot(d), k = e.tag == "rect" ? (float)lw : 0; if (t >= -k && t <= len + k && Math.abs(q.Cross(d)) <= lw) return true; } return false;
+            });
+        }
+        return Image.CreateFromData(w, h, false, Image.Format.Rgba8, px);
     }
 }
 
 /// 글꼴 묶음. 단위는 1em = 1
 public class FontSet
 {
-    sealed class Face { public Rid rid; public Font keep; }
+    sealed class Face { public Rid rid; public Font keep; public Ttf ttf; }
     internal class Glyph { public double adv; public Vector3[] pts; public int[] ends; public readonly Dictionary<int, Cell> cells = []; }
     /// 칠한 글자 한 칸: 기준점(펜 위치, 밑줄)에서의 자리
     internal class Cell { public Rid tex; public Rect2 uv; public int ox, oy, w, h; }
@@ -103,24 +129,23 @@ public class FontSet
     public double ascent, descent;          // 1em 기준. 배치에는 글자 크기를 곱한 뒤 반올림해서 쓴다 (Chrome 과 같음)
 
     static FontSet _ui, _mono;
-    public static FontSet Galmuri => _ui ??= new(GD.Load<Font>("res://assets/fonts/Galmuri11-Bold.ttf"), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "sans-serif");
+    public static FontSet Galmuri => _ui ??= new(GD.Load<FontFile>("res://assets/fonts/Galmuri11-Bold.ttf"), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "sans-serif");
     public static FontSet Mono => _mono ??= new(null, "Consolas", "Menlo", "DejaVu Sans Mono", "Droid Sans Mono", "monospace");
     /// font-family 목록에서 고르기: 이 게임은 Galmuri 와 고정폭 둘뿐
     public static FontSet For(string family) => family != null && family.Contains("monospace") && !family.Contains("Galmuri") ? Mono : Galmuri;
 
     readonly string[] sys; bool sysTried;
-    FontSet(Font first, params string[] system)
+    FontSet(FontFile first, params string[] system)
     {
-        ts ??= TextServerManager.GetPrimaryInterface(); all.Add(this); sys = system;
-        if (first != null) AddFace(first); else { AddSystem(); if (!OS.HasFeature("web") && faces.Count == 0 || faces.Count == 0) { faces.AddRange(Galmuri.faces); sysTried = true; } }
-        var f = faces[0]; ascent = ts.FontGetAscent(f.rid, UNIT) / UNIT; descent = ts.FontGetDescent(f.rid, UNIT) / UNIT;
+        all.Add(this); sys = system; if (first != null) faces.Add(new Face { keep = first, ttf = new Ttf(first.Data, UNIT) }); else { AddSystem(); if (faces.Count == 0) faces.AddRange(Galmuri.faces); }
+        var f = faces[0]; ascent = f.ttf?.ascent ?? ts.FontGetAscent(f.rid, UNIT) / UNIT; descent = f.ttf?.descent ?? ts.FontGetDescent(f.rid, UNIT) / UNIT;
     }
-    void AddFace(Font f) { foreach (var r in f.GetRids()) { ts.FontSetHinting(r, TextServer.Hinting.None); ts.FontSetSubpixelPositioning(r, TextServer.SubpixelPositioning.Disabled); faces.Add(new Face { rid = r, keep = f }); } }
+    // 기기 글꼴 (Galmuri 에 없는 글자, 고정폭). 웹에는 없다
     void AddSystem()
     {
-        sysTried = true;
-        if (!OS.HasFeature("web")) { var s = new SystemFont { FontNames = sys, FontWeight = 700, AllowSystemFallback = false }; if (s.GetFontName() != "") AddFace(s); }
-        if (ThemeDB.FallbackFont is { } fb && this == _ui) AddFace(fb);
+        sysTried = true; if (OS.HasFeature("web")) return; ts ??= TextServerManager.GetPrimaryInterface();
+        Add(new SystemFont { FontNames = sys, FontWeight = 700, AllowSystemFallback = false }); if (this == _ui && ThemeDB.FallbackFont is { } fb) Add(fb);
+        void Add(Font f) { foreach (var r in f.GetRids()) { ts.FontSetHinting(r, TextServer.Hinting.None); ts.FontSetSubpixelPositioning(r, TextServer.SubpixelPositioning.Disabled); faces.Add(new Face { rid = r, keep = f }); } }
     }
     internal Glyph Get(int ch)
     {
@@ -133,8 +158,9 @@ public class FontSet
                 g = new Glyph { adv = 0.5, ends = a.ends, pts = (Vector3[])a.pts.Clone() }; for (int k = 0; k < g.pts.Length; k++) g.pts[k] = new Vector3(g.pts[k].X * 0.5f, (g.pts[k].Y + 500) * 0.5f - 500, g.pts[k].Z); return map[ch] = g; // 작은 세모
             }
             if (i == faces.Count && this == _mono) return map[ch] = Galmuri.Get(ch); // 고정폭 글꼴에 없는 한글
-            if (i == faces.Count) { if (!sysTried) { sysTried = true; AddSystemLate(); if (i < faces.Count) { i--; continue; } } break; }
-            var f = faces[i]; long idx = ts.FontGetGlyphIndex(f.rid, UNIT, ch, 0); if (idx == 0) continue;
+            if (i == faces.Count) { if (!sysTried) { AddSystem(); if (i < faces.Count) { i--; continue; } } break; }
+            var f = faces[i]; if (f.ttf is { } tt) { int gi = tt.Index(ch); if (gi == 0) continue; var (p, e) = tt.Outline(gi); return map[ch] = new Glyph { adv = tt.Advance(gi) / UNIT, pts = p, ends = e }; }
+            long idx = ts.FontGetGlyphIndex(f.rid, UNIT, ch, 0); if (idx == 0) continue;
             g = new Glyph { adv = ts.FontGetGlyphAdvance(f.rid, UNIT, idx).X / UNIT };
             var d = ts.FontGetGlyphContours(f.rid, UNIT, idx);
             if (d.Count > 0) { g.pts = d["points"].AsVector3Array(); g.ends = d["contours"].AsInt32Array(); }
@@ -142,11 +168,6 @@ public class FontSet
         }
         Dom.Warn($"글꼴에 없는 글자 {char.ConvertFromUtf32(ch)} U+{ch:X}");
         return map[ch] = new Glyph { adv = 0.5 };
-    }
-    void AddSystemLate()
-    {
-        if (!OS.HasFeature("web")) { var s = new SystemFont { FontNames = sys, FontWeight = 700, AllowSystemFallback = false }; AddFace(s); }
-        if (ThemeDB.FallbackFont is { } fb) AddFace(fb);
     }
     public double Advance(int ch) => Get(ch).adv;
     // 글꼴에 든 자간 (GPOS kern): (앞 글자들, 뒤 글자들, 줄이는 양 1/12em)
@@ -186,17 +207,23 @@ public class FontSet
         var (pg, uv) = Atlas.Add(Atlas.glyphs, im);
         return g.cells[key] = new Cell { tex = pg.rid, uv = uv, ox = ox, oy = oy, w = w, h = h };
     }
-    /// SVG path 를 w x h 칸으로 칠한 흰 그림 (M m L l H h V v Z z 만)
-    internal static Sprite Path(string d, int w, int h)
+    /// SVG path 의 곧은 선들 (M m L l H h V v Z z 만)
+    internal static List<List<Vector2>> Lines(string d)
     {
-        var acc = new float[(w + 2) * (h + 1)]; float x = 0, y = 0, sx = 0, sy = 0; int i = 0; char op = ' ';
-        float N() { while (i < d.Length && d[i] is ' ' or ',') i++; int a = i; if (d[i] is '-' or '+') i++; while (i < d.Length && (char.IsDigit(d[i]) || d[i] == '.')) i++; return float.Parse(d[a..i]); }
-        void To(float nx, float ny) { Line(acc, w + 2, h, new Vector2(x, y), new Vector2(nx, ny)); x = nx; y = ny; }
+        var r = new List<List<Vector2>>(); float x = 0, y = 0, sx = 0, sy = 0; int i = 0; char op = ' ';
+        float N() { while (i < d.Length && d[i] is ' ' or ',' or '\n') i++; int a = i; if (d[i] is '-' or '+') i++; while (i < d.Length && (char.IsDigit(d[i]) || d[i] == '.')) i++; return float.Parse(d[a..i]); }
+        void To(float nx, float ny) { x = nx; y = ny; if (r.Count == 0) r.Add([]); r[^1].Add(new Vector2(x, y)); }
         while (i < d.Length)
         {
-            if (d[i] is ' ' or ',') { i++; continue; } if (char.IsLetter(d[i])) { op = d[i++]; if (op is 'z' or 'Z') { To(sx, sy); continue; } }
-            switch (op) { case 'M': x = sx = N(); y = sy = N(); op = 'L'; break; case 'm': x = sx = x + N(); y = sy = y + N(); op = 'l'; break; case 'L': { float a = N(); To(a, N()); break; } case 'l': { float a = x + N(); To(a, y + N()); break; } case 'H': To(N(), y); break; case 'h': To(x + N(), y); break; case 'V': To(x, N()); break; case 'v': To(x, y + N()); break; default: Dom.Warn("svg path " + op); return null; }
+            if (d[i] is ' ' or ',' or '\n') { i++; continue; } if (char.IsLetter(d[i])) { op = d[i++]; if (op is 'z' or 'Z') { To(sx, sy); r.Add([new Vector2(sx, sy)]); continue; } }
+            switch (op) { case 'M': { float a = N(); sx = a; sy = N(); r.Add([]); To(sx, sy); op = 'L'; break; } case 'm': { float a = x + N(); sx = a; sy = y + N(); r.Add([]); To(sx, sy); op = 'l'; break; } case 'L': { float a = N(); To(a, N()); break; } case 'l': { float a = x + N(); To(a, y + N()); break; } case 'H': To(N(), y); break; case 'h': To(x + N(), y); break; case 'V': To(x, N()); break; case 'v': To(x, y + N()); break; default: Dom.Warn("svg path " + op); return r; }
         }
+        return r;
+    }
+    /// path 를 w x h 칸으로 칠한 흰 그림
+    internal static Sprite Path(string d, int w, int h)
+    {
+        var acc = new float[(w + 2) * (h + 1)]; foreach (var l in Lines(d)) for (int i = 0; i < l.Count; i++) Line(acc, w + 2, h, l[i], l[(i + 1) % l.Count]);
         var im = Filled(acc, w, h); var (p, uv) = Atlas.Add(Atlas.images, im); return new Sprite { tex = p.rid, uv = uv, w = w, h = h, keep = p.tex };
     }
     static Image Filled(float[] acc, int w, int h)

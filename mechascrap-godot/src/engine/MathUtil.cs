@@ -33,6 +33,7 @@ public static class m4
     public static M4 identity() => new() { m0 = 1, m5 = 1, m10 = 1, m15 = 1 };
     public static M4 multiply(in M4 a, in M4 b)
     {
+        if (Math.coarse) { var w = new M4(); for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) w[c * 4 + r] = (float)((double)a[r] * b[c * 4] + (double)a[4 + r] * b[c * 4 + 1] + (double)a[8 + r] * b[c * 4 + 2] + (double)a[12 + r] * b[c * 4 + 3]); return w; } // 흐름 비교 때만: 원본처럼 double 로 더하고 깎는다
         M4 o;
         o.m0 = a.m0 * b.m0 + a.m4 * b.m1 + a.m8 * b.m2 + a.m12 * b.m3;
         o.m1 = a.m1 * b.m0 + a.m5 * b.m1 + a.m9 * b.m2 + a.m13 * b.m3;

@@ -18,7 +18,7 @@ namespace MechaScrap;
 public partial class UiRoot : Node2D
 {
     readonly Document document; Engine engine; readonly Ctx2D tip; readonly Rid tipItem;
-    internal bool lastInputKey;
+    internal bool lastInputKey; JavaScriptObject visCb; internal double? clock; // clock: 시험용으로 애니메이션 시계를 멈춘다
     static readonly bool web = OS.HasFeature("web");
     static double now => Js.now();
 
@@ -27,7 +27,10 @@ public partial class UiRoot : Node2D
         Name = "UI"; ProcessPriority = 1000; Dom.root = this; Dom.document = document = new Document { coarse = Engine.touchDevice, reducedMotion = Reduced() };
         var s = ((SceneTree)Godot.Engine.GetMainLoop()).Root.GetVisibleRect().Size; SetSize((int)s.X, (int)s.Y, AutoDpr(), false); document.Load(html);
         tipItem = RenderingServer.CanvasItemCreate(); RenderingServer.CanvasItemSetParent(tipItem, GetCanvasItem()); RenderingServer.CanvasItemSetZIndex(tipItem, 100); RenderingServer.CanvasItemSetDefaultTextureFilter(tipItem, RenderingServer.CanvasItemTextureFilter.Nearest); tip = new Ctx2D(tipItem);
+        // 숨으면 프레임이 멈추므로 브라우저가 부르는 그 자리에서 처리한다 (저장, 멈춤)
+        if (web) { visCb = JavaScriptBridge.CreateCallback(Callable.From((Godot.Collections.Array _) => { if (Dom.root == this) Hide(JavaScriptBridge.Eval("document.hidden?1:0", true).AsInt32() == 1); })); JavaScriptBridge.GetInterface("document").Call("addEventListener", "visibilitychange", visCb); }
     }
+    internal void Dispose2() { Close(); if (web) JavaScriptBridge.Eval("window.__mfta?.remove();window.__mfta=null", true); if (IsInstanceValid(this)) { GetParent()?.RemoveChild(this); QueueFree(); } }
     static bool Reduced() => web ? JavaScriptBridge.Eval("matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0", true).AsInt32() == 1 : DisplayServer.AccessibilityShouldReduceAnimation() == 1;
     static double AutoDpr() => Engine.forceDpr > 0 ? Engine.forceDpr : Math.min(3, OS.HasFeature("mobile") ? Math.max(1, DisplayServer.ScreenGetDpi() / 160.0) : Math.max(1, DisplayServer.ScreenGetScale()));
 
@@ -57,7 +60,7 @@ public partial class UiRoot : Node2D
     {
         if (Dom.root != this) return;
         if (engine != null) SetSize(engine.canvas.width, engine.canvas.height, engine.dpr, true); else if (!fixedSize) { var s = GetViewportRect().Size; SetSize((int)s.X, (int)s.Y, AutoDpr(), true); }
-        Dom.Microtasks(); Scrolling(dt); document.Tick(now / 1000); Dom.Microtasks(); document.Flush();
+        Dom.Microtasks(); Scrolling(dt); document.Tick(clock ?? now / 1000); Dom.Microtasks(); document.Flush();
         if (document.focused is { } f && (!f.Rendered || f.cs.hiddenVis || f.disabled)) { document.focused = null; f.InvalidateState(); FocusChanged(f, null); } // 보이지 않게 된 요소는 포커스를 잃는다
         if (mouse.inside && (document.moved || document.paintTree) && now - hoverT > 80 && mouse.cap == null) { hoverT = now; Over(mouse, HitTest(mouse.x, mouse.y)); }
         Tips(); Cursor(); Native(); document.Paint(GetCanvasItem()); foreach (var c in document.canvases) c.CtxFlush(); Atlas.Upload();
@@ -68,7 +71,7 @@ public partial class UiRoot : Node2D
         if (Dom.root != this || document == null) return;
         switch ((long)what)
         {
-            case NotificationApplicationFocusOut: case NotificationWMWindowFocusOut: if (blurred) break; blurred = true; Lost(); Win("blur"); break;
+            case NotificationApplicationFocusOut: case NotificationWMWindowFocusOut: if (blurred || web && JavaScriptBridge.Eval("document.hasFocus()&&document.activeElement===window.__mfta?1:0", true).AsInt32() == 1) break; blurred = true; Lost(); Win("blur"); break;
             case NotificationApplicationFocusIn: case NotificationWMWindowFocusIn: if (!blurred) break; blurred = false; Win("focus"); break;
             case NotificationApplicationPaused: Hide(true); break;
             case NotificationApplicationResumed: Hide(false); break;

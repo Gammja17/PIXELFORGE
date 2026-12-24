@@ -44,6 +44,7 @@ public class Renderer
     readonly Dictionary<InstGpu, Node> owner = [];
     readonly HashSet<Material> mats = [];
     static readonly HashSet<Geometry> geos = [];
+    readonly List<Rid> canvases = []; readonly HashSet<ParticleSystem> systems = [];   // dispose 때 돌려줄 것
     static readonly Dictionary<string, Shader> shaders = [];
     readonly Dictionary<string, Variant> sent = [];
 
@@ -80,7 +81,7 @@ public class Renderer
         }
         Rid pass(Rid target, string shader)
         {
-            var canvas = RS.CanvasCreate(); RS.ViewportAttachCanvas(target, canvas);
+            var canvas = RS.CanvasCreate(); RS.ViewportAttachCanvas(target, canvas); canvases.Add(canvas);
             var item = RS.CanvasItemCreate(); RS.CanvasItemSetParent(item, canvas);
             var m = RS.MaterialCreate(); RS.MaterialSetShader(m, load(shader).GetRid()); RS.CanvasItemSetMaterial(item, m);
             passRects.Add(item);
@@ -117,7 +118,12 @@ public class Renderer
     public void dispose()
     {
         sweep(-1);
-        foreach (var r in (Rid[])[quadInst, quadMesh, resolveMat, extractMat, compositeMat, .. blurMat, shadowCam, sceneCam, shadowVP, sceneVP, extractVP, .. blurVP, finalVP, scenario, env]) RS.FreeRid(r);
+        foreach (var ps in systems) { foreach (var r in (Rid[])[ps.inst, ps.mesh, ps.mat]) if (r.IsValid) RS.FreeRid(r); ps.inst = ps.mesh = ps.mat = default; }
+        systems.Clear();
+        if (slot == 0) { foreach (var g in geos) g.dispose(); geos.Clear(); }   // 함께 쓰는 모양까지 (전투 화면을 마지막에 지운다)
+        foreach (var r in passRects) RS.FreeRid(r);
+        passRects.Clear();
+        foreach (var r in (Rid[])[quadInst, quadMesh, resolveMat, extractMat, compositeMat, .. blurMat, shadowCam, sceneCam, shadowVP, sceneVP, extractVP, .. blurVP, finalVP, .. canvases, scenario, env]) RS.FreeRid(r);
     }
 
     /// 이 렌더러의 뷰포트를 켜고 끈다 (아이콘을 그릴 때 전투 화면을 쉬게)
@@ -324,7 +330,7 @@ public class Renderer
                 ps.upload();
                 if (!ps.inst.IsValid)
                 {
-                    ps.mat = RS.MaterialCreate(); RS.MaterialSetShader(ps.mat, particleShader);
+                    systems.Add(ps); ps.mat = RS.MaterialCreate(); RS.MaterialSetShader(ps.mat, particleShader);
                     ps.inst = RS.InstanceCreate2(ps.mesh, scenario); RS.InstanceSetCustomAabb(ps.inst, HUGE); RS.InstanceGeometrySetMaterialOverride(ps.inst, ps.mat); ps.shownLayers = uint.MaxValue;
                 }
                 uint want = ps.sent > 0 ? L_MAIN : 0;

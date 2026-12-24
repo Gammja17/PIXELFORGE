@@ -2,7 +2,9 @@
   <Import Sdk="Microsoft.NET.Sdk.WebAssembly" Project="Sdk.targets" />
   <ItemGroup>
     <_MonoComponent Include="marshal-ilgen" />
-    <TrimmerRootAssembly Include="GodotSharp" />
+    <TrimmerRootAssembly Include="GodotSharp" Condition="'$(WebTrimGodotSharp)' != 'true'" />
+    <TrimmableAssembly Include="GodotSharp" Condition="'$(WebTrimGodotSharp)' == 'true'" />
+    <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)GodotSharp.trim.xml" Condition="'$(WebTrimGodotSharp)' == 'true'" />
     <TrimmerRootAssembly Include="$(TargetName)" />
     <EmccExportedFunction Include="_malloc;_free" />
     <EmccExportedRuntimeMethod Include="cwrap;HEAP8;HEAPU8;HEAP16;HEAPU16;HEAP32;HEAPU32;HEAP64;HEAPU64;HEAPF32;HEAPF64" />

@@ -18,9 +18,14 @@ const srv = http.createServer((q, r) => {
   if (u === '/drive.js') { r.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' }); return r.end(fs.readFileSync(path.join(HERE, 'drive.js'))); }
   const f = path.join(JSROOT, path.normalize(u));
   if (!f.startsWith(JSROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': (TYPES[path.extname(f)] || 'application/octet-stream') + '; charset=utf-8' }); r.end(fs.readFileSync(f));
+  r.writeHead(200, { 'content-type': (TYPES[path.extname(f)] || 'application/octet-stream') + '; charset=utf-8' }); r.end(/^\/game\/(?!.*-data)/.test(u) && u.endsWith('.js') ? pows(fs.readFileSync(f, 'utf8')) : fs.readFileSync(f));
 }).listen(0, '127.0.0.1');
 await new Promise((r) => srv.on('listening', r));
+// (식) ** n → __p((식), n): 브라우저의 ** 2 는 x * x 와 끝자리가 다를 수 있다
+function pows(t) {
+  for (let i; (i = t.search(/\) \*\* [0-9]/)) >= 0;) { let d = 0, j = i; for (; j >= 0; j--) { if (t[j] === ')') d++; else if (t[j] === '(' && --d === 0) break; } while (/[\w.$]/.test(t[j - 1])) j--; t = `${t.slice(0, j)}__p(${t.slice(j, i + 1)}, ${t[i + 5]})${t.slice(i + 6)}`; }
+  return t;
+}
 const base = `http://127.0.0.1:${srv.address().port}`;
 const exe = process.env.CHROME; // 없으면 playwright 기본
 const br = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });

@@ -111,7 +111,7 @@ public partial class Element
     void XfDirty() { Dom.document.moved = true; }
 
     internal bool WantFx => cs.hasXf || cs.opacity != 1 || cs.clipPath != null;
-    internal bool WantClip => cs.overflowSet && parent != null && this != Dom.document.body && cs.radius.pct == 0 && cs.radius.px == 0 && kids.Count > 0 && (!cs.scrollY || MaxScroll > 0.5);
+    internal bool WantClip => cs.overflowSet && parent != null && this != Dom.document.body && cs.radius.pct == 0 && cs.radius.px == 0 && kids.Count > 0;
     /// 자식들이 달릴 아이템
     Rid KidItem => sg.IsValid ? sg : gi.IsValid ? gi : ciRoot; internal Rid ciRoot;
     /// 자리와 순서를 아이템에 넣는다. ix: 쌓는 순서
@@ -188,7 +188,7 @@ public partial class Element
         if (RoundClip() is { } rc) { double x = 0, y = 0; for (var q = this; q != rc; q = q.lp) { x += q.lx; y += q.ly; } Pen.round = Pen.Ellipse(rc.bl - x, rc.bt - y, rc.lw - rc.br - x, rc.lh - rc.bb - y); }
         if (Radius) Round(); else BoxDraw(); Pen.round = null;
         if (tag == "img") Img(); else if (tag == "svg") Svg(); else if (tag == "textarea") Area();
-        if (cs.display == Disp.ListItem && lines is { Count: > 0 }) { double a = cs.Asc, r = (int)(a * 2 / 3 + 1) / 2, o = (int)(a * 2) / 3, y = lines[0].baseY - cs.Asc + 3 * ((int)a - o) / 2 + (o - r) / 2, x = bl + pl - 7 * cs.zoom - r; Pen.Poly(Pen.Ellipse(x, y, x + r, y + r, 20), cs.color, true); }
+        if (cs.display == Disp.ListItem && lines is { Count: > 0 }) { double a = cs.Asc, r = (int)(a * 2 / 3 + 1) / 2, o = (int)(a * 2) / 3, y = lines[0].baseY - cs.Asc + 3 * ((int)a - o) / 2, x = bl + pl - 7 * Dom.document.dpr - o; Pen.Poly(Pen.Ellipse(x, y, x + r, y + r, 20), cs.color, true); }
         Lines(this, 0, 0); if (cs.isFlex || cs.isGrid) foreach (var q in boxes) if (q.nodeType == 3 && q.lines != null) Lines(q, q.lx, q.ly);
         if (clipOn && cs.scrollY) Bar();
         prims = Pen.prims;
@@ -201,8 +201,9 @@ public partial class Element
         foreach (var l in q.lines) foreach (var f in l.f)
         {
             if (f.s == null) continue; var c = f.e.cs; if (c.hiddenVis) continue;
-            for (var z = f.e.parent; z != null && z != this && z.nodeType == 1 && z.cs.display == Disp.Inline; z = z.parent) if (z.cs.underline) { double t = Math.max(1, Math.round(c.px * Pen.Scale / 12)) / Pen.Scale, u = l.baseY + (float.IsNaN(z.cs.ulOffset) ? 1.0 * c.zoom : z.cs.ulOffset * c.zoom); Pen.Rect(x + f.x, y + u, x + f.x + f.w, y + u + t, z.cs.color); break; }
-            if (cs.underline) { double t = Math.max(1, Math.round(c.px * Pen.Scale / 12)) / Pen.Scale, u = l.baseY + 1.0 * c.zoom; Pen.Rect(x + f.x, y + u, x + f.x + f.w, y + u + t, cs.color); }
+            void Under(Cs u) { float t = MathF.Max(1, (float)Math.round(c.px * Pen.Scale / 12)), v = Pen.Y(y + l.baseY) + MathF.Floor((float)((float.IsNaN(u.ulOffset) ? 1.0 : u.ulOffset) * c.zoom * Pen.Scale)); Pen.Dev(Pen.X(x + f.x), v, Pen.X(x + f.x + f.w), v + t, u.color); }
+            for (var z = f.e.parent; z != null && z != this && z.nodeType == 1 && z.cs.display == Disp.Inline; z = z.parent) if (z.cs.underline) { Under(z.cs); break; }
+            if (cs.underline) Under(cs);
             Pen.Text(f.s, x + f.x, y + l.baseY, c, cut ? bl + pl + iw - f.x : double.PositiveInfinity);
         }
     }

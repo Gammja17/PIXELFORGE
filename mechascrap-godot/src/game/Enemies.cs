@@ -433,7 +433,8 @@ public class Enemies
         mech.root.scale = [S, S, S];
         g.scene.add(mech.root);
         double hp = 17500 * V.hp * (1 + g.power * 0.06) * Math.pow(k.pw, 0.6);
-        boss = new Enemy { mech = mech, V = V, legs = V.build.legs, x = x, z = z, y = 22, vy = 0, r = 2.0, hp = hp, maxHp = hp, flash = 0, yaw = 0, aim = 0, state = "drop", st = 0, pattern = 0, anim = new MechAnim(), boss = true, mass = 40, kx = 0, kz = 0, T = new EnemyType { dmg = 22, xp = 0 } };
+        // spawnT 는 원본에 없는 값(undefined): 크기 비교가 모두 거짓이어야 자동 무기가 노린다 → NaN
+        boss = new Enemy { spawnT = double.NaN, mech = mech, V = V, legs = V.build.legs, x = x, z = z, y = 22, vy = 0, r = 2.0, hp = hp, maxHp = hp, flash = 0, yaw = 0, aim = 0, state = "drop", st = 0, pattern = 0, anim = new MechAnim(), boss = true, mass = 40, kx = 0, kz = 0, T = new EnemyType { dmg = 22, xp = 0 } };
         warn.visible = true;
         warn.position = [x, 0.05, z];
         warn.scale = [3.2, 1, 3.2];

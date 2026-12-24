@@ -45,6 +45,7 @@ public class EventTarget
     public Action<DomEvent> onclick, onpointerdown, onpointerup, onpointermove, oninput, onchange, onkeydown;
     // 게임 입력처럼 먼저 불려야 하는 것
     internal void AddFirst(string type, Action<DomEvent> fn, int at) => (ls ??= []).Insert(System.Math.Min(at, ls.Count), new L { type = type, key = fn, fn = fn });
+    internal void ClearListeners() { if (ls != null) foreach (var q in ls) q.dead = true; ls = null; onclick = onpointerdown = onpointerup = onpointermove = oninput = onchange = onkeydown = null; }
     internal bool Has(string type) => ls != null && ls.Exists((q) => q.type == type);
     internal void Fire(DomEvent e, bool capture)
     {
@@ -114,7 +115,7 @@ public class InlineStyle(Element el)
         if (string.IsNullOrEmpty(v)) { removeProperty(k); return; }
         bool imp = priority == "important"; v = v.Trim();
         if (d.TryGetValue(k, out var o) && o.v == v && o.imp == imp) return;
-        d[k] = (v, imp); Changed();
+        d[k] = (v, imp); decls = null; if (imp || !el.QuickInline(k)) el.InvalidateInline();
     }
     public void setProperty(string k, double v) => setProperty(k, str(v));
     public void removeProperty(string k) { if (d.Remove(k)) Changed(); }
@@ -449,6 +450,13 @@ public static class Dom
     public static void observe(Element el, string attr, Action fn) => obs.Add((el, attr, fn));
     internal static void Mutated(Element el, string attr) { foreach (var o in obs) if (o.el == el && o.attr == attr) due.Add(o.fn); }
     internal static void Microtasks() { while (due.Count > 0) { var a = due.ToArray(); due.Clear(); foreach (var f in a) Guard(f); } }
+    /// 화면을 처음부터 다시 만들기 전에 (location.reload 자리): window 와 문서의 이벤트, 관찰자, 밀린 일을 지우고 지금 UiRoot 를 없앤다. 그다음 new UiRoot(html)
+    public static void reset()
+    {
+        window.ClearListeners(); obs.Clear(); due.Clear(); var r = root; var d = document; root = null;
+        if (d != null) { d.ClearListeners(); d.focused = null; d.documentElement.Unrender(); d.moving.Clear(); }
+        document = null; r?.Dispose2();
+    }
     // ---- 모르는 CSS 기록 (한 번씩만) ----
     static readonly HashSet<string> warned = []; public static int warnings => warned.Count;
     internal static void Warn(string s) { if (warned.Add(s)) Godot.GD.Print("UI 미지원: ", s); }

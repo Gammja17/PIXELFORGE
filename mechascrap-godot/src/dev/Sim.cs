@@ -28,7 +28,7 @@ public static class Sim
     static int h(int f) => (int)(unchecked((uint)(f + 1) * 2654435761u) >> 16);
     static string i3(double v) { double q = Math.floor(v * 1000 + 0.5); return q == 0 ? "0" : double.IsFinite(q) ? q.ToString("0") : str(q); }
 
-    public static void run(Godot.Control world, Overlay overlay, string[] args)
+    public static Game run(Godot.Control world, Overlay overlay, string[] args)
     {
         var root = Godot.ProjectSettings.GlobalizePath("res://");
         var trace = args.FirstOrDefault((a) => a.StartsWith("trace="))?[6..];
@@ -43,8 +43,10 @@ public static class Sim
             if (tr != null) File.WriteAllLines(root + $"build/sim/cs/{name}.trace", traceOut);
             break; // 정적 상태가 남으므로 한 번에 하나만
         }
+        return last;
     }
 
+    static Game last;
     static List<string> one(Godot.Control world, Overlay overlay, Obj<object> sc)
     {
         bool has(string k) => JSON.truthy(sc[k]);
@@ -60,6 +62,7 @@ public static class Sim
         var size = world.GetTree().Root.Size; NullUi.makeDocument(size.X, size.Y);
         rng.s = 777; rng.calls = 0;
         var g = new Game(world, overlay, new NullUi());
+        last = g;
         var lines = new List<string> { $"boot {rng.calls} {rng.s}" };
         g.engine.renderer.render = (scene, cam, cw, ch, scale, time) => { cam.update((int)Math.ceil((double)cw / scale) + 2, (int)Math.ceil((double)ch / scale) + 2, (double)ch / scale); scene.updateWorld(); };
         g.thumbs.off = true; g.sfx.play = (_, _, _, _) => { };
@@ -70,6 +73,7 @@ public static class Sim
         void begin()
         {
             if (has("boss")) R.bossKind = (string)sc["boss"];
+            if (tr != null) { var o = g.enemies.hit; g.enemies.hit = (e, d, x, z, k, crit, quiet, noNum, launch, stun) => { if (F >= tr[0] && F <= tr[1]) traceOut.Add($"{F} H {e.type} {e.x:R} {e.z:R} {e.hp:R} {d:R} {x:R} {z:R}"); o(e, d, x, z, k, crit, quiet, noNum, launch, stun); }; }
             foreach (var q in JSON.arr(sc["weapons"])) { var w = (List<object>)q; if (w[1] is string) g.debug.weapon((string)w[0], evo: true); else g.debug.weapon((string)w[0], (int)JSON.num(w[1])); }
             if (sc.has("mods")) { foreach (var (k, v) in JSON.obj(sc["mods"])) p.loadout.modules[k] = (int)JSON.num(v); p.rebuild(true); p.refreshStats(); }
             if (has("level")) g.debug.level((int)num("level"));
@@ -86,8 +90,9 @@ public static class Sim
         }
         void evt(List<object> e)
         {
-            if (g.state != "play") return;
             var kind = (string)e[1];
+            if (kind == "save") lines.Add($"# {F} save {localStorage.getItem("mechaforge.run")?.Replace(",null,null],\"time\"", "],\"time\"").Replace(",null],\"time\"", "],\"time\"")}"); else if (kind == "hangar") g.toHangar(); else if (kind == "resume") lines.Add($"# {F} resume {g.resume.label(null)} {(g.resume.start() ? "true" : "false")}");
+            if (g.state != "play") return;
             if (kind == "mid") en.spawnMid((string)e[2], R.hx * 0.4, -R.hz * 0.4); else if (kind == "level") g.debug.level((int)JSON.num(e[2])); else if (kind == "cards") g.debug.cards((string)e[2]); else if (kind == "spawn") g.debug.spawn((string)e[2], (int)JSON.num(e[3]), JSON.num(e[4]));
         }
         var held = new HashSet<string>();
@@ -161,6 +166,17 @@ public static class Sim
             var cam = g.engine.camera;
             return $"{f} {g.state} {R.phase ?? "undefined"} | rng {rng.calls} {rng.s} | p {i3(p.x)} {i3(p.z)} {i3(p.yaw)} hp {i3(p.hp)} od {i3(p.od)} | xp {i3(g.xp)} lv {g.level} chips {g.chips} | en {n} {i3(ex)} {i3(ez)} {i3(eh)} pend {en.pending.Count} | sh {g.shots.list.Count} {i3(a)} es {g.shots.enemyList.Count} {i3(b)} | gems {g.pickups.gems.Count} {i3(gx)} items {g.pickups.items.Count} parts {g.pickups.parts.Count} | fx {pn} | kills {str(g.stats?.kills ?? 0)} dealt {i3(g.stats?.dealt ?? 0)} taken {i3(g.stats?.taken ?? 0)} | cam {i3(cam.target[0])} {i3(cam.target[2])}";
         }
+        // trace 구간: 모든 적과 탄을 끝자리까지
+        void dump(int f)
+        {
+            if (tr == null || f < tr[0] || f > tr[1]) return;
+            string S(double v) => v == 0 ? "0" : v.ToString("R");
+            traceOut.Add($"{f} P {S(p.x)} {S(p.z)} {S(p.yaw)} {S(p.aimYaw)} {S(p.hp)}");
+            for (int i = 0; i < en.list.Count; i++) { var e = en.list[i]; traceOut.Add($"{f} E{i} {e.type} {S(e.x)} {S(e.y)} {S(e.z)} {S(e.hp)} {S(e.kx)} {S(e.kz)}"); }
+            for (int i = 0; i < g.shots.list.Count; i++) { var o = g.shots.list[i]; traceOut.Add($"{f} S{i} {S(o.x)} {S(o.y)} {S(o.z)} {S(o.vx)} {S(o.vz)}"); }
+            for (int i = 0; i < g.shots.enemyList.Count; i++) { var o = g.shots.enemyList[i]; traceOut.Add($"{f} B{i} {S(o.x)} {S(o.z)}"); }
+            for (int i = 0; i < g.pickups.gems.Count; i++) { var o = g.pickups.gems[i]; traceOut.Add($"{f} G{i} {S(o.x)} {S(o.z)}"); }
+        }
         void room(int f)
         {
             string or(string s) => string.IsNullOrEmpty(s) ? "-" : s;
@@ -180,6 +196,7 @@ public static class Sim
                 g.engine.step(DT);
                 g.octx?.flush();
                 if (f >= 5) room(f);
+                dump(f);
                 if (f > 5 && f % EVERY == 0) lines.Add(line(f));
                 if (g.state is "over" or "victory" && (overT += DT) > 0.5) { if (!has("again")) break; overT = 0; lines.Add($"# {f} again"); if (h(f) % 2 != 0) g.restart(); else { g.toHangar(); g.startRun(null); } }
             }

@@ -9,7 +9,8 @@ work=$WEB_WORK/export/$name-$([ "$AOT" = 1 ] && echo aot || echo interp); proj=$
 # .godot(가져오기·컴파일 캐시)만 남기고 새로 복사
 find "$proj" -mindepth 1 -maxdepth 1 ! -name .godot -exec rm -rf {} +
 tar c -C "$src" --exclude=./.godot --exclude=./build --exclude=./tools --exclude=./export_presets.cfg --exclude=./.git --exclude=./webdist . | tar x -C "$proj"
-touch "$proj/$name.sln"
+# 솔루션 파일이 있어야 편집기가 pck 에 dotnet 기능 표시를 남긴다 (없으면 웹에서 C# 이 켜지지 않는다)
+[ -s "$proj/$name.sln" ] || printf 'Microsoft Visual Studio Solution File, Format Version 12.00\n' > "$proj/$name.sln"
 
 # --- 1. 리소스 묶음(.pck) ---
 cat > "$proj/export_presets.cfg" <<P

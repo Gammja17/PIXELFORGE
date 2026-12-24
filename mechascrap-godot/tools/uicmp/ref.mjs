@@ -3,7 +3,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 import { scenes, views } from './scenes.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [src, out, ...only] = process.argv.slice(2); fs.mkdirSync(out + '/tex', { recursive: true });
+const [src, out, ...only] = process.argv.slice(2), AT = +(process.env.AT || 0); /* AT=밀리초: 애니메이션 도중 모습 */ fs.mkdirSync(out + '/tex', { recursive: true });
 const html = fs.readFileSync(src + '/game/page.html', 'utf8'), font = fs.readFileSync(src + '/assets/fonts/Galmuri11-Bold.woff2').toString('base64');
 fs.writeFileSync(out + '/scenes.json', JSON.stringify({ scenes, views }));
 const icons = fs.readFileSync(src + '/game/icons.js', 'utf8').replace(/import .*\n/, '').replace(/export /g, '');
@@ -26,7 +26,7 @@ for (const [vn, w, h, dpr, coarse] of views) {
     const p = await cx.newPage();
     await p.setContent(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@font-face{font-family:Galmuri;src:url(data:font/woff2;base64,${font});font-weight:100 900}</style></head><body>${html}</body></html>`);
     await p.evaluate(() => document.fonts.load('12px Galmuri', '가a'));
-    const dump = await p.evaluate(async ({ ops, tex, coarse }) => {
+    const dump = await p.evaluate(async ({ ops, tex, coarse, AT }) => {
       const W = innerWidth, H = innerHeight, s = Math.min(W / 800, H / 450), R = document.documentElement, cl = R.classList;
       const uiz = Math.round(Math.min(1.8, s <= 1 ? 1 : 1 + (s - 1) * 0.55) * 10) / 10, lw = W / uiz, lh = H / uiz;
       R.style.setProperty('--uiz', uiz); R.style.setProperty('--hz', Math.max(1, Math.round(uiz * 0.8 * 10) / 10));
@@ -44,7 +44,7 @@ for (const [vn, w, h, dpr, coarse] of views) {
       }
       await Promise.all([...document.images].filter((q) => q.src).map((q) => q.decode()));
       for (const [op, id, a] of ops) if (op === 'scroll') $(id).scrollTop = a;
-      for (const a of document.getAnimations()) { const t = a.effect.getComputedTiming(); if (t.endTime === Infinity) { a.pause(); a.currentTime = 0; } else a.finish(); }
+      for (const a of document.getAnimations()) { const t = a.effect.getComputedTiming(); if (AT) { a.pause(); a.currentTime = AT; } else if (t.endTime === Infinity) { a.pause(); a.currentTime = 0; } else a.finish(); }
       const o = [];
       const f = (r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v * 100) / 100).join(' ');
       const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().replace(/\s+/g, '.') : '');
@@ -53,8 +53,8 @@ for (const [vn, w, h, dpr, coarse] of views) {
         for (const c of el.childNodes) if (c.nodeType === 1) walk(c, d + 1); else if (c.nodeType === 3 && c.data.trim()) { const r = document.createRange(); r.selectNodeContents(c); if (r.getClientRects().length) o.push(`${d + 1} "${c.data.trim().slice(0, 24).replace(/\s+/g, ' ')}" | ${f(r.getBoundingClientRect())}`); } };
       walk(document.body, 0);
       return o.join('\n') + '\n';
-    }, { ops: scenes[sn], tex, coarse });
-    await p.screenshot({ path: `${out}/${vn}.${sn}.png`, scale: 'device' }); fs.writeFileSync(`${out}/${vn}.${sn}.txt`, dump);
+    }, { ops: scenes[sn], tex, coarse, AT });
+    await p.screenshot({ path: `${out}/${vn}.${sn}${AT ? '@' + AT : ''}.png`, scale: 'device' }); fs.writeFileSync(`${out}/${vn}.${sn}${AT ? '@' + AT : ''}.txt`, dump);
     await p.close();
   }
   await cx.close(); console.log(vn);

@@ -9,6 +9,17 @@ Math.random = () => {
 };
 for (const k of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'cbrt', 'exp', 'log', 'log2', 'log10', 'pow']) { const f = M[k]; Math[k] = (a, b) => fr(f(a, b)); }
 Math.hypot = (a, b = 0, c = 0) => fr(M.sqrt(a * a + b * b + c * c));
+window.__p = (a, n) => (n === 2 ? a * a : Math.pow(a, n));
+// sort(() => Math.random() - 0.5) 는 정렬 방법에 따라 난수를 뽑는 횟수가 다르다. 크롬 159 부터 짧은 배열의 방법이 바뀌었으므로, C# 쪽이 옮긴 예전 V8 방법(이어진 구간 + 이진 삽입)으로 맞춘다
+const sort0 = Array.prototype.sort;
+Array.prototype.sort = function (cmp) {
+  const a = this, n = a.length; if (!cmp || n > 32) return sort0.call(a, cmp); if (n < 2) return a;
+  let run = 2; const desc = cmp(a[1], a[0]) < 0;
+  for (let i = 2; i < n; i++) { if (cmp(a[i], a[i - 1]) < 0 !== desc) break; run++; }
+  if (desc) for (let i = 0, j = run - 1; i < j; i++, j--) [a[i], a[j]] = [a[j], a[i]];
+  for (let q = run; q < n; q++) { let l = 0, r = q; const v = a[q]; while (l < r) { const m = l + ((r - l) >> 1); if (cmp(v, a[m]) < 0) r = m; else l = m + 1; } for (let k = q; k > l; k--) a[k] = a[k - 1]; a[l] = v; }
+  return a;
+};
 // 가짜 시계
 let vt = 0, tid = 0; const timers = [];
 performance.now = () => vt;
@@ -49,6 +60,7 @@ export async function run(sc, trace) {
   };
   const begin = () => {
     if (sc.boss) R.bossKind = sc.boss;
+    if (tr) { const o = g.enemies.hit; g.enemies.hit = (e, d, x, z, k, q) => { if (F >= tr[0] && F <= tr[1]) traceOut.push(`${F} H ${e.type} ${e.x} ${e.z} ${e.hp} ${d} ${x} ${z}`); return o(e, d, x, z, k, q); }; } // trace 구간의 타격
     for (const [id, lv] of sc.weapons || []) g.debug.weapon(id, lv);
     for (const id in sc.mods || {}) { p.loadout.modules[id] = sc.mods[id]; } if (sc.mods) { p.rebuild(true); p.refreshStats(); }
     if (sc.level) g.debug.level(sc.level);
@@ -56,11 +68,12 @@ export async function run(sc, trace) {
     if (sc.goto) { R.depth = sc.goto[0]; g.nextRoom(sc.goto[1], 'E', sc.goto[2] || null, sc.goto[3] || null); }
   };
   const event = ([, kind, a, b, c]) => {
+    if (kind === 'save') lines.push(`# ${F} save ${localStorage.getItem('mechaforge.run')?.replace(/(,null)+\],"time"/, '],"time"')}`); else if (kind === 'hangar') g.toHangar(); else if (kind === 'resume') lines.push(`# ${F} resume ${g.resume.label()} ${g.resume.start()}`);
     if (g.state !== 'play') return;
     if (kind === 'mid') en.spawnMid(a, R.hx * 0.4, -R.hz * 0.4); else if (kind === 'level') g.debug.level(a); else if (kind === 'cards') g.debug.cards(a); else if (kind === 'spawn') g.debug.spawn(a, b, c);
   };
   const control = (f) => {
-    if (g.state === 'levelup') { if (f % 20 === 0 && g.choices?.length) { const i = h(f) % g.choices.length; lines.push(`# ${f} pick ${g.choices.map((c) => c.id + ':' + (c.level ?? '')).join(',')} -> ${i}`); g.pick(i); } return; }
+    if (g.state === 'levelup') { if (f % 20 === 0 && g.choices?.length) { const i = h(f) % g.choices.length; lines.push(`# ${f} pick ${g.choices.map((c) => c.id + ':' + (c.level || '')).join(',')} -> ${i}`); g.pick(i); } return; }
     if (g.state === 'install') { if (h(g.level) % 2 && g.installer.t > 0.3) g.installer.skip(); return; }
     if (g.state === 'station') {
       if (f % 15) return;
@@ -122,6 +135,15 @@ export async function run(sc, trace) {
     let gx = 0; for (const o of g.pickups.gems) gx += o.x + o.z; let pn = 0; for (const q of g.scene.particles) pn += q.list.length;
     return `${f} ${g.state} ${R.phase} | rng ${calls} ${s} | p ${i3(p.x)} ${i3(p.z)} ${i3(p.yaw)} hp ${i3(p.hp)} od ${i3(p.od)} | xp ${i3(g.xp)} lv ${g.level} chips ${g.chips} | en ${n} ${i3(ex)} ${i3(ez)} ${i3(eh)} pend ${en.pending.length} | sh ${g.shots.list.length} ${i3(a)} es ${g.shots.enemyList.length} ${i3(b)} | gems ${g.pickups.gems.length} ${i3(gx)} items ${g.pickups.items.length} parts ${g.pickups.parts.length} | fx ${pn} | kills ${g.stats?.kills ?? 0} dealt ${i3(g.stats?.dealt ?? 0)} taken ${i3(g.stats?.taken ?? 0)} | cam ${i3(g.engine.camera.target[0])} ${i3(g.engine.camera.target[2])}`;
   };
+  // trace 구간: 모든 적과 탄을 끝자리까지
+  const dump = (f) => {
+    if (!tr || f < tr[0] || f > tr[1]) return;
+    traceOut.push(`${f} P ${p.x} ${p.z} ${p.yaw} ${p.aimYaw} ${p.hp}`);
+    en.list.forEach((e, i) => traceOut.push(`${f} E${i} ${e.type} ${e.x} ${e.y} ${e.z} ${e.hp} ${e.kx} ${e.kz}`));
+    g.shots.list.forEach((o, i) => traceOut.push(`${f} S${i} ${o.x} ${o.y} ${o.z} ${o.vx} ${o.vz}`));
+    g.shots.enemyList.forEach((o, i) => traceOut.push(`${f} B${i} ${o.x} ${o.z}`));
+    g.pickups.gems.forEach((o, i) => traceOut.push(`${f} G${i} ${o.x} ${o.z}`));
+  };
   const room = (f) => {
     const q = `${R.depth} ${R.reward} ${R.op || '-'} ${R.zone} ${R.layout || '-'} ${R.special || '-'} hx ${i3(R.hx)} ${i3(R.hz)} col ${R.colliders.length} doors ${R.doors.map((d) => d.side + d.reward + (d.op || '')).join('/')} haz ${en.list.length} w ${g.weapons.list.map((w) => `${w.id}@${w.slot}${w.level}${w.evo ? '*' : ''}`).join(',')} m ${Object.entries(p.loadout.modules || {}).map(([k, v]) => k + v).join(',')}`;
     const k = `${R.depth} ${R.zone} ${R.phase === 'exits'} ${g.weapons.list.length}`; if (k === B.last) return; B.last = k; lines.push(`# ${f} room ${q}`);
@@ -135,6 +157,7 @@ export async function run(sc, trace) {
       if (f > 5) { for (const e of sc.events || []) if (e[0] === f) event(e); control(f); }
       g.engine.step(DT);
       if (f >= 5) room(f);
+      dump(f);
       if (f > 5 && f % EVERY === 0) lines.push(line(f));
       if (['over', 'victory'].includes(g.state) && (overT += DT) > 0.5) { if (!sc.again) break; overT = 0; lines.push(`# ${f} again`); if (h(f) % 2) g.restart(); else { g.toHangar(); g.startRun(); } }
     }

@@ -1,0 +1,10 @@
+<linker>
+  <!-- GodotSharp 를 다듬을 때 남길 것: 네이티브가 부르거나 리플렉션으로 찾는 부분 -->
+  <assembly fullname="GodotSharp">
+    <namespace fullname="Godot.Bridge" />
+    <namespace fullname="Godot.NativeInterop" />
+    <type fullname="Godot.*">
+      <field name="NativeName" />
+    </type>
+  </assembly>
+</linker>

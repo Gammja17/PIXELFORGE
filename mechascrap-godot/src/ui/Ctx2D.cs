@@ -30,7 +30,7 @@ public class Ctx2D(Rid item)
     public void save() => stack.Push(s);
     public void restore() { if (stack.Count > 0) s = stack.Pop(); }
     public void translate(double x, double y) => s.m = s.m.TranslatedLocal(new Vector2((float)x, (float)y));
-    public void scale(double x, double y) => s.m = s.m.ScaledLocal(new Vector2((float)x, (float)y));
+    public void scale(double x, double y) => s.m *= new Transform2D(new Vector2((float)x, 0), new Vector2(0, (float)y), Vector2.Zero);
     public void rotate(double a) => s.m = s.m.RotatedLocal((float)a);
     public void setTransform(double a, double b, double c, double d, double e, double f) => s.m = new Transform2D((float)a, (float)b, (float)c, (float)d, (float)e, (float)f);
 
@@ -55,7 +55,7 @@ public class Ctx2D(Rid item)
         nv = ni = 0;
     }
     /// 쌓인 것을 화면으로. 한 프레임 그리기가 끝난 뒤
-    public void flush() { if (!dirty) return; Batch(); dirty = false; }
+    public void flush() { if (!dirty) return; Batch(); dirty = false; Atlas.Upload(); }
 
     // ---- 그리기 ----
     /// 전체 지우기로만 쓴다 (원본도 그렇다)
@@ -72,10 +72,10 @@ public class Ctx2D(Rid item)
         double em = s.fs.ascent + s.fs.descent, asc = s.fs.ascent / em * s.px, desc = s.fs.descent / em * s.px;
         y += s.baseline switch { "bottom" or "ideographic" => -desc, "middle" => (asc - desc) / 2, "top" => asc, _ => 0 };
         x = System.Math.Round(x); y = System.Math.Round(y);
-        var c = A(s.fill); double pen = 0;
+        var c = A(s.fill); double pen = 0; int prev = 0;
         foreach (var r in t.EnumerateRunes())
         {
-            var g = s.fs.Get(r.Value); double gx = x + pen; pen += g.adv * s.px; int ig = (int)System.Math.Floor(gx + 1e-3), ph = FontSet.Crisp(s.px) ? 0 : (int)((gx - ig) * 4) & 3;
+            pen += s.fs.Kern(prev, r.Value) * s.px; prev = r.Value; var g = s.fs.Get(r.Value); double gx = x + pen; pen += g.adv * s.px; int ig = (int)System.Math.Floor(gx + 1e-3), ph = FontSet.Crisp(s.px) ? 0 : (int)((gx - ig) * 4) & 3;
             var q = FontSet.Raster(g, s.px, ph); if (q == null) continue;
             Tex(q.tex); solidOk = true; RectQ(ig + q.ox, y + q.oy, q.w, q.h, c, q.uv.Position / Atlas.SIZE, q.uv.End / Atlas.SIZE);
         }
@@ -105,7 +105,14 @@ public class Ctx2D(Rid item)
     public void fill()
     {
         Solid(); var c = A(s.fill);
-        foreach (var (p, _) in path) { if (p.Count < 3) continue; Need(p.Count, p.Count * 3); int n = nv; foreach (var q in p) { v[nv] = q; uv[nv] = W; col[nv++] = c; } for (int i = 1; i + 1 < p.Count; i++) { ix[ni++] = n; ix[ni++] = n + i; ix[ni++] = n + i + 1; } }
+        var o = c; o.A = 0;
+        foreach (var (q, _) in path)
+        {
+            var p = q; if (p.Count > 3 && p[0].DistanceSquaredTo(p[^1]) < 1e-4f) p = p[..^1]; int m = p.Count; if (m < 3) continue; Vector2 g = default; foreach (var z in p) g += z; g /= m; Need(m * 2, m * 9); int n = nv;
+            // 가장자리 반 픽셀씩 부드럽게
+            foreach (var z in p) { var u = (z - g).Normalized() * 0.5f; v[nv] = z - u; uv[nv] = W; col[nv++] = c; v[nv] = z + u; uv[nv] = W; col[nv++] = o; }
+            for (int i = 0; i < m; i++) { int k = (i + 1) % m; ix[ni++] = n + i * 2; ix[ni++] = n + i * 2 + 1; ix[ni++] = n + k * 2 + 1; ix[ni++] = n + i * 2; ix[ni++] = n + k * 2 + 1; ix[ni++] = n + k * 2; if (i > 1) { ix[ni++] = n; ix[ni++] = n + i * 2 - 2; ix[ni++] = n + i * 2; } }
+        }
     }
     public void stroke()
     {

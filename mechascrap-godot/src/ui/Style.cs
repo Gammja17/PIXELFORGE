@@ -30,7 +30,7 @@ public static partial class Css
         }
         b.Append(s, a, s.Length - a); return b.ToString();
     }
-    [ThreadStatic] static List<Decl> cas;
+    static List<Decl> cas;
     static void Cascade(List<Rule> rules, Decl[] inline, List<Decl> o)
     {
         o.Clear();
@@ -57,6 +57,14 @@ public static partial class Css
         if (e.tag is "img" or "svg" or "canvas" && c.display == Disp.Inline) c.display = Disp.InlineBlock;
         if (c.abs || p != null && e.parent is { } q && InGrid(q) || p == null) c.display = c.display switch { Disp.Inline or Disp.InlineBlock => Disp.Block, Disp.InlineFlex => Disp.Flex, Disp.InlineGrid => Disp.Grid, var z => z };
         return c;
+    }
+    // 매 프레임 바뀌는 단순한 값은 (막대 길이, 표식 자리) 전체를 다시 계산하지 않고 그 값만 갈아 넣는다
+    internal static readonly HashSet<string> SIMPLE = ["width", "height", "left", "top", "right", "bottom", "transform", "translate", "opacity"];
+    internal static Cs Quick(Element e, Cs p, List<string> names, List<Rule> rules, Document doc)
+    {
+        foreach (var r in rules) foreach (var d in r.decls) if (d.important && names.Contains(d.name)) return null;
+        var c = e.baseCs.Clone(); var env = new Env { c = c, p = p, e = e, x = new Ctx { vw = doc.vw, vh = doc.vh, doc = doc, rem = 16 } }; env.x.zoom = c.zoom; env.x.em = c.fontSize;
+        foreach (var n in names) Set(ref env, MakeDecl(n, e.StyleOrNull.d[n].v, false)); return c;
     }
     static bool InGrid(Element q) { while (q != null && q.cs != null && q.cs.display == Disp.Contents) q = q.parent; return q?.cs != null && (q.cs.isFlex || q.cs.isGrid); }
     static void Set(ref Env env, Decl d)
@@ -401,6 +409,12 @@ public partial class Element
         MarkStyle(); kidStyle = true; if (Rendered) { MarkLayout(); Dom.document.treeDirty = true; }
         if (id != "" && Css.AttrFeat("id") != 0) { }
     }
+    internal List<string> quick;
+    internal bool QuickInline(string k)
+    {
+        if (!Css.SIMPLE.Contains(k) || !Rendered || baseCs == null || styleDirty || matchDirty) return false;
+        quick ??= []; if (!quick.Contains(k)) quick.Add(k); if (quick.Count == 1) { MarkStyle(); styleDirty = false; } return true;
+    }
     internal void InvalidateState()
     {
         static bool Any(List<Compound> l, Element e) { foreach (var q in l) if (q.Core(e)) return true; return false; }
@@ -410,7 +424,7 @@ public partial class Element
     /// 화면에서 빠질 때: 스타일과 움직임을 잊는다 (다시 보이면 애니메이션이 처음부터)
     internal void Unrender()
     {
-        if (cs == null) return; cs = baseCs = null; anims = null; trans = null; styleDirty = true; Dom.document.moving.Remove(this); DropPaint(); layoutDirty = true;
+        if (cs == null) return; cs = baseCs = null; quick = null; anims = null; trans = null; styleDirty = true; Dom.document.moving.Remove(this); DropPaint(); layoutDirty = true;
         pbef?.Unrender(); paft?.Unrender(); pbef = paft = null; scrollY = 0; Dom.document.treeDirty = true;
         foreach (var q in kids) q.Unrender();
     }
@@ -434,9 +448,15 @@ public partial class Element
             if (was != null && was.display == Disp.None) was = null; if (was == null) baseCs = null;
             Css.Motion(this, was, b, now); baseCs = b; if (anims != null || trans != null) Dom.document.moving.Add(this); else Dom.document.moving.Remove(this);
             kidForce = SetCs(Css.Animated(this, now, null)) || was == null;
-            Pseudo(ref pbef, 1, now, kidForce || rematch); Pseudo(ref paft, 2, now, kidForce || rematch);
+            quick = null; Pseudo(ref pbef, 1, now, kidForce || rematch); Pseudo(ref paft, 2, now, kidForce || rematch);
         }
-        if (kidStyle || kidForce || rematch) { kidStyle = false; for (int i = 0; i < kids.Count; i++) { var q = kids[i]; if (kidForce || rematch || q.styleDirty || q.kidStyle || q.cs == null || q.nodeType == 3) q.Recalc(cs, kidForce, rematch, now); } }
+        else if (quick != null)
+        {
+            var l = quick; quick = null; l.RemoveAll((k) => !_style.d.ContainsKey(k)); var b = Css.Quick(this, p, l, rules[0], Dom.document); if (b == null) { styleDirty = true; Recalc(p, force, rematch, now); return; }
+            Css.Motion(this, cs, b, now); baseCs = b; if (anims != null || trans != null) Dom.document.moving.Add(this); else Dom.document.moving.Remove(this); kidForce = SetCs(Css.Animated(this, now, null));
+        }
+        if (cs.display == Disp.None) { kidStyle = false; return; }
+        if (kidStyle || kidForce || rematch) { kidStyle = false; for (int i = 0; i < kids.Count; i++) { var q = kids[i]; if (kidForce || rematch || q.styleDirty || q.quick != null || q.kidStyle || q.cs == null || q.nodeType == 3) q.Recalc(cs, kidForce, rematch, now); } }
     }
     void Pseudo(ref Element q, int n, double now, bool force)
     {
@@ -499,13 +519,13 @@ public partial class Document
 
 public partial class Document
 {
-    static bool ua;
+    static readonly HashSet<string> sheets = []; // 규칙은 한 번만 읽는다 (Dom.reset 뒤에 다시 만들어도)
     /// page.html 넣기: style 은 시트로, title 은 title 로, 나머지는 body 로
     internal void Load(string html)
     {
-        Dom.document = this; if (!ua) { ua = true; Css.AddSheet(Css.UA, true); }
+        Dom.document = this; if (sheets.Add("ua")) Css.AddSheet(Css.UA, true);
         documentElement.appendChild(body);
-        foreach (var q in HtmlParser.Parse(html)) { if (q.tag == "style") Css.AddSheet(q.textContent); else if (q.tag == "title") title = q.textContent; else if (q.tag is not ("meta" or "link" or "script")) body.appendChild(q); }
+        foreach (var q in HtmlParser.Parse(html)) { if (q.tag == "style") { if (sheets.Add(q.textContent)) Css.AddSheet(q.textContent); } else if (q.tag == "title") title = q.textContent; else if (q.tag is not ("meta" or "link" or "script")) body.appendChild(q); }
         Css.Remedia(this);
     }
 }
