@@ -66,6 +66,8 @@ export async function step([k, a, b, c, d, e, f]) {
     case 'clear': g.debug.clear(); break;
     case 'goto': R.depth = a; g.nextRoom(b, 'E', c, d); break;
     case 'boss': g.debug.boss(); break;
+    case 'flush': for (let i = 0; i < 12 && g.state === 'levelup'; i++) { g.pick(0); for (let k = 0; k < 40; k++) await frame(); } break;
+    case 'station': g.openStation(); break;
     case 'close': g.closeStation(); break;
     case 'force': R.force = a; break;
     case 'bossis': R.bossKind = a; break;

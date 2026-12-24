@@ -85,6 +85,8 @@ public static class UiDump
                 case "clear": g.debug.clear(); break;
                 case "goto": R.depth = (int)N(1); g.nextRoom(S(2), "E", S(3), S(4)); break;
                 case "boss": g.debug.boss(); break;
+                case "flush": for (int i = 0; i < 12 && g.state == "levelup"; i++) { g.pick(0); for (int k = 0; k < 40; k++) frame(); } break;
+                case "station": g.openStation(); break;
                 case "close": g.closeStation(); break;
                 case "force": R.force = new RoomForce { special = JSON.obj(at(1))["special"] as string }; break;
                 case "bossis": R.bossKind = S(1); break;
