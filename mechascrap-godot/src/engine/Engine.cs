@@ -51,7 +51,8 @@ public class Engine
     public Action onResize;
     public static bool? forceTouch;       // 시험용
     /// 원본의 matchMedia('(pointer: coarse)'): 손가락으로 쓰는 기기 (앱, 폰 브라우저)
-    public static bool touchDevice => forceTouch ?? (OS.HasFeature("mobile") || OS.HasFeature("web_android") || OS.HasFeature("web_ios"));
+    public static bool touchDevice => forceTouch ?? (coarse ??= OS.HasFeature("web") ? JavaScriptBridge.Eval("matchMedia('(pointer: coarse)').matches?1:0", true).AsInt32() == 1 : OS.HasFeature("mobile"));
+    static bool? coarse;                  // 웹은 기기 이름이 아니라 브라우저에 직접 묻는다 (아이패드는 자기를 맥이라고 한다)
     public static double forceDpr;        // 시험용: 창 크기만으로 기기 배율을 흉내 낸다
     public void resize()
     {

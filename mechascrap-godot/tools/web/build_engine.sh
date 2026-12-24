@@ -2,7 +2,7 @@
 # 고도 4.8-stable + C# 웹 패치(PR #123930)를 웹용 정적 라이브러리로 굽는다.  사용: build_engine.sh [작업 폴더]
 # 필요: git, python3, curl. 나머지(.NET 11 SDK, wasm-tools, emsdk, scons)는 작업 폴더에 받는다. 첫 빌드 20~40분, 디스크 6GB쯤.
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); W=${1:-${WEB_WORK:-/tmp/claude-0/s/461985444350/scratchpad/webbuild}}; mkdir -p "$W"; cd "$W"; W=$PWD
+here=$(cd "$(dirname "$0")" && pwd); W=${1:-${WEB_WORK:?작업 폴더를 넣어 주세요}}; mkdir -p "$W"; cd "$W"; W=$PWD
 SDK=11.0.101 EMS=6.0.2 TAG=4.8-stable; : "${JOBS:=3}" "${LTO:=none}"   # EMS 는 wasm-tools 워크로드가 쓰는 버전과 같아야 한다
 cat > env.sh <<P
 export DOTNET_ROOT=$W/dotnet PATH=$W/dotnet:$W/venv/bin:\$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_HOME=$W/clihome NUGET_PACKAGES=$W/nuget

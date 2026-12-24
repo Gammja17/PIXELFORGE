@@ -3,7 +3,7 @@
 # 환경 변수: WEB_WORK(작업 폴더, build_engine.sh 결과가 있는 곳)  AOT=1|0  GZ=1|0  SYMBOLS=0|1  GODOT=gdm
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); src=$(cd "$1" && pwd); mkdir -p "$2"; out=$(cd "$2" && pwd)
-: "${WEB_WORK:=/tmp/claude-0/s/461985444350/scratchpad/webbuild}" "${AOT:=1}" "${GZ:=1}" "${SYMBOLS:=0}" "${GODOT:=gdm}" "${ENGINE:=$WEB_WORK/engine}"
+: "${WEB_WORK:?WEB_WORK=작업 폴더 를 넣어 주세요 (build_engine.sh 결과가 있는 곳)}" "${AOT:=1}" "${GZ:=1}" "${SYMBOLS:=0}" "${GODOT:=gdm}" "${ENGINE:=$WEB_WORK/engine}"
 name=$(sed -n 's/^project\/assembly_name="\(.*\)"/\1/p' "$src/project.godot"); [ -n "$name" ] || { echo "assembly_name 없음"; exit 1; }
 work=$WEB_WORK/export/$name-$([ "$AOT" = 1 ] && echo aot || echo interp); proj=$work/proj; mkdir -p "$proj"
 # .godot(가져오기·컴파일 캐시)만 남기고 새로 복사
@@ -58,7 +58,7 @@ pub=$work/publish; rm -rf "$pub"
 
 # --- 3. 모으기 ---
 find "$out" -mindepth 1 -delete
-cp -r "$pub/wwwroot/_framework" "$out/"; cp "$work/game.pck" "$out/"; cp "$ENGINE"/worklet/*.js "$out/"; cp "$here/shell/loader.js" "$out/"
+cp -r "$pub/wwwroot/_framework" "$out/"; cp "$work/game.pck" "$out/"; cp "$ENGINE"/worklet/*.js "$out/"; cp "$here/shell/loader.js" "$out/"; cp -r "$here/shell/licenses" "$out/"
 cp "$src/${ICON:-icon.png}" "$out/icon.png" 2>/dev/null || true
 find "$out" -name '*.map' -delete; find "$out" -name '*.symbols' -delete
 python3 - "$out" "$src/project.godot" "$here/shell/index.html" "$GZ" <<'P'
