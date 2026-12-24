@@ -55,6 +55,7 @@ public class Renderer
 
     public Renderer(Rid rootViewport, bool thumb = false, int shadowRes = 0)
     {
+        render = _render;
         pre = thumb ? "t" : "g"; slot = thumb ? 1 : 0;
         string v = thumb ? "thumb" : "main";
         if (shadowRes > 0) settings.shadowResolution = shadowRes;
@@ -245,7 +246,8 @@ public class Renderer
      * canvasW, canvasH  실제 캔버스 픽셀 크기
      * scale             저해상도 픽셀 1칸 = 화면 픽셀 몇 칸 (정수)
      */
-    public void render(Scene scene, PixelCamera camera, int canvasW, int canvasH, int scale, double time)
+    public Action<Scene, PixelCamera, int, int, int, double> render;   // 갈아끼울 수 있다 (telemetry.js)
+    void _render(Scene scene, PixelCamera camera, int canvasW, int canvasH, int scale, double time)
     {
         if (++frameN % 240 == 0) sweep(1200);
         var st = settings; this.scale = scale;

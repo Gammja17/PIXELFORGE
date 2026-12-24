@@ -27,6 +27,7 @@ public class Engine
     public Engine(Godot.Control root, double lines = 0, double pixelScale = 0, bool stick = true)
     {
         this.lines = lines; this.pixelScale = pixelScale;
+        step = _step;
         rootViewport = root.GetViewport().GetViewportRid(); renderer = new Renderer(rootViewport);
         input = new Input(this, stick);
         up = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/upscale.gdshader") };
@@ -63,7 +64,8 @@ public class Engine
     }
 
     // 한 프레임 진행 (테스트나 녹화할 때 직접 호출해도 됨)
-    public void step(double dt)
+    public Action<double> step;           // 갈아끼울 수 있다 (telemetry.js 가 앞뒤로 시간을 잰다)
+    void _step(double dt)
     {
         dt = Math.max(0, Math.min(0.05, dt));
         time += dt;

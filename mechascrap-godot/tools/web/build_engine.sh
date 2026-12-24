@@ -18,7 +18,7 @@ if [ ! -d godot ]; then git -c advice.detachedHead=false clone -q --depth 1 -b $
 cd godot; off=""
 for m in astcenc basis_universal bcdec betsy bmp camera csg cvtt dds enet etcpak fbx gdscript glslang gltf godot_physics_2d godot_physics_3d gridmap hdr interactive_music jolt_physics jpg jsonrpc ktx lightmapper_rd mbedtls meshoptimizer mobile_vr msdfgen multiplayer navigation_2d navigation_3d noise objectdb_profiler ogg openxr raycast svg ${TEXT_OFF:-text_server_adv} texture_streaming tga theora tilemap tinyexr upnp vhacd visionos_xr visual_shader vorbis webrtc websocket webxr xatlas_unwrap zip; do off="$off module_${m}_enabled=no"; done
 nice -n 10 scons -j$JOBS platform=web target=template_release library_type=static_library module_mono_enabled=yes threads=no \
-  scu_build=yes debug_symbols=no disable_exceptions=yes brotli=no module_text_server_fb_enabled=yes $off lto=$LTO \
+  scu_build=yes debug_symbols=no disable_exceptions=yes module_text_server_fb_enabled=yes $off lto=$LTO \
   ccflags="-sWASM_LEGACY_EXCEPTIONS=0" linkflags="-sWASM_LEGACY_EXCEPTIONS=0" progress=no ${SCONS_ARGS:-}
 # export_web.sh 가 쓰는 묶음
 E=$W/engine; rm -rf "$E"; mkdir -p "$E"/{libs,post,worklet}

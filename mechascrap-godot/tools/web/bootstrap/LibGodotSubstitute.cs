@@ -170,6 +170,7 @@ public static class Template
             var coreApiAssembly = typeof(Godot.GodotObject).Assembly;
             NativeLibrary.SetDllImportResolver(coreApiAssembly, dllImportResolver);
             NativeFuncs.Initialize(unmanagedCallbacks, unmanagedCallbacksSize);
+            Marshaling.Initialize(); // 4.8: CowData 오프셋
 
             Godot.Bridge.ManagedCallbacks.Create(outManagedCallbacks);
 #if GODOT_WEB

@@ -44,9 +44,10 @@ public partial class WeaponInst
     public double swingYaw, swingArc, swingR, dir, T, thick; public bool fist, fin; public V3? col;
     public double again, againD;            // 이중 채찍의 되돌이
     public double trackYaw; public double? trackT, fireT, ocT; // 언제 조준/발사/가속했나 (game.time). null = 아직 없음 (원본 `?? -9`)
+    public double sw;                       // 포신이 돌아간 각 (Player.cs swivel)
     public double ang;                      // 톱날, 포탑 각도
     public double echo, echoYaw; public bool echoing; // 레일건 두 번째 빔
-    //     public Smear smear;                     // 지금 늘리고 있는 잔상
+    public Smear smear;                     // 지금 늘리고 있는 잔상
 }
 
 public static partial class Weapons
@@ -329,4 +330,175 @@ public static partial class Weapons
     };
     public static WeaponStats lvOf(WeaponInst w) => w.evo ? EVOLUTIONS[w.id].stats : WEAPONS[w.id].levels[w.level - 1];
     public static string weaponName(WeaponInst w) => w.evo ? EVOLUTIONS[w.id].name : WEAPONS[w.id].name;
+
+    // ---- 플레이어 무기 운용 ----
+    //  팔(armR/armL)에 단 무기 = 직접 조작 (공격 버튼), 어깨/등 무기 = 자동 사격
+    //  팔에 무기가 없으면 주먹 콤보. 특수기(K)는 주무장(armR)에 따라 달라진다.
+    public static readonly WeaponStats FIST = new() { radius = 1.9, arc = 1.9, dmg = 12 };
+    public static readonly Obj<string> SPECIAL_NAMES = new() { ["mg"] = "탄막 사격", ["shotgun"] = "슬러그 폭발", ["laser"] = "메가 빔", ["saber"] = "회전 베기", ["flamer"] = "화염 폭풍", ["rod"] = "회전 채찍", ["fist"] = "로켓 펀치" };
+    // 직접 조작 무기 = 팔에 단 arm 무기. 나머지는 팔에 달려도 자동 사격
+    public static bool isManual(WeaponInst w) => w.slot.startsWith("arm") && WEAPONS[w.id].prefer == "arm";
+    // ---- 장착 위치가 사격 방향을 정한다 (우리 게임의 핵심 규칙) ----
+    //  어깨 = 바라보는 앞쪽만, 등 = 뒤쪽만, 허리 = 가까운 적만 (대신 피해 보너스), 팔 = 어디든
+    //  어디에 다느냐가 선택이 되고, 기체를 돌리는 게 조작이 된다
+    public static readonly Obj<ArcDef> ARCS = new()
+    {
+        ["fwd"] = new() { name = "전방", half = 1.15, rangeMul = 1, dmg = 1.2 },
+        ["rear"] = new() { name = "후방", half = 1.75, rangeMul = 1, dmg = 1.2 },
+        ["near"] = new() { name = "근접", half = Math.PI, rangeMul = 0.6, dmg = 1.3 },
+        ["any"] = new() { name = "자동", half = Math.PI, rangeMul = 1, dmg = 1 },
+    };
+    // 장착 위치별 사격 방향 규칙은 플레이 피드백(재미없음)으로 꺼 둠: 모든 자리가 어디든 자동 조준
+    public static string slotArc(string slot = null) => "any";
+    // 방향 규칙이 안 맞는 무기 (제자리 범위, 흩뿌리기, 몰린 곳 자동 조준): 어디에 달든 자동
+    public static readonly HashSet<string> ARC_FREE = ["stomp", "mine", "gravity", "saw", "turret", "funnel"];
+    // 어깨/등/허리에 달렸을 때 목표 쪽으로 포신을 돌리는 무기
+    public static readonly HashSet<string> SWIVEL = ["cannon", "gauss", "harpoon", "frost", "laser", "shotgun", "mg", "ricochet", "flamer", "disc", "cluster", "drill"];
+    // 쏘기 직전 모으는 동작이 있는 무기 (초): 예고 → 발사 → 사라짐 순서가 보이게
+    public static readonly Obj<double> CHARGE = new() { ["gauss"] = 0.4, ["cannon"] = 0.25, ["cluster"] = 0.3, ["tesla"] = 0.3, ["missile"] = 0.2, ["gravity"] = 0.35, ["frost"] = 0.3, ["harpoon"] = 0.2 };
+
+    // ---- 무기 이펙트 도형 ----
+    public static Geometry rodGeo() => throw new NotImplementedException();
+    public static Geometry beamGeo() => throw new NotImplementedException();
+    public static Geometry sawGeo() => throw new NotImplementedException();
+    public static Geometry mineGeo() => throw new NotImplementedException();
+    public static Geometry discGeo() => throw new NotImplementedException();
+    public static Geometry haloGeo() => throw new NotImplementedException();
+    public static Geometry shellGeo() => throw new NotImplementedException();
+    public static Geometry smearGeo(double span, V3 col, double thick) => throw new NotImplementedException();   // (span, col, thick) 별로 하나만 만든다 (캐시)
+}
+
+// ---- 날아다니는 것들 ----
+// 플레이어 탄 (Shots.add 에 넘기는 물건 그대로). 기본값 = 원본 add 의 기본값
+public class Shot
+{
+    public double x, y, z, vx, vz, dmg, life = 1, pierce, knock = 2, r = 0.25;
+    public HashSet<Enemy> hit;                    // 이미 맞힌 적 (null = 아직)
+    public string src;                            // 쏜 무기 id. null 이면 add 가 game.dmgSrc 로 채운다
+    public bool crit, quiet, homing;
+    public V3 color; public V3? scale;
+    public string shape;                          // SHOT_GEO 이름. null = 기본(tracer)
+    public double aoe, march, ice, bounce, age, maxSpeed, spin, trailK, vk; public bool small;
+    public Enemy target;
+}
+// 적 탄 (Shots.enemyShot 이 만든다. enemies.track 의 움직임 함수가 vx, vz, stop, life 를 고친다)
+public class EnemyShot { public double x, y, z, vx, vz, dmg, life = 4, t; public string kind; public bool stop; }
+public class Beam { public Mesh m, core; public double t, life; public V3 from; public double yaw, len, width; }
+public class Mine { public double t, life = 14, fuse = -1, x0, y0, z0, x, z, dmg, aoe, vk; public string src; public bool chain; }
+public class Disc { public double t, x, z, vx, vz, dmg, size; public bool back, evo; public Dictionary<Enemy, double> hits = []; public string src; }   // hits: 적 → 마지막으로 맞은 시각
+public class Well { public double t, tick, x, z, r, dps, dur, pop; public string src; }
+public class Lob { public double t, x, y, z, tx, tz, T, dmg, aoe, bomblets, spread; public string src; }
+public class Harpoon { public double x, y, z, yaw, reach, dmg, t; public string slot, src; public HashSet<Enemy> on = []; public bool back; public V3 color; }
+public class Drill { public double x, z, yaw, dmg, size, dur, t, tick, hot; public V3 color; public string src; }
+
+public class Shots
+{
+    public Game game;
+    public List<Shot> list = [];
+    public List<EnemyShot> enemyList = [];
+    public Obj<InstancedMesh> shotMesh = new();   // 탄: 무기마다 모양이 다르다 (Vfxgeo.cs SHOT_GEO)
+    public InstancedMesh harpoonMesh, linkMesh, drillMesh, missileMesh, enemyCore, enemyShell, enemyMesh, enemyShadow, mineMesh, haloMesh, discMesh, wellMesh, wellCore, lobMesh;
+    public List<Beam> beams = [];
+    public List<Mine> mines = []; public List<Disc> discs = []; public List<Well> wells = []; public List<Lob> lobs = []; public List<Harpoon> harpoons = []; public List<Drill> drills = [];
+    public double danger;                         // 깊이 5 부터 1 (탄 색)
+
+    // 갈아끼우는 메서드
+    public Action<double> update;                 // runhooks
+
+    public Shots(Game game) { this.game = game; update = _update; throw new NotImplementedException(); }
+    // 네 가지 모두 src 가 null 이면 game.dmgSrc 를 넣고 목록 상한을 지킨다
+    public void mine(Mine o) => throw new NotImplementedException();
+    public void disc(Disc o) => throw new NotImplementedException();
+    public void well(Well o) => throw new NotImplementedException();
+    public void lob(Lob o) => throw new NotImplementedException();
+    public void add(Shot o) => throw new NotImplementedException();
+    public void enemyShot(double x, double y, double z, double vx, double vz, double dmg, string kind = "shell") => throw new NotImplementedException();
+    public void beam(V3 from, double yaw, double len, double width, V3 color) => throw new NotImplementedException();
+    public V3 toCam(V3 p, double d) => throw new NotImplementedException();
+    void updateBeam(Beam b) => throw new NotImplementedException();
+    void _update(double dt) => throw new NotImplementedException();
+    void updateField(double dt) => throw new NotImplementedException();
+    public void explodeAt(Shot s) => throw new NotImplementedException();
+    public void iceBurst(Shot s) => throw new NotImplementedException();
+    void updateHeavy(double dt) => throw new NotImplementedException();
+    public void clear() => throw new NotImplementedException();
+}
+
+public class Smear { public Mesh m; public double t = 1, life = 0.1; public WeaponInst own; }     // 칼날 궤적
+public class Bit { public Mesh mesh; public double cd, x, y, z; }                                    // 판넬 비트
+public class TurretBeam { public Mesh m, core; }
+public class Burn { public double t, dps, tick; }
+public class QuakeWave { public double t, r, D; }
+
+public delegate void FireFn(WeaponInst w, double yaw, double mul = 1);
+public delegate void OrbitFn(double dt, bool live = true);
+
+public class WeaponSystem
+{
+    public Game game;
+    public List<WeaponInst> list = [];
+    public List<Bit> bits = []; public double bitT;
+    public int combo; public double comboT, swingLock, specialT, barrage, barrageYaw, barrageT;
+    public List<Smear> smears = [];
+    public InstancedMesh sawMesh;
+    public List<TurretBeam> turretBeams = [];
+    public Dictionary<Enemy, Burn> burns = [];
+    public List<QuakeWave> waves = [];
+    public WeaponInst fistSwing;                  // 주먹 휘두르기 (무기 없이 휘두름 필드만 쓰는 WeaponInst. 없으면 null)
+    public double? artT, zapT;                    // 포격 / 초월 번개 간격
+    public Enemy autoTarget;
+
+    // 갈아끼우는 메서드
+    public FireFn fire;                                                      // runhooks
+    public Action<WeaponInst, int> slash;                                    // (w 또는 null, 콤보 1~3) runhooks
+    public Action<WeaponInst, double, WeaponStats, double, V3> flame;        // (w, yaw, L, D, mz) runhooks
+    public Action<WeaponInst, double, WeaponStats, double, double> whip;     // (w, yaw, L, D, dir) runhooks
+    public Action special;                                                   // runhooks, tutorial
+    public Action<double> updateBarrage, updateBits, updateBurns, updateWaves;   // runhooks
+    public OrbitFn updateOrbitals;                                           // runhooks
+
+    public WeaponSystem(Game game)
+    {
+        this.game = game;
+        fire = _fire; slash = _slash; flame = _flame; whip = _whip; special = _special;
+        updateBarrage = _updateBarrage; updateBits = _updateBits; updateBurns = _updateBurns; updateWaves = _updateWaves; updateOrbitals = _updateOrbitals;
+        throw new NotImplementedException();
+    }
+    // own: 휘두르는 동안 같은 잔상 하나를 계속 늘린다. base: null = yaw
+    public void smear(double x, double y, double z, double yaw, double radius, double span, double dir, V3 col, double thick, double life = 0.12, WeaponInst own = null, double? @base = null, double tilt = 0) => throw new NotImplementedException();
+    public void updateSmears(double dt) => throw new NotImplementedException();
+    public void reset() => throw new NotImplementedException();
+    public void hideSwings() => throw new NotImplementedException();
+    public WeaponInst get(string id) => list.find((w) => w.id == id);
+    public void overclock() => throw new NotImplementedException();
+    public bool isManualId(string id) => throw new NotImplementedException();
+    public double vk(string id) => throw new NotImplementedException();
+    public WeaponInst primary => list.find((w) => w.slot == "armR");
+    public string primaryKind => primary?.id ?? "fist";
+    public string specialName => Weapons.SPECIAL_NAMES[primaryKind] ?? "특수기";
+    public void cancelCombo() { combo = 0; comboT = 0; }
+    public void update(double dt, Ctl ctl) => throw new NotImplementedException();
+    void manual(double dt, Ctl ctl) => throw new NotImplementedException();
+    void _slash(WeaponInst w, int k) => throw new NotImplementedException();
+    void _fire(WeaponInst w, double yaw, double mul = 1) => throw new NotImplementedException();
+    void _flame(WeaponInst w, double yaw, WeaponStats L, double D, V3 mz) => throw new NotImplementedException();
+    public void ignite(Enemy e, double dps) => throw new NotImplementedException();
+    void _updateBurns(double dt) => throw new NotImplementedException();
+    void _whip(WeaponInst w, double yaw, WeaponStats L, double D, double dir) => throw new NotImplementedException();
+    public void zap(V3 from, Enemy start, WeaponStats L, double D) => throw new NotImplementedException();
+    public void bolt(V3 a, V3 b, V3 col) => throw new NotImplementedException();
+    public void quake(double r, double D) => throw new NotImplementedException();
+    void _updateWaves(double dt) => throw new NotImplementedException();
+    void updateSetFx(double dt) => throw new NotImplementedException();
+    void casing(V3 mz, double yaw, double side = 1, bool big = false) => throw new NotImplementedException();
+    public void beam(V3 mz, double yaw, double len, double width, double D, V3 color, double launch = 0, double critAdd = 0) => throw new NotImplementedException();
+    void _special() => throw new NotImplementedException();
+    void _updateBarrage(double dt) => throw new NotImplementedException();
+    void animSwing(WeaponInst w, double dt) => throw new NotImplementedException();
+    Enemy pickTarget(WeaponInst w, double R, ArcDef A, string arcId, double face) => throw new NotImplementedException();
+    void auto(double dt) => throw new NotImplementedException();
+    void _updateOrbitals(double dt, bool live = true) => throw new NotImplementedException();
+    public void hideOrbitals() => throw new NotImplementedException();
+    public void syncBits() => throw new NotImplementedException();
+    void _updateBits(double dt) => throw new NotImplementedException();
 }
