@@ -1,7 +1,18 @@
 // 고도 + .NET 웹 시작 코드. 엔진 기본 셸(Engine 클래스) 대신 쓴다.
 const cfg = window.GODOT_BUILD, $ = id => document.getElementById(id);
 const msg = t => { $('msg').textContent = t; };
-const fail = e => { console.error(e); msg('실행하지 못했어요\n' + (e && e.message || e)); };
+const show = t => { const b = $('boot') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'boot', innerHTML: '<div id="msg"></div>' })); b.className = 'fail'; msg(t); };
+const fail = e => { console.error(e); show(e && e.plain ? e.message : '게임을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.\n(' + (e && e.message || e) + ')'); };
+const plain = t => Object.assign(new Error(t), { plain: true });
+// 이 빌드가 쓰는 wasm 기능: exnref 예외 (크롬 137, 사파리 18.4, 파이어폭스 131 부터). SIMD 는 그보다 먼저 들어왔다
+const EXNREF = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 15, 1, 13, 0, 2, 105, 31, 64, 1, 3, 0, 11, 0, 11, 26, 11]);
+function check() {
+  const old = '이 브라우저에서는 게임을 열 수 없어요. 브라우저나 기기를 최신 버전으로 업데이트해 주세요.\n(크롬 137, 사파리·아이폰 18.4, 파이어폭스 131 이상)';
+  if (typeof WebAssembly !== 'object' || !WebAssembly.validate(EXNREF) || typeof DecompressionStream !== 'function') throw plain(old);
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) throw plain('이 브라우저에서는 3D 화면(WebGL2)을 쓸 수 없어요. 브라우저 설정에서 하드웨어 가속을 켜거나 다른 브라우저로 열어 주세요.');
+  gl.getExtension('WEBGL_lose_context')?.loseContext(); // 시험용 화면은 바로 돌려준다 (모바일은 개수 제한이 있다)
+}
 const v = '?v=' + cfg.ver, base = new URL('.', import.meta.url);
 
 // 받은 바이트 / 전체 바이트 (cfg.sizes: 파일 이름 → 풀린 크기)
@@ -30,10 +41,12 @@ document.addEventListener('visibilitychange', () => {
 // 첫 손짓에서 소리 잠금 풀기 (iOS 는 touchend/click 안에서만 된다)
 for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { for (const c of ctxs) if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {}); }, { capture: true, passive: true });
 addEventListener('contextmenu', e => e.preventDefault());
+// 아이폰은 user-scalable=no 를 무시하므로 확대 손짓을 직접 막는다
+for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+$('canvas').addEventListener('webglcontextlost', () => { console.warn('WebGL context lost'); show('화면이 꺼졌어요. 새로고침하면 다시 할 수 있어요.'); });
 
 async function main() {
-  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('이 브라우저는 WebGL2를 지원하지 않아요');
-  if (typeof WebAssembly !== 'object') throw new Error('WebAssembly 미지원 브라우저');
+  check();
   performance.mark('g0');
   const pck = get(new URL('game.pck', base), 'game.pck', 'application/octet-stream').then(r => r.arrayBuffer());
   const { dotnet } = await import('./_framework/dotnet.js' + v);
@@ -53,6 +66,7 @@ async function main() {
     .create();
   const exp = await getAssemblyExports(getConfig().mainAssemblyName);
   await runMain();
+  msg('준비하는 중'); await new Promise(f => setTimeout(f, 30)); // 글이 먼저 그려지게 한 박자 쉰다
   performance.mark('g1');
   await Module.initFS(['/userfs']);
   Module.initConfig({

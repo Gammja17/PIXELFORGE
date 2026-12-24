@@ -12,6 +12,9 @@ tar c -C "$src" --exclude=./.godot --exclude=./build --exclude=./tools --exclude
 # 솔루션 파일이 있어야 편집기가 pck 에 dotnet 기능 표시를 남긴다 (없으면 웹에서 C# 이 켜지지 않는다)
 [ -s "$proj/$name.sln" ] || printf 'Microsoft Visual Studio Solution File, Format Version 12.00\n' > "$proj/$name.sln"
 
+# 엔진에서 물리를 뺐으므로 '물리 엔진 없음' 경고가 뜨지 않게 밝혀 둔다 (복사본만)
+grep -q '^3d/physics_engine' "$proj/project.godot" || printf '\n[physics]\n\n2d/physics_engine="Dummy"\n3d/physics_engine="Dummy"\n' >> "$proj/project.godot"
+
 # --- 1. 리소스 묶음(.pck) ---
 cat > "$proj/export_presets.cfg" <<P
 [preset.0]

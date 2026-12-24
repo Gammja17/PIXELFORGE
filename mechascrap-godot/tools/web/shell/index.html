@@ -16,16 +16,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:@
 #canvas{display:block;margin:0;outline:none;touch-action:none}
 #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:@BG@;transition:opacity .25s}
 #boot.off{opacity:0;pointer-events:none}
-#boot img{width:96px;height:96px;image-rendering:pixelated}
-#bar{width:min(60vw,280px);height:10px;border:2px solid #ffffff55;padding:2px}
-#fill{height:100%;width:0;background:#ffb347}
-#msg{font-size:13px;opacity:.75;min-height:1.4em;white-space:pre-wrap;text-align:center;padding:0 16px}
+#boot img{width:112px;height:112px;image-rendering:pixelated;-webkit-user-drag:none;pointer-events:none}
+#boot h1{margin:-4px 0 0;font-size:24px;font-weight:800;letter-spacing:.04em;color:#ffc72e;text-shadow:0 3px 0 #0008}
+#bar{width:min(60vw,280px);height:12px;box-sizing:border-box;border:2px solid #3b4470;padding:2px;background:#0d0f1f}
+#boot.fail #bar{display:none}
+#fill{height:100%;width:0;background:#ffc72e}
+#msg{font-size:14px;line-height:1.6;color:#c9cfe8;min-height:1.6em;max-width:min(88vw,460px);word-break:keep-all;white-space:pre-wrap;text-align:center;padding:0 16px}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
-<div id="boot"><img src="icon.png" alt=""><div id="bar"><div id="fill"></div></div><div id="msg"></div></div>
+<div id="boot"><img src="icon.png" alt="" draggable="false"><h1>@TITLE@</h1><div id="bar"><div id="fill"></div></div><div id="msg">불러오는 중</div></div>
+<noscript>자바스크립트를 켜야 할 수 있는 게임이에요.</noscript>
 <script>window.GODOT_BUILD=@CONFIG@;</script>
 <script type="module" src="loader.js?v=@VER@"></script>
+<script nomodule>document.getElementById('boot').className='fail';document.getElementById('msg').innerHTML='브라우저가 오래돼서 게임을 열 수 없어요. 최신 버전으로 업데이트해 주세요.';</script>
 </body>
 </html>

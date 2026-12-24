@@ -22,7 +22,7 @@
     <InvariantTimezone>true</InvariantTimezone>
     <EventSourceSupport>false</EventSourceSupport>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
-    <WebTrimGodotSharp Condition="'$(WebTrimGodotSharp)' == ''">false</WebTrimGodotSharp>
+    <WebTrimGodotSharp Condition="'$(WebTrimGodotSharp)' == ''">true</WebTrimGodotSharp>
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>
     <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
