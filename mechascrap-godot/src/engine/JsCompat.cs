@@ -80,7 +80,6 @@ public struct V3 : IEnumerable<double>
     public readonly int length => 3;
     public readonly Godot.Vector3 G => new((float)x, (float)y, (float)z);
     public readonly Godot.Color Col(double a = 1) => new((float)x, (float)y, (float)z, (float)a);
-    public static implicit operator V3(double[] a) => new(a[0], a[1], a[2]);
     public static implicit operator V3((double x, double y, double z) a) => new(a.x, a.y, a.z);
     public static bool operator ==(V3 a, V3 b) => a.x == b.x && a.y == b.y && a.z == b.z;
     public static bool operator !=(V3 a, V3 b) => !(a == b);

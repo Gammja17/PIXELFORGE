@@ -22,10 +22,6 @@ public class WeaponPart
     public double recoilY;                // 쏠 때 아래로 밀리는 거리
     public double bob, drop;              // 떠서 흔들림, 쏠 때 내려찍는 거리
     public double scan;                   // 평소에 좌우로 두리번거리는 각도
-
-    // ---- 기체에 붙인 뒤 (parts.js buildMech 의 moving: { ...q, node, gl, v: q.idle || 0, a: 0 }) ----
-    public Node node; public Mesh gl;
-    public double v, a;
-    /// { ...this }
+    /// { ...this }. 기체에 붙인 뒤의 { node, gl, v, a } 는 MovingPart (MechTypes.cs)
     public WeaponPart copy() => (WeaponPart)MemberwiseClone();
 }
