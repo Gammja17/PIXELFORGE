@@ -57,6 +57,7 @@ public static class Sim
         foreach (var f in new[] { localStorage.path, localStorage.path + ".tmp" }) if (Godot.FileAccess.FileExists(f)) Godot.DirAccess.RemoveAbsolute(f);
         localStorage.reload();
         foreach (var (k, v) in sc.has("storage") ? JSON.obj(sc["storage"]) : new Obj<object>() { ["mechaforge.tutorial"] = "1", ["mechaforge.prologue"] = "1", ["mf-meta"] = "{\"v\":1,\"life\":{\"runs\":5}}" }) localStorage.setItem(k, (string)v);
+        var size = world.GetTree().Root.Size; NullUi.makeDocument(size.X, size.Y);
         rng.s = 777; rng.calls = 0;
         var g = new Game(world, overlay, new NullUi());
         var lines = new List<string> { $"boot {rng.calls} {rng.s}" };
@@ -178,8 +179,8 @@ public static class Sim
                 if (f > 5) { foreach (var e in events) if (JSON.num(((List<object>)e)[0]) == f) evt((List<object>)e); control(f); }
                 g.engine.step(DT);
                 g.octx?.flush();
-                room(f);
-                if (f % EVERY == 0) lines.Add(line(f));
+                if (f >= 5) room(f);
+                if (f > 5 && f % EVERY == 0) lines.Add(line(f));
                 if (g.state is "over" or "victory" && (overT += DT) > 0.5) { if (!has("again")) break; overT = 0; lines.Add($"# {f} again"); if (h(f) % 2 != 0) g.restart(); else { g.toHangar(); g.startRun(null); } }
             }
             lines.Add($"end {g.state} scrap {str(g.meta.scrap)} best {g.best.depth} life {str(g.meta.data.life.runs)}/{str(g.meta.data.life.wins)} by {string.Join(",", (g.stats?.byWeapon ?? new()).Select((q) => $"{q.Key}:{i3(q.Value)}"))}");

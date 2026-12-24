@@ -134,8 +134,8 @@ export async function run(sc, trace) {
       if (f > 5 && sc.title && f === 240) g.startRun();
       if (f > 5) { for (const e of sc.events || []) if (e[0] === f) event(e); control(f); }
       g.engine.step(DT);
-      room(f);
-      if (f % EVERY === 0) lines.push(line(f));
+      if (f >= 5) room(f);
+      if (f > 5 && f % EVERY === 0) lines.push(line(f));
       if (['over', 'victory'].includes(g.state) && (overT += DT) > 0.5) { if (!sc.again) break; overT = 0; lines.push(`# ${f} again`); if (h(f) % 2) g.restart(); else { g.toHangar(); g.startRun(); } }
     }
     lines.push(`end ${g.state} scrap ${g.meta.scrap} best ${g.best.depth} life ${g.meta.data.life.runs}/${g.meta.data.life.wins} by ${Object.entries(g.stats?.byWeapon || {}).map(([k, v]) => `${k}:${i3(v)}`).join(',')}`);

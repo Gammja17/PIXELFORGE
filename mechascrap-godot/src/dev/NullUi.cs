@@ -3,6 +3,17 @@ namespace MechaScrap;
 
 public class NullUi : IUi
 {
+    // 게임 쪽 코드(Tutorial, Prologue, Telemetry …)가 찾는 화면 요소들. page.html 의 body 만 읽고 꾸미기(style)는 버린다
+    public static void makeDocument(double w, double h)
+    {
+        var html = Godot.FileAccess.GetFileAsString("res://assets/ui/page.html");
+        int i; while ((i = html.IndexOf("<style")) >= 0) html = html.Remove(i, html.IndexOf("</style>", i) + 8 - i);
+        while ((i = html.IndexOf("<script")) >= 0) html = html.Remove(i, html.IndexOf("</script>", i) + 9 - i);
+        var d = Dom.document = new Document { vw = w, vh = h };
+        if (d.body.parentElement == null) d.documentElement.append(d.body);
+        d.body.innerHTML = html;
+    }
+
     public void banner(string text, bool warn = false, string ic = null) { }
     public void toast(string text, string ic = null) { }
     public void enemyIntro(string type, bool boss = false) { }

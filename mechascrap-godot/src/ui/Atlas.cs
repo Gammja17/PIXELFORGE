@@ -7,7 +7,7 @@ using Godot;
 namespace MechaScrap;
 
 /// 그림 한 조각. tex 의 uv 칸 (픽셀)
-public class Sprite { public Rid tex; public Rect2 uv; public int w, h; internal ImageTexture keep; }
+public class Sprite { public Rid tex; public Rect2 uv; public int w, h; internal ImageTexture keep; internal Sprite flat; }
 
 public static class Atlas
 {
@@ -72,6 +72,15 @@ public static class ImageUrl
         if (q.tex != null) return q.sp = new Sprite { tex = q.tex.GetRid(), uv = new Rect2(Vector2.Zero, q.tex.GetSize()), w = q.tex.GetWidth(), h = q.tex.GetHeight() };
         return null;
     }
+    /// 같은 모양의 흰 그림 (filter 로 한 색이 되는 그림): 색은 그릴 때 곱한다
+    internal static Sprite Flat(Sprite s)
+    {
+        if (s.flat != null) return s.flat; Image im = null; foreach (var p in Atlas.images) if (p.rid == s.tex) im = p.img.GetRegion(new Rect2I((Vector2I)s.uv.Position, (Vector2I)s.uv.Size));
+        if (im == null) foreach (var q in map.Values) if (q.sp == s) { im = q.tex?.GetImage() ?? s.keep?.GetImage(); break; }
+        if (im == null) return s; if (im.IsCompressed()) im.Decompress(); im.Convert(Image.Format.Rgba8); var d = im.GetData(); for (int i = 0; i < d.Length; i += 4) d[i] = d[i + 1] = d[i + 2] = 255;
+        int w = im.GetWidth(), h = im.GetHeight(); im = Image.CreateFromData(w, h, false, Image.Format.Rgba8, d); if (w <= 260 && h <= 260) { var (p, uv) = Atlas.Add(Atlas.images, im); return s.flat = new Sprite { tex = p.rid, uv = uv, w = w, h = h, keep = p.tex }; }
+        var t = ImageTexture.CreateFromImage(im); return s.flat = new Sprite { tex = t.GetRid(), uv = new Rect2(0, 0, w, h), w = w, h = h, keep = t };
+    }
     public static Image Decode(string url)
     {
         int c = url.IndexOf(','); if (c < 0) return null; var head = url[..c]; var im = new Image();
@@ -118,6 +127,12 @@ public class FontSet
         if (map.TryGetValue(ch, out var g)) return g;
         for (int i = 0; ; i++)
         {
+            if (i == faces.Count && ch switch { 0x2212 => 0x2013, 0x25B8 => 0x25B6, 0x25C2 => 0x25C0, _ => 0 } is int alt && alt != 0 && this == _ui)
+            {
+                var a = Get(alt); if (alt == 0x2013) return map[ch] = a; // 빼기표 = 짧은 줄표
+                g = new Glyph { adv = 0.5, ends = a.ends, pts = (Vector3[])a.pts.Clone() }; for (int k = 0; k < g.pts.Length; k++) g.pts[k] = new Vector3(g.pts[k].X * 0.5f, (g.pts[k].Y + 500) * 0.5f - 500, g.pts[k].Z); return map[ch] = g; // 작은 세모
+            }
+            if (i == faces.Count && this == _mono) return map[ch] = Galmuri.Get(ch); // 고정폭 글꼴에 없는 한글
             if (i == faces.Count) { if (!sysTried) { sysTried = true; AddSystemLate(); if (i < faces.Count) { i--; continue; } } break; }
             var f = faces[i]; long idx = ts.FontGetGlyphIndex(f.rid, UNIT, ch, 0); if (idx == 0) continue;
             g = new Glyph { adv = ts.FontGetGlyphAdvance(f.rid, UNIT, idx).X / UNIT };
@@ -134,8 +149,18 @@ public class FontSet
         if (ThemeDB.FallbackFont is { } fb) AddFace(fb);
     }
     public double Advance(int ch) => Get(ch).adv;
+    // 글꼴에 든 자간 (GPOS kern): (앞 글자들, 뒤 글자들, 줄이는 양 1/12em)
+    static readonly (string a, string b, int n)[] KERN = [("\"'7^`‘’“”", ",./AJ_j", 1), ("*+-=r~–—…", ",.JTY_j", 1), (",.A\\_", "\"'TVWY\\^`tvwy‘’“”", 1), ("/", ",./A_", 1), ("BCDGJOSU", "j", 1), ("FP", ",.J_j", 1), ("L", "VWY\\tvwy", 1), ("L", "\"'T^`‘’“”", 2), ("T", "*+,-./=AJ_acdegjmnopqrsuvwxyz~–—…", 1), ("VW", ",./A_j", 1), ("Y", "*+,-./=AJ_cdegjoqs~–—…", 1), ("aceghkmnquxz", "TY", 1), ("bops", "TYj", 1), ("f", ",.J_fjt", 1), ("t", "ft", 1), ("vw", ",.TY_j", 1), ("y", ",.TY_", 1)];
+    static Dictionary<int, double> kern;
+    /// 두 글자 사이를 얼마나 당기나 (1em 기준, 0 이하)
+    public double Kern(int a, int b)
+    {
+        if (this != _ui || a > 0x2030 || b > 0x2030) return 0;
+        if (kern == null) { kern = []; foreach (var (x, y, n) in KERN) foreach (char p in x) foreach (char q in y) kern[p << 16 | q] = -n / 12.0; }
+        return kern.GetValueOrDefault(a << 16 | b);
+    }
     /// 글자 폭 (px)
-    public double Measure(string s, double px) { double w = 0; foreach (var r in s.EnumerateRunes()) w += Get(r.Value).adv; return w * px; }
+    public double Measure(string s, double px) { double w = 0; int p = 0; foreach (var r in s.EnumerateRunes()) { w += Get(r.Value).adv + Kern(p, r.Value); p = r.Value; } return w * px; }
     /// 도트 글꼴이 또렷한 크기 (12px 의 배수)
     public static bool Crisp(double px) => System.Math.Abs(px / 12 - System.Math.Round(px / 12)) < 1e-4;
 
@@ -157,11 +182,28 @@ public class FontSet
         {
             int n = e - s + 1; if (n >= 2) Contour(g.pts, s, n, P, (a, b) => Line(acc, stride, h, a, b)); s = e + 1;
         }
-        var px8 = new byte[w * h * 4];
-        for (int y = 0; y < h; y++) { float a = 0; for (int x = 0; x < w; x++) { a += acc[y * stride + x]; int o = (y * w + x) * 4; px8[o] = px8[o + 1] = px8[o + 2] = 255; px8[o + 3] = (byte)(System.Math.Min(1, System.Math.Abs(a)) * 255 + 0.5f); } }
-        var im = Image.CreateFromData(w, h, false, Image.Format.Rgba8, px8);
+        var im = Filled(acc, w, h);
         var (pg, uv) = Atlas.Add(Atlas.glyphs, im);
         return g.cells[key] = new Cell { tex = pg.rid, uv = uv, ox = ox, oy = oy, w = w, h = h };
+    }
+    /// SVG path 를 w x h 칸으로 칠한 흰 그림 (M m L l H h V v Z z 만)
+    internal static Sprite Path(string d, int w, int h)
+    {
+        var acc = new float[(w + 2) * (h + 1)]; float x = 0, y = 0, sx = 0, sy = 0; int i = 0; char op = ' ';
+        float N() { while (i < d.Length && d[i] is ' ' or ',') i++; int a = i; if (d[i] is '-' or '+') i++; while (i < d.Length && (char.IsDigit(d[i]) || d[i] == '.')) i++; return float.Parse(d[a..i]); }
+        void To(float nx, float ny) { Line(acc, w + 2, h, new Vector2(x, y), new Vector2(nx, ny)); x = nx; y = ny; }
+        while (i < d.Length)
+        {
+            if (d[i] is ' ' or ',') { i++; continue; } if (char.IsLetter(d[i])) { op = d[i++]; if (op is 'z' or 'Z') { To(sx, sy); continue; } }
+            switch (op) { case 'M': x = sx = N(); y = sy = N(); op = 'L'; break; case 'm': x = sx = x + N(); y = sy = y + N(); op = 'l'; break; case 'L': { float a = N(); To(a, N()); break; } case 'l': { float a = x + N(); To(a, y + N()); break; } case 'H': To(N(), y); break; case 'h': To(x + N(), y); break; case 'V': To(x, N()); break; case 'v': To(x, y + N()); break; default: Dom.Warn("svg path " + op); return null; }
+        }
+        var im = Filled(acc, w, h); var (p, uv) = Atlas.Add(Atlas.images, im); return new Sprite { tex = p.rid, uv = uv, w = w, h = h, keep = p.tex };
+    }
+    static Image Filled(float[] acc, int w, int h)
+    {
+        var px8 = new byte[w * h * 4]; int stride = w + 2;
+        for (int y = 0; y < h; y++) { float a = 0; for (int x = 0; x < w; x++) { a += acc[y * stride + x]; int o = (y * w + x) * 4; px8[o] = px8[o + 1] = px8[o + 2] = 255; px8[o + 3] = (byte)(System.Math.Min(1, System.Math.Abs(a)) * 255 + 0.5f); } }
+        return Image.CreateFromData(w, h, false, Image.Format.Rgba8, px8);
     }
     // 곡선이 섞인 윤곽선 → 선분들. 점 종류(Z): 1 = 선 위, 0 = 2차, 2 = 3차
     static void Contour(Vector3[] a, int s, int n, Func<Vector3, Vector2> P, Action<Vector2, Vector2> line)

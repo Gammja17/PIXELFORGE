@@ -43,6 +43,8 @@ public class EventTarget
     public void removeEventListener(string type, Action fn, bool capture = false) => Off(type, fn, capture);
     void Off(string type, Delegate fn, bool capture) { if (ls == null) return; foreach (var q in ls) if (q.type == type && q.key == fn && q.cap == capture) q.dead = true; ls.RemoveAll((q) => q.dead); }
     public Action<DomEvent> onclick, onpointerdown, onpointerup, onpointermove, oninput, onchange, onkeydown;
+    // 게임 입력처럼 먼저 불려야 하는 것
+    internal void AddFirst(string type, Action<DomEvent> fn, int at) => (ls ??= []).Insert(System.Math.Min(at, ls.Count), new L { type = type, key = fn, fn = fn });
     internal bool Has(string type) => ls != null && ls.Exists((q) => q.type == type);
     internal void Fire(DomEvent e, bool capture)
     {
@@ -282,8 +284,9 @@ public partial class Element : EventTarget
         if (isConnected) c.Connect();
         InvalidateKids(c);
     }
-    void Connect() { if (_id != "") Dom.document.IdOn(this); foreach (var q in kids) q.Connect(); }
-    void Disconnect() { if (_id != "") Dom.document.IdOff(this, _id); Unrender(); foreach (var q in kids) q.Disconnect(); }
+    List<Element> Watch => tag switch { "canvas" => Dom.document.canvases, "textarea" => Dom.document.areas, _ => null };
+    void Connect() { if (_id != "") Dom.document.IdOn(this); Watch?.Add(this); foreach (var q in kids) q.Connect(); }
+    void Disconnect() { if (_id != "") Dom.document.IdOff(this, _id); Watch?.Remove(this); Unrender(); foreach (var q in kids) q.Disconnect(); }
     public Element appendChild(Element c) { Insert(kids.Count, c); return c; }
     public void append(params ReadOnlySpan<Element> c) { foreach (var q in c) appendChild(q); }
     public void append(string text) => appendChild(new Element("#text", text));
@@ -386,7 +389,7 @@ public partial class Document : EventTarget
 {
     public readonly Element documentElement = new("html"), body = new("body");
     readonly Dictionary<string, Element> ids = [];
-    internal Element focused; internal bool focusVisible;
+    internal Element focused; internal bool focusVisible; internal readonly List<Element> canvases = [], areas = [];
     public string title = "";
     /// 앱이 뒤로 갔나. 바뀌면 visibilitychange 가 온다
     public bool hidden { get; internal set; }
@@ -439,7 +442,7 @@ public static class Dom
     /// 클립보드에 쓰기 (navigator.clipboard.writeText). 막혀 있으면 false
     public static bool writeClipboard(string s) { try { Godot.DisplayServer.ClipboardSet(s); return Godot.OS.HasFeature("web") || Godot.DisplayServer.ClipboardGet() == s; } catch { return false; } }
     public static string readClipboard() => Godot.DisplayServer.ClipboardGet();
-    internal static void Guard(Action f) { try { f(); } catch (Exception x) { Godot.GD.PushError(x.ToString()); Godot.GD.Print("UI 오류: ", x); } }
+    internal static void Guard(Action f) { try { f(); } catch (Exception x) { Telemetry.error(x); Godot.GD.PushError(x.ToString()); Godot.GD.Print("UI 오류: ", x); } }
     // ---- MutationObserver (속성만). 지금 도는 코드가 끝난 뒤에 불린다 ----
     static readonly List<(Element el, string attr, Action fn)> obs = []; static readonly HashSet<Action> due = [];
     /// new MutationObserver(fn).observe(el, { attributes: true, attributeFilter: [attr] })
