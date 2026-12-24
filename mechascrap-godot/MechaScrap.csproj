@@ -10,4 +10,5 @@
     <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CS8981;CS1591;IDE1006</NoWarn>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup><Compile Remove="tools/**" /></ItemGroup>
 </Project>

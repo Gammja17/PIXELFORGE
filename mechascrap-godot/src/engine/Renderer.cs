@@ -112,8 +112,33 @@ public class Renderer
         RS.InstanceSetCustomAabb(quadInst, HUGE); RS.InstanceGeometrySetMaterialOverride(quadInst, resolveMat); RS.InstanceSetLayerMask(quadInst, L_QUAD);
     }
 
+    /// 끝낼 때: 만든 것을 모두 돌려준다
+    public void dispose()
+    {
+        sweep(-1);
+        foreach (var r in (Rid[])[quadInst, quadMesh, resolveMat, extractMat, compositeMat, .. blurMat, shadowCam, sceneCam, shadowVP, sceneVP, extractVP, .. blurVP, finalVP, scenario, env]) RS.FreeRid(r);
+    }
+
     /// 이 렌더러의 뷰포트를 켜고 끈다 (아이콘을 그릴 때 전투 화면을 쉬게)
     public void setActive(bool on) { foreach (var r in (Rid[])[finalVP, .. blurVP, extractVP, sceneVP, shadowVP]) RS.ViewportSetActive(r, on); }
+
+    /** 한 장을 바로 그려서 W x H 그림으로 돌려준다 (부품 그림용 렌더러에서). main: 그동안 쉬게 할 전투 화면 렌더러 */
+    public Image grab(Scene scene, PixelCamera camera, int W, int H, int scale, Renderer main)
+    {
+        main.setActive(false); setActive(true);
+        render(scene, camera, W, H, scale, 0);
+        RS.ForceDraw(false);
+        var low = RS.Texture2DGet(texture); if (low.GetFormat() != Image.Format.Rgba8) low.Convert(Image.Format.Rgba8);
+        setActive(false); main.setActive(true);
+        sweep(-1);   // 그림은 한 번 만들고 끝이라 바로 비운다
+        byte[] src = low.GetData(), dst = new byte[W * H * 4];
+        for (int y = 0; y < H; y++)
+        {
+            int sy = lowH - 1 - ((H - 1 - y) / scale + 1);      // 원본은 아래가 0
+            for (int x = 0; x < W; x++) { int o = (y * W + x) * 4, q = (sy * lowW + x / scale + 1) * 4; dst[o] = src[q]; dst[o + 1] = src[q + 1]; dst[o + 2] = src[q + 2]; dst[o + 3] = 255; }
+        }
+        return Image.CreateFromData(W, H, false, Image.Format.Rgba8, dst);
+    }
 
     /// 단계별 결과를 파일로 (문제 찾기용)
     public void dump(string dir)
@@ -123,7 +148,7 @@ public class Renderer
         {
             var im = RS.Texture2DGet(RS.ViewportGetTexture(r));
             GD.Print(n, " ", im.GetSize(), " ", im.GetFormat(), " ", im.GetPixel(im.GetWidth() / 2, im.GetHeight() / 2), " ", im.GetPixel(2, 2));
-            if (n == "scene") { im.SaveExr($"{dir}/{n}.exr"); for (int x = 300; x < 345; x++) GD.PrintRaw(im.GetPixel(x, 199).R, ","); GD.Print(""); } else im.SavePng($"{dir}/{n}.png");
+            if (n == "scene") { im.SaveExr($"{dir}/{n}.exr"); } else im.SavePng($"{dir}/{n}.png");
         }
     }
 

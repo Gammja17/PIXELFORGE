@@ -30,6 +30,10 @@ public partial class Main : Control
     public override void _Process(double dt)
     {
         if (engine == null) return; runTimers(); engine.step(0);
-        if (++n == 20) { GetViewport().GetTexture().GetImage().SavePng("user://t.png"); GD.Print(OS.GetUserDataDir(), " dc ", RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)); engine.renderer.dump("user://"); GetTree().Quit(); }
+        if (++n == 20) { GetViewport().GetTexture().GetImage().SavePng("user://t.png"); GD.Print(OS.GetUserDataDir(), " dc ", RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)); engine.renderer.dump("user://"); 
+            var th = new Renderer(GetViewport().GetViewportRid(), true); th.setActive(false); var ts = new Scene(); ts.sun.direction = [.4, .8, .6]; ts.sun.intensity = .92; ts.sun.color = [1, .96, .9]; ts.ambientSky = [.6, .62, .77]; ts.ambientGround = [.4, .37, .41]; ts.fog = new Fog { color = [.13, .12, .18], near = 500, far = 600 };
+            var c2 = new PixelCamera { yaw = Math.PI / 4 + .5, pitch = .42, distance = 30, snap = false, target = [0, .5, 0], viewHeight = 2 }; var nn = ts.add(new Node()); nn.add(new Mesh(Shapes.box(1, .8, .5, [.8, .3, .2]))); nn.add(new Mesh(Shapes.ring(.4, .1, .3, 8, [.3, .6, .9]))).position = [0, .8, 0];
+            foreach (var (a, b) in new[] { ("a", 5), ("b", 3) }) { var t0 = now(); th.settings = engine.renderer.settings.copy(); th.settings.vignette = 0; th.settings.bloomStrength = 0; th.settings.shadowSize = 2; th.grab(ts, c2, 160, 160, b, engine.renderer).SavePng($"user://th{a}.png"); GD.Print("thumb ms ", now() - t0); }
+            GetTree().Quit(); }
     }
 }
