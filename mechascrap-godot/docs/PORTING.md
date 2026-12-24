@@ -9,7 +9,7 @@
 - `import { a, b } from './shapes.js'` → `using static MechaScrap.Shapes;`
 - 함수/필드/지역 변수 이름은 원본 그대로 (camelCase 도 유지). C# 예약어만 `@base`, `@in`, `@lock` 처럼.
 - 원본의 한국어 주석은 옮긴다. 첫 줄 주석 끝에 `game/foo.js 이식` 을 붙인다.
-- `tools/check-names` 가 원본의 이름 목록과 대조한다: 빠진 함수/표 항목이 있으면 실패.
+- `node tools/check-names.mjs` 가 원본의 이름 목록과 대조한다: 빠진 함수/표 항목이 있으면 실패.
 
 ## 값과 타입
 - 숫자는 기본 `double`. 배열 번호/개수처럼 확실한 정수만 `int`.
