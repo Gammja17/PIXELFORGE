@@ -57,3 +57,5 @@ tools/run.sh 1280x720
 ## 웹에서도 돈다
 이 프로젝트는 Android 앱과 웹 브라우저(PC, 폰) 양쪽으로 내보낸다. 스레드 없음, 파일 다이얼로그 없음, `System.IO`/`Process`/`Task.Run`/`Thread` 쓰지 않기 (파일은 `Godot.FileAccess`, 저장은 `user://`). 리플렉션은 개발용(src/dev)에서만.
 폰인지는 `OS.HasFeature("mobile")` 만으로 보지 말고 `Engine.touchDevice` 를 쓴다 (웹의 폰 브라우저 포함, 원본의 `pointer: coarse`).
+
+`cond ? 어떤V3 : null` 은 `V3?` 로 받는다. 결과가 이상하면 `(V3?)null` 로 적는다.
