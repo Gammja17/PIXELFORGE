@@ -19,7 +19,18 @@ async function get(url, name, type) {
   return new Response(body, { headers: { 'content-type': type } });
 }
 
-// 게임이 앞뒤로 숨겨질 때 저장이 디스크까지 내려가게 한다
+// 화면이 숨으면 고도 루프(requestAnimationFrame)는 저절로 멈추지만 소리는 계속 나므로 같이 재우고, 돌아오면 깨운다.
+// 게임에는 캔버스 blur/focus 로 알린다 (NotificationWMWindowFocusOut / In).
+const ctxs = [];
+for (const k of ['AudioContext', 'webkitAudioContext']) { const C = window[k]; if (C) window[k] = class extends C { constructor(...a) { super(...a); ctxs.push(this); } }; }
+document.addEventListener('visibilitychange', () => {
+  const hide = document.hidden; $('canvas').dispatchEvent(new Event(hide ? 'blur' : 'focus'));
+  for (const c of ctxs) if (c.state !== 'closed') (hide ? c.suspend() : c.resume()).catch(() => {});
+});
+// 첫 손짓에서 소리 잠금 풀기 (iOS 는 touchend/click 안에서만 된다)
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { for (const c of ctxs) if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {}); }, { capture: true, passive: true });
+addEventListener('contextmenu', e => e.preventDefault());
+
 async function main() {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('이 브라우저는 WebGL2를 지원하지 않아요');
   if (typeof WebAssembly !== 'object') throw new Error('WebAssembly 미지원 브라우저');

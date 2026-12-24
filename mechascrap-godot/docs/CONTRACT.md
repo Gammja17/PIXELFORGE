@@ -81,4 +81,5 @@ Engine(lines 360, pixelScale store `dots`, stick) → settings(bloom 1.25, vigne
 ## 비교
 
 `tools/golden.sh tables fxmeta`: `tables` 는 모든 데이터 표의 모든 칸과 computeStats 등 표에 딸린 셈, `fxmeta` 는 Fx/Pickups/Meta 를 같은 씨앗으로 돌린 상태.
+`tools/golden.sh enemies`: Enemies/Troops 를 종류마다, 특성마다, 떼, 탄 무늬, 최종 보스까지 돌린 상태 (수호자와 중간 보스 제외. `Shots.enemyShot` 이 있어야 돈다).
 표를 새로 만들거나 고치면 `tables.golden.mjs` 와 `GoldenTables.cs` 의 이름 목록에 같이 넣는다.

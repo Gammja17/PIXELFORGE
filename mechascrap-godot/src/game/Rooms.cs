@@ -8,6 +8,8 @@
 //  입구는 항상 가까운 쪽, 출구는 먼 쪽 → 플레이어는 화면 위로 전진한다 (하데스식).
 //  game/rooms.js 이식
 using static MechaScrap.MathUtil;
+using static MechaScrap.Ops;
+using static MechaScrap.World;
 
 namespace MechaScrap;
 
@@ -157,7 +159,23 @@ public class Rooms
     public static readonly Obj<int[]> SIDE = new() { ["W"] = [-1, 0], ["S"] = [0, -1], ["E"] = [1, 0], ["N"] = [0, 1] }; // 방향 → (x, z) 부호
 
     // 런 구역 순서: 지난 런의 첫 구역은 피하고, 지난 런에 안 나온 구역에 가중치 3
-    public static List<string> pickZones(int seed) => throw new NotImplementedException();
+    public static List<string> pickZones(int seed)
+    {
+        var R = rng(seed ^ 0x2545f491); var ids = ZONES.keys;
+        List<string> last = [];
+        try { last = JSON.arr(JSON.parse(localStorage.getItem("mechaforge.zones") ?? "[]")).map((z) => z as string); } catch { /* 저장 불가 환경 */ }
+        List<string> @out = [];
+        while (@out.length < 3)
+        {
+            var pool = ids.filter((z) => !@out.includes(z) && !(@out.length == 0 && last.length > 0 && z == last[0]));
+            var w = pool.map((z) => last.includes(z) ? 1.0 : 3.0);
+            double r = R.Next() * w.reduce((a, b) => a + b, 0.0); int i = 0;
+            while (i < pool.length - 1 && r > w[i]) r -= w[i++];
+            @out.push(pool[i]);
+        }
+        try { localStorage.setItem("mechaforge.zones", JSON.stringify(JSON.from(@out))); } catch { /* 무시 */ }
+        return @out;
+    }
 
     // ---- 방 ----
     public Game game;
@@ -199,42 +217,626 @@ public class Rooms
     {
         this.game = game;
         enter = _enter; update = _update; openDoors = _openDoors; scale = _scale; planMids = _planMids;
-        throw new NotImplementedException();
+        zones = RUN_ZONES.filter((z, i) => i % 3 == 0);
+        flow = new Flow();
+        hazards = new RoomHazards(game, this);
+        // 문 차단막 / 보상 오브젝트 공용 지오메트리
+        var bar = new Geometry();
+        for (int i = -2; i <= 2; i++) bar.merge(Geometry.box(0.08, 2.2, 0.08), [0, 0, i * 0.85]);
+        bar.merge(Geometry.box(0.06, 0.08, 4.2), [0, 0.7, 0]);
+        bar.merge(Geometry.box(0.06, 0.08, 4.2), [0, 1.5, 0]);
+        barGeo = bar;
     }
     public int last => RUN_ZONES.Length - 1;
     public bool rookie => game.rookieRun;                           // 첫 두 판 (위 ROOKIE)
-    public string zoneAt(double depth) => throw new NotImplementedException();
+    public string zoneAt(double depth) => zones[Math.min(zones.length - 1, Math.floori(Math.max(0, depth) / 3))];
 
     // ---- 난이도 ----
-    public double power() => throw new NotImplementedException();
-    EnemyScale _scale() => throw new NotImplementedException();
-    public double midHp(double pw) => throw new NotImplementedException();
-    public double guardHp() => throw new NotImplementedException();
+    // 플레이어 전력 지수 (시작 = 1): 레벨, 무기 수/레벨/진화, 화력 배율
+    public double power()
+    {
+        var g = game; var ws = g.weapons?.list ?? [];
+        double wp = ws.reduce((s, w) => s + (w.level != 0 ? w.level : 1) + (w.evo ? 4 : 0), 0.0);
+        double gp = g.power != 0 ? g.power : 1, dm = g.player?.stats?.dmgMul ?? 0;
+        return Math.max(1, (1 + (gp - 1) * 0.05 + Math.max(0, wp - 1) * 0.08) * (dm != 0 ? dm : 1));
+    }
+    // 깊이 × 전력 → 적 체력/피해/물량 배율 (위 CURVE 표). 전력 보정은 초반엔 거의 없고 깊을수록 세진다
+    //  (떼거리는 덜 단단해지고 더 많아진다). xp: 적 경험치 배율 (초반 빠른 성장)
+    EnemyScale _scale()
+    {
+        int d = Math.max(0, depth); double pw = power(); var C = curveAt(d); double p1 = pw - 1;
+        return new EnemyScale
+        {
+            pw = pw,
+            hp = C.hp * Math.pow(pw, C.hpExp),
+            swarmHp = C.swarm * Math.pow(pw, C.hpExp * 0.5),
+            dmg = rookie && d <= ROOKIE.upTo ? (C.dmg + p1 * C.dmgPw) * ROOKIE.dmg : C.dmg + p1 * C.dmgPw,
+            dens = Math.min(2.4, C.dens + p1 * C.densPw),
+            xp = C.xp, bul = C.bul,
+        };
+    }
+    // 중간 보스 체력 배율 (Midbosses.cs), 수호자 체력 배율 (Guardians.cs)
+    public double midHp(double pw) { var mid = curveAt(depth).mid; return mid[0] * Math.pow(pw, mid[1]); }
+    public double guardHp() => curveAt(depth).guard;
 
-    public void newRun() => throw new NotImplementedException();
-    public List<string> rollExits(int depth) => throw new NotImplementedException();
-    public void clear() => throw new NotImplementedException();
-    public Mesh addMesh(Geometry geo, Material mat) => throw new NotImplementedException();
-    public void addAnim(Geometry geo, Geometry glow, V3 pos, Action<RoomAnim, double, double> fn) => throw new NotImplementedException();
-    void poseAnim(RoomAnim o, double dt) => throw new NotImplementedException();
-    void _enter(string reward, string entrySide = "E", string op = null, string zone = null) => throw new NotImplementedException();
-    void dmgReport() => throw new NotImplementedException();
-    public Material glowMat(double opacity = 1) => throw new NotImplementedException();
-    public (double k, string text, string icon)? opInfo() => throw new NotImplementedException();
-    public List<Pin> pins() => throw new NotImplementedException();
-    V3 floorColor(Zone Z, V3 c, int depth, double cs) => throw new NotImplementedException();
+    public void newRun()
+    {
+        depth = -1; shopped = false; path = []; seed = (int)(Math.random() * 1e9); zones = pickZones(seed);
+        if (rookie && zones[0] != ROOKIE.zone) zones = new List<string> { ROOKIE.zone }.concat(zones.filter((z) => z != ROOKIE.zone)).slice(0, 3);
+        lastLayout = null; lastSpecial = null;
+        // 최종 보스: 첫 출격은 타이탄, 그다음부터 지난번과 다른 보스 (Enemies.cs FINAL_BOSSES)
+        string last = null; try { last = localStorage.getItem("mechaforge.boss"); } catch { /* 무시 */ }
+        double runs = game.meta?.data?.life?.runs ?? 0; var ids = Enemies.FINAL_BOSSES.keys.filter((k) => k != last);
+        bossKind = runs < 1 ? "titan" : ids[(int)(Math.random() * ids.length)];
+        try { localStorage.setItem("mechaforge.boss", bossKind); } catch { /* 무시 */ }
+    }
+
+    // 다음 방 후보 (문 2개까지)
+    public List<string> rollExits(int depth)
+    {
+        var R = rng(seed + depth * 77);
+        if (depth + 1 >= last) return ["boss"];
+        if (depth + 1 == 2 || depth + 1 == 5) return ["guardian"];
+        List<string> pool = ["part", "part", "system", "supply", "xp", "elite"];
+        if (depth >= 1) pool.push("cargo"); // 정비 기지는 4번째 방에서, 안 들렀으면 7번째 방에서 한 번 더 고를 수 있다 (판마다 한 번)
+        if (depth <= 1) pool.splice(pool.indexOf("elite"), 1);
+        int n = depth == 0 || (depth + 1) % 3 == 0 ? 2 : R.Next() < 0.75 ? 2 : 1; // 구역 경계에서는 갈림길 2개
+        List<string> @out = [];
+        if (depth == 3 || (depth == 6 && !shopped)) @out.push("workshop");
+        while (@out.length < n) { var r = R.pick(pool); if (!@out.includes(r)) @out.push(r); }
+        return @out;
+    }
+    public void clear()
+    {
+        foreach (var m in meshes) { game.scene.remove(m); if (m.geometry != barGeo) m.geometry.dispose(); }
+        meshes = []; anims = []; colliders = []; doors = [];
+        hazards.clear();
+        flow.solid = null; flow.ready = false;
+    }
+    public Mesh addMesh(Geometry geo, Material mat) { var m = game.scene.add(new Mesh(geo, mat)); meshes.push(m); return m; }
+    // 움직이는 장식 (Scenery.cs): 일반 부분과 빛나는 부분을 같은 자세로
+    public void addAnim(Geometry geo, Geometry glow, V3 pos, Action<RoomAnim, double, double> fn)
+    {
+        var o = new RoomAnim { position = pos, rotation = [0, 0, 0], scale = [1, 1, 1], fn = fn, m = [] };
+        if (geo != null) o.m.push(addMesh(geo, new Material()));
+        if (glow != null) o.m.push(addMesh(glow, new Material { emissive = 0.9, castShadow = false }));
+        anims.push(o); poseAnim(o, 0);
+    }
+    void poseAnim(RoomAnim o, double dt) { o.fn(o, animT, dt); foreach (var m in o.m) { m.position = o.position; m.rotation = o.rotation; m.scale = o.scale; } }
+    // ---- 방 만들기 ----
+    void _enter(string reward, string entrySide = "E", string op = null, string zone = null)
+    {
+        var g = game; var sc = g.scene;
+        clear();
+        this.depth++;
+        int depth = this.depth;
+        if (!string.IsNullOrEmpty(zone) && ZONES.has(zone)) { int zi = depth / 3; if (zi < zones.length) zones[zi] = zone; else zones.push(zone); } // 갈림길에서 고른 다음 구역 (깊이는 0 이상: 정수 나눗셈 = floor)
+        string zoneId = force.zone ?? zoneAt(depth);
+        var Z = ZONES[zoneId];
+        this.zone = zoneId; this.reward = reward;
+        if (reward == "workshop") shopped = true;
+        var R = rng(seed + depth * 131 + 7);
+        bool boss = reward == "boss";
+        bool big = boss || reward == "guardian";
+        bool combat = reward is "part" or "system" or "supply" or "xp" or "elite" or "cargo";
+        // 작전 (Ops.cs): 문에서 정해 온 것, 없으면 여기서 고른다
+        if (rookie && depth == 1 && combat && !ROOKIE.ops.includes(op)) op = R.pick(ROOKIE.ops);
+        this.op = combat ? (force.op ?? op ?? pickOp(reward, depth, R, [lastOp])) : null;
+        lastOp = this.op;
+        this.hx = big ? 16 : R.range(15, 18); this.hz = big ? 16 : R.range(15, 18);
+        if (reward == "workshop" || reward == "start") { this.hx = 9; this.hz = 9; }
+        double hx = this.hx, hz = this.hz;
+        // 특수 방 (연속으로는 안 나온다). 수축 방어막은 막힌 구조물이 없는 방에서만
+        string special = force.special; bool anySpecial = force.special == null && !force.noSpecial; // anySpecial: 원본의 force.special === undefined (무작위)
+        if (anySpecial && this.op == "survive" && depth >= 4 && lastSpecial == null && R.Next() < 0.3) special = R.Next() < 0.5 ? "dark" : "storm";
+        // 구역 기믹: 전투 방이면 구역마다 한 번은 꼭 (구역 둘째 방), 그 밖에도 가끔
+        else if (anySpecial && combat && depth >= 1 && lastSpecial == null && ZONE_GIMMICK.has(zoneId) && this.op != "duel" && ((depth >= 3 && depth % 3 == 1) || R.Next() < 0.25)) special = ZONE_GIMMICK[zoneId].id;
+        this.special = special; lastSpecial = special;
+        string layout = force.layout ?? pickLayout(R, reward, lastLayout);
+        if (special == "storm" && layout is not ("open" or "pillars")) layout = R.Next() < 0.5 ? "open" : "pillars";
+        this.layout = lastLayout = layout;
+        path.push(new PathStep { reward = reward, zone = zoneId, layout = layout, special = special, op = this.op });
+
+        // 조명
+        sc.sun.direction = Z.sun.dir; sc.sun.color = Z.sun.color; sc.sun.intensity = Z.sun.k;
+        sc.ambientSky = Z.sky; sc.ambientGround = Z.gnd; sc.skyColor = sc.fog.color = Z.fog;
+        lights = [];
+
+        // 출구 문 (먼 벽: W, S), 입구 문 (가까운 벽)
+        var exits = rollExits(depth);
+        List<string> farSides = exits.length == 1 ? [R.Next() < 0.5 ? "W" : "S"] : ["W", "S"];
+        List<string> taken = [this.op];
+        doors = exits.map((rw, i) => { var o = rookie && depth == 0 ? ROOKIE.ops[i % 2] : pickOp(rw, depth + 1, R, taken); taken.push(o); return new DoorInfo { side = farSides[i], reward = rw, op = o, open = false, fade = 0 }; });
+        // 구역 경계: 문마다 다른 구역으로 이어진다 (경로 분기). 정해 둔 다음 구역 + 아직 안 간 구역 하나
+        if ((depth + 1) % 3 == 0 && depth + 1 < last && doors.length >= 2)
+        {
+            int idx = (depth + 1) / 3; var used = zones.slice(0, idx); // 나누어떨어진다
+            string next = idx < zones.length ? zones[idx] : null, plan = next != null && !used.includes(next) ? next : null;
+            var pool = ZONES.keys.filter((z) => !used.includes(z) && z != plan);
+            string a = plan ?? R.pick(pool); var rest = pool.filter((z) => z != a); List<string> cand = [a, rest.length > 0 ? R.pick(rest) : a];
+            if (R.Next() < 0.5) cand.reverse();
+            doors.forEach((d, i) => { d.zone = cand[i % 2]; });
+        }
+        entry = new DoorInfo { side = entrySide, reward = null, open = false, entry = true, fade = 0 };
+
+        // 바닥
+        double S = Math.max(hx, hz) * 2 + 34;
+        var floor = Geometry.grid(S, S, 48, 48, (_, _) => 0, (c, _) => floorColor(Z, c, depth, S / 48));
+        // 방 경계에 가장 가까운 격자선을 경계에 딱 맞춘다 (가장자리가 톱니처럼 깨지지 않게)
+        double cs = S / 48; double line(double h) => Math.round((h + S / 2) / cs) * cs - S / 2; double lx = line(hx), lz = line(hz);
+        void snapEdge(int k, double l, double h) { if (Math.abs(Math.abs(floor.pos[k]) - l) < 1e-3) floor.pos[k] = Math.sign(floor.pos[k]) * h; }
+        for (int i = 0; i < floor.pos.length; i += 3) { snapEdge(i, lx, hx); snapEdge(i + 2, lz, hz); }
+        addMesh(floor, new Material());
+
+        Geometry geo = new(), glow = new();
+        V3 pick(V3[] a) => a[(int)(R.Next() * a.Length)];
+        void rock(double x, double z, double r, V3? col = null) => geo.merge(Geometry.icosphere(r, 0, col ?? pick(Z.wall), jitter: 0.3, seed: (int)(R.Next() * 1e6), squashY: 0.8), [x, r * 0.3, z], [0, R.Next() * 6, 0]);
+        var allDoors = doors.concat([entry]);
+        DoorInfo doorAt(string side) => allDoors.find((d) => d.side == side);
+
+        // 테두리 벽: 문 자리를 비우고 한 줄로 채운다. far = 높게, near = 낮게
+        void wallLine(string side)
+        {
+            int sx = SIDE[side][0], sz = SIDE[side][1]; bool far = side == "W" || side == "S"; double len = sx != 0 ? hz : hx; var door = doorAt(side);
+            for (double t = -len - 1.5; t <= len + 1.5; t += far ? 1.6 : 2.2)
+            {
+                if (door != null && Math.abs(t) < DOOR_HALF + 0.6) continue;
+                double x = sx != 0 ? sx * (hx + 0.8) : t, z = sz != 0 ? sz * (hz + 0.8) : t;
+                if (Z.edge == "box")
+                {
+                    double h = far ? R.range(2.4, 3.2) : R.range(0.5, 0.8);
+                    geo.merge(Geometry.box(sx != 0 ? 1 : 1.7, h, sx != 0 ? 1.7 : 1, pick(Z.wall)), [x, 0, z]);
+                    if (far && R.Next() < 0.3) glow.merge(Geometry.box(0.25, 0.18, 0.25, Z.lamp), [x - sx * 0.55, h - 0.5, z - sz * 0.55]);
+                    if (far && R.Next() < 0.4) geo.merge(Geometry.cylinder(0.12, 0.12, h + 0.6, 5, [0.25, 0.27, 0.3]), [x - sx * 0.6, 0, z - sz * 0.6]);
+                    if (Z.space && far && R.Next() < 0.25) glow.merge(Geometry.box(sx != 0 ? 0.06 : 1.2, 0.5, sx != 0 ? 1.2 : 0.06, [0.5, 0.7, 1]), [x - sx * 0.52, h * 0.55, z - sz * 0.52]); // 창문 너머 별빛
+                }
+                else
+                {
+                    rock(x, z, far ? R.range(1.2, 1.9) : R.range(0.5, 0.8));
+                    if (far && Z.shards && R.Next() < 0.35) for (int k = 0; k < 3; k++) glow.merge(Geometry.cone(0.18 + R.Next() * 0.15, R.range(1.2, 2.4) * (0.6 + R.Next() * 0.5), 5, pick(Z.stone)), [x - sx * 0.8 + R.range(-0.3, 0.3), 0, z - sz * 0.8 + R.range(-0.3, 0.3)], [R.range(-0.4, 0.4), R.Next() * 6, R.range(-0.4, 0.4)]);
+                    if (far && Z.embers && R.Next() < 0.3) glow.merge(Geometry.box(0.9, 0.06, 0.12, pick(Z.stone)), [x - sx * 0.9, R.range(0.3, 1.2), z - sz * 0.9], [0, sx != 0 ? Math.PI / 2 : 0, R.range(-0.5, 0.5)]);
+                    if (far && zoneId == "tundra") geo.merge(Geometry.icosphere(R.range(0.8, 1.2), 0, [0.9, 0.93, 0.97], squashY: 0.4, seed: (int)(R.Next() * 1e6)), [x, R.range(1.2, 1.6), z]);
+                }
+            }
+        }
+        foreach (var side in new[] { "W", "S", "E", "N" }) wallLine(side);
+
+        // 문틀
+        foreach (var d in allDoors)
+        {
+            int sx = SIDE[d.side][0], sz = SIDE[d.side][1]; bool far = d.side == "W" || d.side == "S";
+            double cx = sx * (hx + 0.6), cz = sz * (hz + 0.6);
+            d.x = cx; d.z = cz;
+            double ph = far ? 3 : 1.2;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                double px = sx != 0 ? cx : s * (DOOR_HALF + 0.3), pz = sz != 0 ? cz : s * (DOOR_HALF + 0.3);
+                geo.merge(Geometry.box(0.7, ph, 0.7, [0.3, 0.3, 0.36]), [px, 0, pz]);
+                glow.merge(Geometry.box(0.74, 0.14, 0.74, [1, 0.8, 0.3]), [px, ph - 0.4, pz]);
+            }
+            if (far) geo.merge(Geometry.box(sx != 0 ? 0.7 : DOOR_HALF * 2 + 1.3, 0.5, sx != 0 ? DOOR_HALF * 2 + 1.3 : 0.7, [0.3, 0.3, 0.36]), [cx, ph, cz]);
+            // 차단막
+            d.barrier = addMesh(barGeo, new Material { color = d.entry ? [1, 0.3, 0.3] : [0.5, 0.9, 1], emissive = 1, outline = false, castShadow = false, opacity = 0.85 });
+            d.barrier.position = [cx, 0, cz];
+            d.barrier.rotation = [0, sx != 0 ? 0 : Math.PI / 2, 0];
+        }
+
+        // 내부: 레이아웃(벽, 기둥, 엄폐물, 소품) → 구역 위험 요소
+        var H = hazards;
+        var ctx = new RoomCtx { R = R, hx = hx, hz = hz, zone = zoneId, Z = Z, depth = depth, reward = reward, geo = geo, glow = glow, colliders = colliders, lights = lights, nProps = reward == "workshop" ? 2 : boss ? 4 : null, hazMul = curveAt(depth).haz, landmark = combat || boss || reward == "guardian", anim = (a, b, pos, fn) => addAnim(a, b, pos, fn), cover = (x, z) => H.addProp(Z.cover, x, z) };
+        H.begin(ctx);
+        buildLayout(layout, ctx);
+        H.populate(ctx);
+        pathCuts = ensurePaths(hx, hz, colliders, entry ?? new DoorInfo { x = 0, z = 0 }, doors);
+        // 바닥 잔돌
+        for (int i = 0; i < 40; i++) { double x = R.range(-hx, hx), z = R.range(-hz, hz); if (Z.edge == "rock") rock(x, z, R.range(0.1, 0.2), zoneId == "tundra" ? new V3(0.86, 0.9, 0.95) : null); }
+        if (Z.shards) for (int i = 0; i < 10; i++) glow.merge(Geometry.cone(0.08, 0.35, 4, pick(Z.stone)), [R.range(-hx, hx), 0, R.range(-hz, hz)], [R.range(-0.5, 0.5), 0, R.range(-0.5, 0.5)]);
+        if (Z.embers) for (int i = 0; i < 14; i++) glow.merge(Geometry.box(R.range(0.2, 0.5), 0.03, 0.08, pick(Z.stone)), [R.range(-hx, hx), 0.01, R.range(-hz, hz)], [0, R.Next() * 3, 0]);
+
+        addMesh(geo, new Material());
+        if (glow.vertexCount > 0) addMesh(glow, new Material { emissive = 0.9, castShadow = false });
+        g.fx.extraLights = lights; g.fx.floor = Z.floor[1]; g.fx.clearMarks();
+        flow.build(hx, hz, colliders);
+        if (special != null) H.setupSpecial(special);
+
+        // 보상 오브젝트 (클리어 후 등장)
+        prize = null;
+        phase = "fight";
+        waves = boss ? 1 : 0;
+        waveT = 1.2;
+        // 물량전: 제한 시간 동안 버티며 쓸어버리기
+        duration = boss ? 0 : rookie && depth == 1 ? ROOKIE.survive : 34 + depth * 5;
+        roomT = 0; acc = 0; marks = []; bossOn = false; guardOn = false; waitMid = false; told = false;
+        midAt = [];
+        if (reward == "guardian") { duration = 0; waveT = 1.5; }
+        if (reward == "workshop" || reward == "start") { phase = "clear"; waves = 0; }
+        if (reward == "workshop") spawnPrize();
+
+        // 플레이어를 입구에 배치 (실수로 받아야 -0 이 남아 atan2(-0, -1) = -π 가 원본과 같다)
+        double esx = SIDE[entrySide][0], esz = SIDE[entrySide][1];
+        var p = g.player;
+        p.x = esx * (hx - 2); p.z = esz * (hz - 2);
+        p.vx = p.vz = p.ex = p.ez = 0;
+        p.yaw = p.aimYaw = p.aimGoal = Math.atan2(-esx, -esz);
+        p.place();
+        // 작전 시작 (플레이어 위치가 정해진 뒤: 비콘, 거점은 플레이어에게서 떨어진 곳에)
+        k0 = g.stats.kills;
+        dmg0 = g.stats.byWeapon?.copy() ?? new();
+        if (this.op != null) { OPS[this.op].begin(this); setTimeout(() => g.ui.banner(OPS[this.op]?.banner ?? "", false, OPS[this.op]?.icon), 700); }
+        lastZone = zoneId;
+        g.ui.roomInfo(this);
+    }
+    // 이번 방에서 어떤 무기가 일했는지 (상위 3개 비중)
+    void dmgReport()
+    {
+        var g = game; var B = g.stats.byWeapon ?? new(); var d = B.entries.map((q) => (k: q.Key, v: q.Value - (dmg0?[q.Key] ?? 0))).filter((q) => q.v > 0 && q.k != "other");
+        double tot = d.reduce((a, q) => a + q.v, 0.0);
+        if (tot == 0) return;
+        var top = d.sort((a, b) => b.v - a.v).slice(0, 3).map((q) => $"{g.srcName(q.k)} {str(Math.round((q.v / tot) * 100))}%");
+        setTimeout(() => g.ui.toast(top[0], "i_dmg"), 900);
+    }
+    public Material glowMat(double opacity = 1) => new() { emissive = 1, outline = false, castShadow = false, opacity = opacity };
+    // 작전 진행도 [0~1, 문구, 아이콘], 화면 표지
+    public (double k, string text, string icon)? opInfo() => op != null && phase == "fight" ? OPS[op].info(this) : null;
+    public List<Pin> pins() => op != null && phase == "fight" && OPS[op].pins != null ? OPS[op].pins(this) : [];
+    // 바닥 색 (구역 무늬). 방 밖은 어둡게
+    V3 floorColor(Zone Z, V3 c, int depth, double cs)
+    {
+        // 무늬 바닥은 칸(삼각형 둘) 단위로 칠해서 삼각형 얼룩이 생기지 않게
+        double snap(double v) => Z.pattern == "plates" || Z.pattern == "checker" ? (Math.floor(v / cs + 24) - 23.5) * cs : v;
+        double hx = this.hx, hz = this.hz, x = snap(c[0]), z = snap(c[2]);
+        double mid(double v) => Math.abs((Math.floor(v / cs + 24) - 23.5) * cs); bool inside = mid(c[0]) < hx && mid(c[2]) < hz, border = inside && (Math.abs(x) > hx - 1.2 || Math.abs(z) > hz - 1.2);
+        double n = fbm(x * 0.09 + depth * 3.1, z * 0.09, 3);
+        V3 tone = n > 0.56 ? Z.floor[2] : n > 0.44 ? Z.floor[1] : Z.floor[0];
+        V3 col = tone;
+        if (Z.pattern == "checker")
+        {
+            col = Z.floor[(((Math.floori(x / cs + 24) >> 1) + (Math.floori(z / cs + 24) >> 1)) & 1) != 0 ? 0 : 1];
+            if (border) col = (Math.floori((x + z) * 0.7) & 1) != 0 ? [0.85, 0.7, 0.2] : [0.18, 0.18, 0.2];
+        }
+        else if (Z.pattern == "plates")
+        {
+            // 2×2 칸 철판, 판마다 톤이 조금씩 다르고 한 귀퉁이는 어두운 볼트 자리
+            int ci = Math.floori(x / cs + 24), cj = Math.floori(z / cs + 24);
+            col = (ci & 1) != 0 && (cj & 1) != 0 ? [0.2, 0.21, 0.26] : Z.floor[((ci >> 1) * 7 + (cj >> 1) * 3) % 3];
+            if (border) col = (Math.floori((x + z) * 0.6) & 1) != 0 ? [0.25, 0.6, 0.7] : [0.16, 0.17, 0.22];
+        }
+        else if (Z.pattern == "basalt")
+        {
+            double m = fbm(x * 0.23 + 5, z * 0.23 - depth, 2);
+            col = m > 0.62 ? Z.floor[2] : n > 0.5 ? Z.floor[1] : Z.floor[0]; // 붉게 달군 바위 줄기
+        }
+        else if (Z.pattern == "snow")
+        {
+            double m = fbm(x * 0.05 - 2, z * 0.05 + depth, 2);
+            col = m > 0.6 ? [0.84, 0.87, 0.92] : tone; // 눈 더미
+        }
+        if (!inside)
+        {
+            if (Z.space) return fbm(x * 1.7, z * 1.7, 1) > 0.84 ? [0.3, 0.32, 0.45] : [0.02, 0.02, 0.05]; // 정거장 밖 = 우주
+            col = col.map((v) => v * 0.42);
+        }
+        return col;
+    }
 
     // ---- 물량 ----
-    public void stream(double dt, double mul, bool swarmOnly = false) => throw new NotImplementedException();
-    public void surge() => throw new NotImplementedException();
-    public void surgeAt(double cx, double cz, double rad) => throw new NotImplementedException();
-    public void spawnElite() => throw new NotImplementedException();
-    List<double> _planMids() => throw new NotImplementedException();
-    public void spawnMid() => throw new NotImplementedException();
-    public void spawnPrize() => throw new NotImplementedException();
-    void _openDoors() => throw new NotImplementedException();
-    void _update(double dt) => throw new NotImplementedException();
-    void claimPrize() => throw new NotImplementedException();
-    public double[] spawnSpot(double minD = 6) => throw new NotImplementedException();               // [x, z] 또는 null
-    public void clamp(Body o, double r, bool isPlayer = false) => throw new NotImplementedException();   // 벽, 문, 구조물 밖으로 밀어낸다 (o.x, o.z 를 고친다)
+    // 적 흐름: 초당 예산만큼 무리를 방 가장자리에 소환
+    public void stream(double dt, double mul, bool swarmOnly = false)
+    {
+        var en = game.enemies; int d = depth; var K = en.k;
+        if (en.list.length > 400) return;
+        acc += dt * (3.8 + d * 1.4) * mul * K.dens;
+        static double R() => Math.random();
+        while (acc > 0)
+        {
+            double r = R();
+            var pt = spawnSpot(9);
+            if (pt == null) { acc = 0; break; }
+            // 역할 기체 (Troops.cs): 깊이 3부터, 깊을수록 비중 ↑ (CURVE troop: 10% → 30%)
+            var pool = TROOPS.filter((q) => d >= FIRST[q.id]);
+            if (swarmOnly)
+            {
+                if (r < 0.2) { int n = 2 + (int)(R() * 3) + (d >> 1); en.pack("bomber", pt[0], pt[1], n, 1.2); acc -= n * 1.2; }
+                else if (r < 0.4) { int n = 4 + (int)(R() * 3) + (d >> 1); en.pack("drone", pt[0], pt[1], n, 1.4); acc -= n; }
+                else { int n = 12 + (int)(R() * 8) + d * 2; en.pack("mite", pt[0], pt[1], n, 2.2); acc -= n * 0.4; }
+                continue;
+            }
+            if (pool.length > 0 && R() < curveAt(d).troop)
+            {
+                // 70% 는 이 구역 세력의 적 중에서 (나온 깊이가 된 것만)
+                var fac = FACTIONS[zone]?.troops; var fpool = fac != null ? pool.filter((t) => fac.includes(t.id)) : [];
+                var src = fpool.length > 0 && R() < 0.7 ? fpool : pool;
+                var q = src[(int)(R() * src.length)]; int n = q.n + (d >= q.plusDepth ? 1 : 0);
+                en.pack(q.id, pt[0], pt[1], n, 1.2); acc -= n * q.cost;
+                continue;
+            }
+            // 아직 안 나오는 종류의 몫은 벌레 떼로
+            string slot = r < 0.06 ? "brute" : r < 0.12 ? "spinner" : r < 0.22 ? "tank" : null;
+            if (slot != null && d < FIRST[slot]) { double n = 8 + (int)(R() * 6) + d * 1.5; en.pack("mite", pt[0], pt[1], (int)n, 2); acc -= n * 0.4; }
+            else if (slot == "brute") { en.queue("brute", pt[0], pt[1], false, 0); acc -= 7; }
+            else if (slot == "spinner") { int n = d >= 6 ? 2 : 1; en.pack("spinner", pt[0], pt[1], n, 1.2); acc -= n * 3.5; }
+            else if (slot == "tank") { int n = d >= 5 ? 2 : 1; en.pack("tank", pt[0], pt[1], n, 1.4); acc -= n * 3; }
+            else if (r < 0.32) { int n = d <= 2 ? 1 + (int)(R() * 2) : 2 + (int)(R() * (2 + d * 0.3)); en.pack("bomber", pt[0], pt[1], n, 1.2); acc -= n * 1.2; } // 초반 자폭 드론은 1~2기씩
+            else if (r < 0.54) { int n = 3 + (int)(R() * 3) + (d >> 1); en.pack("drone", pt[0], pt[1], n, 1.4); acc -= n; }
+            else { double n = 8 + (int)(R() * 6) + d * 1.5; en.pack("mite", pt[0], pt[1], (int)n, 2); acc -= n * 0.4; }
+        }
+    }
+    public void surge()
+    {
+        var g = game; var en = g.enemies; var p = g.player; int d = depth;
+        g.ui.banner("대규모 접근!", true, "i_horde");
+        g.sfx.play("alarm");
+        int packs = 10 + Math.min(6, d), n = Math.roundi((5 + d * 1.1) * Math.min(1.6, en.k.dens));
+        for (int i = 0; i < packs; i++)
+        {
+            double a = ((double)i / packs) * Math.PI * 2 + Math.random() * 0.3;
+            double x = Math.max(-hx + 1, Math.min(hx - 1, p.x + Math.cos(a) * 9)), z = Math.max(-hz + 1, Math.min(hz - 1, p.z + Math.sin(a) * 9));
+            // 깊은 방: 포위망 사이사이에 포격 기체
+            if (d >= 3 && i % 4 == 2) en.pack(d >= 5 && i % 8 == 2 ? "spinner" : "tank", x, z, 1, 0.5, i * 0.05);
+            else if (d >= 4 && i % 4 == 0) en.pack("shield", x, z, 1, 0.5, i * 0.05); // 방패 기체가 포위망 앞을 막는다
+            else en.pack(d >= 3 && i % 3 == 0 ? "bomber" : "mite", x, z, n, 1.4, i * 0.05); // 초반 포위망은 벌레만 (쓸어 담는 맛)
+        }
+    }
+    // 한 지점을 둘러싸고 몰려오는 무리 (거점 장악)
+    public void surgeAt(double cx, double cz, double rad)
+    {
+        var g = game; var en = g.enemies; int d = depth, packs = 6 + Math.min(4, d);
+        g.sfx.play("alarm");
+        for (int i = 0; i < packs; i++)
+        {
+            double a = ((double)i / packs) * Math.PI * 2 + Math.random() * 0.4;
+            double x = Math.max(-hx + 1, Math.min(hx - 1, cx + Math.cos(a) * rad)), z = Math.max(-hz + 1, Math.min(hz - 1, cz + Math.sin(a) * rad));
+            if (d >= 3 && i % 3 == 1) en.pack("tank", x, z, 1, 0.5, i * 0.05);
+            else en.pack(i % 2 != 0 ? "drone" : "mite", x, z, i % 2 != 0 ? 3 + (d >> 1) : 6 + d, 1.4, i * 0.05);
+        }
+    }
+    public void spawnElite()
+    {
+        var en = game.enemies; int d = depth;
+        var pt = spawnSpot(8);
+        if (pt == null) return;
+        double r = Math.random();
+        // 이미 나온 종류 중에서 고른다. 방 1 은 정찰 드론 정예뿐 (특성 없음)
+        var troop = new[] { "charger", "shield", "splitter", "sniper", "assassin", "buzzer", "roller" }.filter((t) => d >= FIRST[t]);
+        string type = troop.length > 0 && Math.random() < 0.3 ? troop[(int)(Math.random() * troop.length)]
+            : d >= FIRST["spinner"] && r < 0.25 ? "spinner" : d >= FIRST["brute"] && r < 0.6 ? "brute" : d >= FIRST["tank"] && r < 0.8 ? "tank" : "drone";
+        en.queue(type, pt[0], pt[1], true, 0);
+    }
+    // 중간 보스: 방 1 은 없음. 깊이 3 에 첫 중간 보스, 4 는 35% 로 둘, 6 부터 둘, 7 은 35% 로 셋.
+    //  정예 방은 하나 더 (최대 둘, 깊이 3 은 하나)
+    List<double> _planMids()
+    {
+        int d = depth; string r = reward; var R = rng(seed + d * 913);
+        List<double> @out = [];
+        if (d < 3) return @out;
+        if (r == "elite") { if (d <= 3) @out.push(0.45); else { @out.push(0.3); @out.push(0.65); } }
+        else if (d >= 6) { @out.push(0.35); @out.push(0.7); }
+        else @out.push(0.45);
+        if (r != "elite" && (d == 4 || d >= 7) && R.Next() < 0.35) @out.push(d >= 7 ? 0.85 : 0.75);
+        return @out;
+    }
+    public void spawnMid()
+    {
+        var en = game.enemies; var p = game.player;
+        List<string> kinds = depth >= 4 ? MidBoss.MIDBOSS_KINDS : ["warden", "hive", "mortar"]; // 첫 중간 보스(깊이 3)는 읽기 쉬운 3종
+        var pool = kinds.filter((k) => !en.mids.some((m) => m.kind == k)); int pi = (int)(Math.random() * pool.length); string kind = pi < pool.length ? pool[pi] : kinds[0];
+        // 플레이어 반대편 쪽, 적당히 떨어진 곳
+        double x = -Math.sign(p.x != 0 ? p.x : 1) * hx * 0.45, z = -Math.sign(p.z != 0 ? p.z : 1) * hz * 0.45;
+        var pt = spawnSpot(8);
+        if (Math.hypot(x - p.x, z - p.z) < 7 && pt != null) { x = pt[0]; z = pt[1]; }
+        en.spawnMid(kind, x, z);
+    }
+    public void spawnPrize()
+    {
+        string kind = reward;
+        Geometry geo = new(), glowG = new();
+        V3 col = [1, 0.8, 0.3];
+        if (kind == "workshop")
+        {
+            geo.merge(Geometry.box(1.2, 1.4, 0.8, [0.35, 0.37, 0.42]));
+            geo.merge(Geometry.box(1.4, 0.15, 1.0, [0.95, 0.75, 0.2]));
+            glowG.merge(Geometry.box(0.9, 0.6, 0.05, [0.4, 1, 0.9]), [0, 0.7, 0.42]);
+            col = [0.4, 1, 0.9];
+        }
+        else if (kind == "supply")
+        {
+            geo.merge(Geometry.box(1.1, 0.8, 0.8, [0.75, 0.5, 0.25]));
+            geo.merge(Geometry.box(1.15, 0.12, 0.85, [0.4, 0.3, 0.2]), [0, 0.6, 0]);
+            glowG.merge(Geometry.box(0.3, 0.3, 0.05, [0.4, 1, 0.5]), [0, 0.3, 0.42]);
+            col = [0.4, 1, 0.5];
+        }
+        else if (kind == "xp")
+        {
+            glowG.merge(Geometry.icosphere(0.5, 0, [0.4, 1, 0.5], squashY: 1.5), [0, 1.0, 0]);
+            geo.merge(Geometry.cylinder(0.6, 0.7, 0.3, 6, [0.3, 0.3, 0.36]));
+            col = [0.4, 1, 0.5];
+        }
+        else
+        {
+            // 부품 캐시 / 시스템 / 정예 / 보스: 빛나는 컨테이너
+            geo.merge(Geometry.box(1.2, 0.9, 0.9, [0.3, 0.32, 0.4]));
+            geo.merge(Geometry.box(1.26, 0.1, 0.96, [0.95, 0.75, 0.2]), [0, 0.45, 0]);
+            V3 c = kind == "system" ? [0.4, 1, 0.5] : [1, 0.8, 0.3];
+            glowG.merge(Geometry.box(0.5, 0.5, 0.05, c), [0, 0.2, 0.46]);
+            glowG.merge(Geometry.box(0.05, 0.5, 0.5, c), [0.61, 0.2, 0]);
+            col = c;
+        }
+        var m = addMesh(geo, new Material());
+        var gl = addMesh(glowG, new Material { emissive = 1, castShadow = false });
+        // 떨어질 자리: 가운데부터 바깥으로 돌며 구조물, 위험 지대가 없는 첫 빈자리 (가운데가 막힌 배치에서도 주울 수 있게)
+        double px = 0, pz = 0;
+        bool free(double x, double z) => !colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.6) && !hazards.outside(x, z, 1.5);
+        void search()
+        {
+            for (double r = 0; r < Math.min(hx, hz) - 2; r += 1.2) for (int k = 0; k < Math.max(1, Math.round(r * 4)); k++) { double a = (k / Math.max(1, Math.round(r * 4))) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; if (free(x, z)) { px = x; pz = z; return; } }
+        }
+        search();
+        prize = new Prize { mesh = m, glow = gl, x = px, z = pz, y = 8, vy = 0, t = 0, col = col, taken = false };
+        colliders.push(new Collider { x = px, z = pz, r = 0.75, prize = true });
+    }
+    void _openDoors()
+    {
+        phase = "exits";
+        foreach (var d in doors) d.open = true;
+        var g = game;
+        g.ui.banner("출구 개방", false, "i_door");
+        g.sfx.play("door");
+        foreach (var d in doors) { g.fx.light([d.x, 1.5, d.z], [0.5, 0.9, 1], 5, 0.9, 0.6); g.fx.ring(d.x, 0.15, d.z, 3, [0.5, 0.9, 1], 0.4); }
+    }
+    void _update(double dt)
+    {
+        var g = game; var en = g.enemies; var p = g.player;
+        // 지형: 위험 요소, 소품, 적 길찾기
+        hazards.update(dt);
+        if (g.state != "play") return; // 이번 프레임에 기체가 파괴됐으면 보상/승리로 넘어가지 않는다
+        animT += dt; foreach (var o in anims) poseAnim(o, dt);
+        flow.update(dt, p.x, p.z);
+        if (special != null && !told && phase == "fight") { told = true; g.ui.banner(SPECIALS[special].desc, true, SPECIALS[special].icon); }
+        // 웨이브 진행
+        if (phase == "fight")
+        {
+            if (reward == "guardian")
+            {
+                waveT -= dt;
+                if (!guardOn && waveT <= 0) { guardOn = true; en.spawnGuardian(Guardian.pickGuardian(this, ZONES[zone].guardian)); }
+                if (en.guardian != null && !en.guardian.dead) stream(dt, 0.25);
+                if (guardOn && en.guardian != null && en.guardian.done)
+                {
+                    guardOn = false; en.guardian = null;
+                    en.detonateAll();
+                    phase = "reward";
+                    g.ui.banner("구역 제압!", false, "trophy"); g.sfx.play("clear"); g.addChips(3, "수호자 격파");
+                    spawnPrize();
+                }
+            }
+            else if (reward == "boss")
+            {
+                waveT -= dt;
+                if (waves > 0 && waveT <= 0) { waves--; en.spawnBoss(0, -2); bossOn = true; }
+                if (en.boss != null) stream(dt, 0.35);
+                if (bossOn && en.boss == null && waves == 0)
+                {
+                    bossOn = false;
+                    en.detonateAll();
+                    phase = "reward";
+                    g.victory(); return;
+                }
+            }
+            else
+            {
+                roomT += dt;
+                if (OPS[op].update(this, dt))
+                {
+                    phase = "reward";
+                    en.detonateAll();
+                    g.ui.banner("작전 완료!", false, "i_ok");
+                    dmgReport();
+                    g.addChips(1);
+                    if (special != null) g.addChips(1, $"{SPECIALS[special].name} 돌파");
+                    g.sfx.play("clear");
+                    g.fx.addTrauma(0.3);
+                    spawnPrize();
+                }
+            }
+        }
+        // 보상 오브젝트: 떨어져서 착지 → 닿으면 획득
+        var P = prize;
+        if (P != null && !P.taken)
+        {
+            P.t += dt;
+            if (P.y > 0) { P.vy -= 40 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y == 0) { g.fx.ring(P.x, 0.15, P.z, 2.5, P.col, 0.35); g.fx.dust(P.x, P.z, 6); g.fx.addTrauma(0.15); } }
+            double bob = P.y == 0 ? Math.sin(P.t * 3) * 0.05 : 0;
+            P.mesh.position = [P.x, P.y, P.z]; P.glow.position = [P.x, P.y + bob, P.z];
+            P.glow.material.color = new V3(1, 1, 1).map((_) => 0.8 + 0.2 * Math.sin(P.t * 5));
+            // 닿으면 획득. 오래 못 주우면 (구조물에 막혔을 때 대비) 12초 뒤 자동으로 회수
+            if (P.y == 0 && (Math.hypot(p.x - P.x, p.z - P.z) < 1.9 || P.t > 12)) { P.taken = true; claimPrize(); }
+        }
+        if (phase == "reward" && P != null && P.taken && g.state == "play") openDoors();
+        if (phase == "clear" && (reward == "start" || (P != null && P.taken && g.state == "play"))) openDoors();
+        // 문 차단막 페이드 (디더링)
+        void fadeDoor(DoorInfo d)
+        {
+            d.fade = Math.min(1, d.fade + (d.open ? dt * 2 : 0));
+            d.barrier.visible = d.fade < 1;
+            d.barrier.material.opacity = 0.85 * (1 - d.fade);
+        }
+        foreach (var d in doors) fadeDoor(d);
+        fadeDoor(entry);
+        // 문 통과
+        if (phase == "exits") foreach (var d in doors)
+        {
+            int sx = SIDE[d.side][0], sz = SIDE[d.side][1];
+            if ((sx != 0 && p.x * sx > hx + 0.6) || (sz != 0 && p.z * sz > hz + 0.6)) { g.nextRoom(d.reward, d.side == "W" ? "E" : "N", d.op, d.zone); break; }
+        }
+    }
+    void claimPrize()
+    {
+        var g = game; var P = prize; string r = reward;
+        g.fx.explosion(P.x, 0.8, P.z, 0.6, color: P.col, ring: true, scorch: false, debris: [0.4, 0.4, 0.45]);
+        P.mesh.visible = false; P.glow.visible = false;
+        // 방 보상으로 카드를 받을 때, 아직 안 연 부품 상자는 정비 포인트로 바꾼다 (카드가 연달아 뜨지 않게)
+        if (r is "part" or "elite" or "guardian" or "system" && g.pendingCrates > 0) { g.addChips(g.pendingCrates * 2, "부품 상자"); g.pendingCrates = 0; }
+        colliders = colliders.filter((c) => !c.prize);
+        if (r == "supply") { g.player.heal(g.player.stats.maxHp * 0.4); g.addXp(g.xpNeed * 0.4); g.ui.toast("수리 40% + 경험치", "supply"); }
+        else if (r == "xp") { g.addXp(g.xpNeed * 1.05); g.ui.toast("경험치 대량", "xp"); }
+        else if (r == "part" || r == "elite") g.offerCards("part", "부품 캐시");
+        else if (r == "cargo") { g.player.heal(g.player.stats.maxHp * 0.25); g.ui.toast("수리 25%", "cargo"); }
+        else if (r == "guardian") { g.player.heal(g.player.stats.maxHp * 0.5); g.offerCards("part", "수호자 잔해"); }
+        else if (r == "system") g.offerCards("system", "시스템 튜닝");
+        else if (r == "workshop") { g.player.heal(g.player.stats.maxHp * 0.3); g.addChips(2, "정비 기지"); g.openStation(); }
+    }
+    // 플레이어에게서 minD 이상 떨어진 빈자리 [x, z] 또는 null
+    public double[] spawnSpot(double minD = 6)
+    {
+        var p = game.player;
+        for (int k = 0; k < 20; k++)
+        {
+            double x = (Math.random() * 2 - 1) * (hx - 1.8), z = (Math.random() * 2 - 1) * (hz - 1.8);
+            if (Math.hypot(x - p.x, z - p.z) < minD) continue;
+            if (hazards.outside(x, z, 1.5)) continue;
+            if (colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.8)) continue;
+            return [x, z];
+        }
+        return null;
+    }
+
+    // 방 경계 + 장애물 충돌 (o.x, o.z 를 고친다). 열린 출구 문 앞에서는 벽 밖으로 나갈 수 있다
+    //  적은 장애물에 밀리면 흐름장 방향으로 벽을 따라 미끄러져서 틈으로 돌아 나온다
+    public void clamp(Body o, double r, bool isPlayer = false)
+    {
+        if (isPlayer) r = Math.min(r, BODY); // 기체가 커져도 벽 사이 틈은 지나갈 수 있게
+        double px = 0, pz = 0;
+        foreach (var c in colliders)
+        {
+            double dx = o.x - c.x, dz = o.z - c.z, rr = r + c.r;
+            if (Math.abs(dx) > rr || Math.abs(dz) > rr) continue;
+            double d = Math.hypot(dx, dz);
+            if (d < rr && d > 1e-4) { double k = (rr - d) / d; o.x += dx * k; o.z += dz * k; px += dx * k; pz += dz * k; }
+        }
+        if (!isPlayer && (px != 0 || pz != 0))
+        {
+            var f = flow.dir(o.x, o.z);
+            if (f != null)
+            {
+                double pl = Math.hypot(px, pz), nx = px / pl, nz = pz / pl, dot = f[0] * nx + f[1] * nz, s = Math.min(pl, 0.3);
+                if (dot > 0) { o.x += f[0] * s; o.z += f[1] * s; } // 길이 벽 반대쪽: 그쪽으로 빠져나간다
+                else
+                {
+                    double tx = f[0] - dot * nx, tz = f[1] - dot * nz, tl = Math.hypot(tx, tz);
+                    if (tl > 0.15) { o.x += (tx / tl) * s; o.z += (tz / tl) * s; }
+                }
+            }
+        }
+        double lx = hx - 0.3 - r, lz = hz - 0.3 - r;
+        bool open(string side) { if (!isPlayer || phase != "exits") return false; foreach (var d in doors) if (d.side == side) return true; return false; }
+        bool inGapZ = Math.abs(o.z) < DOOR_HALF - r * 0.5, inGapX = Math.abs(o.x) < DOOR_HALF - r * 0.5;
+        if (o.x < -lx && !(open("W") && inGapZ)) o.x = -lx;
+        if (o.x > lx) o.x = lx;
+        if (o.z < -lz && !(open("S") && inGapX)) o.z = -lz;
+        if (o.z > lz) o.z = lz;
+        // 문 통로 안에서는 옆 벽에 막힘
+        if (o.x < -lx) o.z = Math.max(-DOOR_HALF + r, Math.min(DOOR_HALF - r, o.z));
+        if (o.z < -lz) o.x = Math.max(-DOOR_HALF + r, Math.min(DOOR_HALF - r, o.x));
+    }
+
 }

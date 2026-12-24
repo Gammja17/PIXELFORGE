@@ -83,7 +83,7 @@ public static class m4
     // 위치/회전(오일러 XYZ, 라디안)/스케일 → 모델 행렬
     public static M4 fromTRS(V3 p, V3 r, V3 s)
     {
-        var (sx, cx) = System.Math.SinCos(r.x); var (sy, cy) = System.Math.SinCos(r.y); var (sz, cz) = System.Math.SinCos(r.z);
+        var (sx, cx) = Math.sincos(r.x); var (sy, cy) = Math.sincos(r.y); var (sz, cz) = Math.sincos(r.z);
         // R = Ry * Rx * Rz  (yaw → pitch → roll, 게임에서 다루기 쉬운 순서)
         double m00 = cy * cz + sy * sx * sz, m01 = -cy * sz + sy * sx * cz, m02 = sy * cx;
         double m10 = cx * sz, m11 = cx * cz, m12 = -sx;

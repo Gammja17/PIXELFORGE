@@ -19,20 +19,24 @@ public static class Math
     public const double PI = System.Math.PI, E = System.Math.E, SQRT2 = 1.4142135623730951;
     public static Random Rnd = new();
     public static double random() => Rnd.NextDouble();
-    public static double sin(double a) => System.Math.Sin(a);
-    public static double cos(double a) => System.Math.Cos(a);
-    public static double tan(double a) => System.Math.Tan(a);
-    public static double asin(double a) => System.Math.Asin(a);
-    public static double acos(double a) => System.Math.Acos(a);
-    public static double atan(double a) => System.Math.Atan(a);
-    public static double atan2(double y, double x) => System.Math.Atan2(y, x);
+    /// 흐름 비교(src/dev/Sim.cs)에서만 켠다: 브라우저와 .NET 은 sin, pow 등의 맨 끝자리가 달라서, 양쪽 다 float 로 깎아 같게 만든다
+    public static bool coarse;
+    static double q(double v) => coarse ? (float)v : v;
+    public static (double, double) sincos(double a) => coarse ? (sin(a), cos(a)) : System.Math.SinCos(a);
+    public static double sin(double a) => q(System.Math.Sin(a));
+    public static double cos(double a) => q(System.Math.Cos(a));
+    public static double tan(double a) => q(System.Math.Tan(a));
+    public static double asin(double a) => q(System.Math.Asin(a));
+    public static double acos(double a) => q(System.Math.Acos(a));
+    public static double atan(double a) => q(System.Math.Atan(a));
+    public static double atan2(double y, double x) => q(System.Math.Atan2(y, x));
     public static double sqrt(double a) => System.Math.Sqrt(a);
-    public static double cbrt(double a) => System.Math.Cbrt(a);
-    public static double pow(double a, double b) => System.Math.Pow(a, b);
-    public static double exp(double a) => System.Math.Exp(a);
-    public static double log(double a) => System.Math.Log(a);
-    public static double log2(double a) => System.Math.Log2(a);
-    public static double log10(double a) => System.Math.Log10(a);
+    public static double cbrt(double a) => q(System.Math.Cbrt(a));
+    public static double pow(double a, double b) => q(System.Math.Pow(a, b));
+    public static double exp(double a) => q(System.Math.Exp(a));
+    public static double log(double a) => q(System.Math.Log(a));
+    public static double log2(double a) => q(System.Math.Log2(a));
+    public static double log10(double a) => q(System.Math.Log10(a));
     public static double abs(double a) => System.Math.Abs(a);
     public static int abs(int a) => System.Math.Abs(a);
     public static double sign(double a) => a > 0 ? 1 : a < 0 ? -1 : a;
@@ -44,8 +48,8 @@ public static class Math
     public static int floori(double a) => (int)System.Math.Floor(a);
     public static int ceili(double a) => (int)System.Math.Ceiling(a);
     public static int roundi(double a) => (int)System.Math.Floor(a + 0.5);
-    public static double hypot(double a, double b) => System.Math.Sqrt(a * a + b * b);
-    public static double hypot(double a, double b, double c) => System.Math.Sqrt(a * a + b * b + c * c);
+    public static double hypot(double a, double b) => q(System.Math.Sqrt(a * a + b * b));
+    public static double hypot(double a, double b, double c) => q(System.Math.Sqrt(a * a + b * b + c * c));
     // JS 의 Math.max/min 은 NaN 이 섞이면 NaN. 게임 코드는 그 경우에 기대지 않는다
     public static double max(double a, double b) => a > b ? a : b;
     public static double min(double a, double b) => a < b ? a : b;
@@ -120,13 +124,31 @@ public static class Js
     static readonly List<Timer> timers = [];
     static int timerId;
     /// 브라우저 performance.now() (ms)
-    public static double now() => Godot.Time.GetTicksUsec() / 1000.0;
+    public static double now() => clock?.Invoke() ?? Godot.Time.GetTicksUsec() / 1000.0;
+    public static Func<double> clock;                                              // 시험용 가짜 시계 (ms). null = 실제 시간
     /// 실제 시간 기준 (게임이 멈춰 있어도 흐른다). 게임 시간 기준은 fx.after
-    public static int setTimeout(Action fn, double ms = 0) { timers.Add(new Timer { id = ++timerId, at = now() + ms, fn = fn }); return timerId; }
+    public static int setTimeout(Action fn, double ms = 0) { if (virt) { vq.Add(new Timer { id = ++timerId, at = vNow + Math.max(0, ms), fn = fn }); return timerId; } return realTimeout(fn, ms); }
+    public static int realTimeout(Action fn, double ms = 0) { timers.Add(new Timer { id = ++timerId, at = now() + ms, fn = fn }); return timerId; }
     public static int setInterval(Action fn, double ms) { timers.Add(new Timer { id = ++timerId, at = now() + ms, fn = fn, every = ms }); return timerId; }
-    public static void clearTimeout(int id) => timers.RemoveAll((t) => t.id == id);
+    public static void clearTimeout(int id) { timers.RemoveAll((t) => t.id == id); vq.RemoveAll((t) => t.id == id); }
     public static void clearInterval(int id) => clearTimeout(id);
-    public static void requestAnimationFrame(Action fn) => setTimeout(fn, 0);
+    public static void requestAnimationFrame(Action fn) => realTimeout(fn, 0);
+    // 가짜 시계 (telemetry 의 자동 완주): 켜 두면 그 뒤의 setTimeout 이 advanceVirtual 로 흘려보낸 시간으로만 돈다. setInterval 과 rAF 는 실제 시간 그대로
+    static bool virt; static double vNow; static readonly List<Timer> vq = [];
+    public static void useVirtualTime(bool on) { virt = on; vNow = 0; }
+    /// ms 만큼 흘리고 때가 된 것을 이른 순서로 부른다 (같으면 건 순서)
+    public static void advanceVirtual(double ms, Action<Exception> onErr)
+    {
+        vNow += ms;
+        for (int guard = 0; guard < 500; guard++)
+        {
+            Timer q = null;
+            foreach (var v in vq) if (v.at <= vNow && (q == null || v.at < q.at)) q = v;
+            if (q == null) return;
+            vq.Remove(q);
+            try { q.fn(); } catch (Exception e) { onErr(e); }
+        }
+    }
     /// 엔진이 매 프레임 처음에 부른다
     public static void runTimers()
     {

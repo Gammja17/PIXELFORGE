@@ -11,6 +11,8 @@ public class Thumbs
     public Dictionary<string, string> cache = [];
     public Scene scene;
     public PixelCamera cam;
+    public bool off;                                       // 시험용: 그림을 그리지 않는다
+    public void dispose() => r.dispose();
     readonly Renderer r;                                   // 부품 그림 전용 (전투 화면과 섞이지 않게)
 
     public Thumbs(Engine engine)
@@ -37,6 +39,7 @@ public class Thumbs
     public string get(string key, Func<Node> build, double size = 64, double dots = 34, double? yaw = null)
     {
         if (cache.TryGetValue(key, out var u)) return u;
+        if (off) return "";
         var url = render(build(), size, dots, yaw);
         cache[key] = url;
         return url;

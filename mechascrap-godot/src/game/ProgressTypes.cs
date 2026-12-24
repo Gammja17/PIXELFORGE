@@ -26,6 +26,23 @@ public class Selection
     public string legs = "walker", frame = "standard", head = "vfin", weapon = "saber", paint = "rx", arch;
     /// { ...sel }
     public Selection copy() => (Selection)MemberwiseClone();
+    /// sel[k] (k: legs | frame | head | weapon | paint | arch)
+    public string this[string k]
+    {
+        get => k switch { "legs" => legs, "frame" => frame, "head" => head, "weapon" => weapon, "paint" => paint, "arch" => arch, _ => null };
+        set { switch (k) { case "legs": legs = value; break; case "frame": frame = value; break; case "head": head = value; break; case "weapon": weapon = value; break; case "paint": paint = value; break; case "arch": arch = value; break; } }
+    }
+    static readonly string[] KEYS = ["legs", "frame", "head", "weapon", "paint", "arch"];
+    public Obj<object> toJson() { var o = new Obj<object>(); foreach (var k in KEYS) if (this[k] != null) o[k] = this[k]; return o; }
+    /// { ...base, ...json }. json 에 없는 칸은 base 의 것 (base 가 null 이면 null 로 둔다)
+    public static Selection from(Obj<object> json, Selection @base = null)
+    {
+        var s = @base?.copy() ?? new Selection { legs = null, frame = null, head = null, weapon = null, paint = null };
+        if (json != null) foreach (var k in KEYS) if (json.has(k)) s[k] = json[k] as string;
+        return s;
+    }
+    /// { ...this, ...o }
+    public Selection with(Selection o) { var s = copy(); foreach (var k in KEYS) if (o[k] != null) s[k] = o[k]; return s; }
 }
 
 /// 이번 런 요약 (main.js resultData → meta.finishRun)

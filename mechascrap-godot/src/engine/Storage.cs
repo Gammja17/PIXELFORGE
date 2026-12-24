@@ -14,6 +14,10 @@ public static class localStorage
     static Obj<string> d;
     static Obj<string> D { get { if (d == null) reload(); return d; } }
 
+    /// 이 실행 동안만 기억하는 저장소로 바꾼다 (telemetry 의 bench / autotest: 실제 저장을 건드리지 않는다)
+    public static void useMemory(Obj<string> init) { memory = true; d = init; }
+    static bool memory;
+
     public static int length => D.Count;
     public static string key(int i) => i >= 0 && i < D.Count ? D.keys[i] : null;
     public static string getItem(string k) => D[k];          // 없으면 null
@@ -39,6 +43,7 @@ public static class localStorage
     }
     static void flush()
     {
+        if (memory) return;
         var o = new Obj<object>();
         foreach (var (k, v) in D) o[k] = v;
         string tmp = path + ".tmp";
